@@ -375,6 +375,7 @@ synthetischer Soundtrack, Frame-genaues Rendering) — Ablauf in
 - [CLAUDE.md](CLAUDE.md) — Projektregeln und Konventionen
 - [docs/DESIGN-LANDO.md](docs/DESIGN-LANDO.md) — Design-System im Stil von landonorris.com (D-078)
 - [docs/IDEEN.md](docs/IDEEN.md) — Ideensammlung; [docs/BIERPONG.md](docs/BIERPONG.md) — zwei Entwürfe für einen Bierpong-Counter mit Mockups (nicht umgesetzt)
+- [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md) — Entwurf Minigame-Show mit Teams für Silvester, Mockup in `docs/inspiration/silvester-cup.html` (nicht umgesetzt)
 
 ## Betrieb auf dem Raspberry Pi
 
