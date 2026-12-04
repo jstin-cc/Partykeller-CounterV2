@@ -1,0 +1,698 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Silvester Cup</title>
+<script>document.documentElement.classList.add('js-motion');</script>
+<link rel="stylesheet" href="../../public/css/theme.css">
+<style>
+  /* Entwurf Silvester Cup: Teams sammeln in Minispielen Punkte. Sechs
+     Ansichten — vier TV-Bühnen (1920 × 1080 Design-Pixel, skaliert) und zwei
+     Handys. Nur Bausteine aus theme.css/lando.js; neu sind die vier
+     Teamfarben (Orange, Off-White, Navy-Grau, Lila aus --record). */
+  :root {
+    --t1: var(--accent);          --t1-ink: var(--accent-ink);
+    --t2: var(--accent-2);        --t2-ink: var(--accent-2-ink);
+    --t3: var(--mix-text);        --t3-ink: #0f131c;
+    --t4: var(--record);          --t4-ink: var(--record-ink);
+  }
+  body { padding: 56px clamp(16px, 4vw, 64px) 96px; position: relative; }
+  body > .topo { opacity: 0.6; }
+  .page-head { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: end; gap: 24px; flex-wrap: wrap; margin-bottom: 64px; }
+  .page-head .t-impact { font-size: clamp(56px, 11vw, 168px); }
+  .page-head .eyebrow { color: var(--accent-text); margin-bottom: 16px; }
+  .head-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .view { position: relative; z-index: 1; padding: 32px 0 64px; border-top: 1px solid var(--line); }
+  .view-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+  .view-head .num { font-size: var(--fs-13); color: var(--accent-text); }
+  .view-head .sec-title { font-size: var(--fs-13); }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: start; }
+  @media (max-width: 1100px) { .pair { grid-template-columns: 1fr; } }
+
+  /* ---------- TV-Rahmen: Bühne in Design-Pixeln, per transform skaliert ---------- */
+  .tv {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden;
+    border-radius: 18px; border: 1px solid var(--line-strong); background: var(--bg-deep);
+  }
+  .stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+    transform-origin: 0 0; overflow: hidden; background: var(--bg);
+    padding: 56px 80px 64px; display: flex; flex-direction: column;
+  }
+  .stage > .topo { position: absolute; z-index: 0; -webkit-mask-image: url('../../public/assets/topo.svg'); mask-image: url('../../public/assets/topo.svg'); }
+  .stage > :not(.topo):not(canvas) { position: relative; z-index: 1; }
+
+  .tv-bar { display: flex; justify-content: space-between; align-items: center; height: 84px; flex: none; }
+  .tv-bar .wordmark { font-size: 44px; }
+  .tv-bar-r { display: flex; align-items: center; gap: 40px; }
+  .clock { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .clock .eyebrow { font-size: 15px; }
+  .clock .num { font-size: 48px; line-height: 0.8; letter-spacing: -0.03em; min-width: 5.2ch; text-align: right; }
+  .clock .num b { color: var(--accent-text); font-weight: 800; }
+  .round-pill { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .round-pill .eyebrow { font-size: 15px; }
+  .round-dots { display: flex; gap: 6px; }
+  .round-dots i { width: 28px; height: 8px; border-radius: 2px; background: var(--surface-2); }
+  .round-dots i.done { background: var(--ink-faint); }
+  .round-dots i.now { background: var(--accent); }
+  .round-dots i.fin { width: 44px; }
+
+  .tdot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--tc); flex: none; }
+  [data-team="1"] { --tc: var(--t1); --tc-ink: var(--t1-ink); }
+  [data-team="2"] { --tc: var(--t2); --tc-ink: var(--t2-ink); }
+  [data-team="3"] { --tc: var(--t3); --tc-ink: var(--t3-ink); }
+  [data-team="4"] { --tc: var(--t4); --tc-ink: var(--t4-ink); }
+
+  /* Team-Zeichen: Strich-Icon im Kreis in der Teamfarbe */
+  .tmark { width: var(--s, 72px); height: var(--s, 72px); border-radius: 50%; background: var(--tc); color: var(--tc-ink); display: grid; place-items: center; flex: none; }
+  .tmark svg { width: 54%; height: 54%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ================= 01 Lobby ================= */
+  .lobby-head { display: flex; justify-content: space-between; align-items: end; margin: 16px 0 32px; }
+  .lobby-head .t-impact { font-size: 168px; }
+  .qr {
+    display: flex; gap: 24px; align-items: center; padding: 16px 32px 52px 16px;
+  }
+  .qr-code { width: 120px; height: 120px; flex: none; border-radius: 8px; background: var(--ink); padding: 8px; }
+  .qr-code svg { width: 100%; height: 100%; display: block; }
+  .qr .eyebrow { font-size: 15px; }
+  .qr .t-h3 { font-size: 32px; margin-top: 8px; }
+  .qr .notch-tag { font-size: 13px; }
+  .teams { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; flex: 1; min-height: 0; }
+  .team-card { padding: 28px 28px 56px; display: flex; flex-direction: column; gap: 20px; }
+  .team-card .tmark { --s: 72px; }
+  .tc-top { display: flex; justify-content: space-between; align-items: center; }
+  .tc-top .t-serif { font-size: 48px; line-height: 1; color: var(--tc); }
+  .team-card h3 { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.86; font-size: 52px; }
+  .roster { display: flex; flex-direction: column; margin-top: auto; }
+  .roster div { display: flex; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 24px; font-weight: 600; }
+  .roster .avatar { width: 40px; height: 40px; font-size: 22px; }
+  .team-card .notch-tag { font-size: 13px; }
+  .team-card .notch-tag .hl { color: var(--tc); }
+  .lobby-band { flex: none; margin: 32px -80px -64px; padding: 20px 0 28px; border-top: 1px solid var(--line); --marquee-speed: 70; }
+  .lobby-band .marquee-track > span { display: inline-flex; align-items: center; gap: 28px; padding-right: 28px; font-family: var(--font-serif); font-size: 44px; line-height: 1; color: var(--ink-2); white-space: nowrap; }
+  .lobby-band .marquee-track > span b { font-family: var(--font-sans); font-weight: 800; font-size: 15px; color: var(--accent-text); letter-spacing: 0.06em; }
+
+  /* ================= 02 Spielansage ================= */
+  .intro { flex: 1; display: grid; grid-template-columns: 760px 1fr; gap: 64px; align-items: center; min-height: 0; }
+  .bignum { position: relative; }
+  .bignum .eyebrow { font-size: 21px; color: var(--accent-text); margin-bottom: 24px; }
+  .bignum .digits {
+    font-weight: 900; font-stretch: 100%; font-size: 560px; line-height: 0.74; letter-spacing: -0.06em;
+    color: transparent; -webkit-text-stroke: 3px var(--line-control); margin-left: -0.04em;
+  }
+  .bignum .digits span { color: var(--accent); -webkit-text-stroke: 0; }
+  .bignum .of { position: absolute; right: 40px; bottom: 24px; font-size: 28px; color: var(--ink-muted); }
+  .intro-r { display: flex; flex-direction: column; gap: 40px; }
+  .intro-r .t-impact { font-size: 200px; line-height: 0.8; }
+  .intro-chips { display: flex; gap: 12px; }
+  .intro-chips .chip { font-size: 17px; padding: 8px 14px; border-radius: 8px; }
+  .ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; align-items: end; height: 220px; }
+  .rung { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 16px 20px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); height: var(--h); }
+  .rung:first-child { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .rung .eyebrow { font-size: 15px; color: inherit; opacity: 0.8; }
+  .rung .num { font-size: 72px; line-height: 0.8; letter-spacing: -0.04em; }
+  .rung .num small { font-size: 21px; letter-spacing: 0; margin-left: 4px; }
+  .lineup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .lu { display: flex; flex-direction: column; gap: 10px; padding-top: 16px; border-top: 3px solid var(--tc); }
+  .lu-h { display: flex; justify-content: space-between; align-items: center; }
+  .lu-h b { font-size: 21px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
+  .lu span { font-size: 21px; color: var(--ink-2); }
+  .joker { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-text); }
+  .joker .scribble--circle { position: absolute; inset: -14px -18px; width: calc(100% + 36px); height: calc(100% + 28px); }
+
+  /* ================= 03 Zwischenstand ================= */
+  .board { flex: 1; display: grid; grid-template-columns: 1fr 520px; gap: 64px; min-height: 0; margin-top: 32px; }
+  .board-l { display: flex; flex-direction: column; min-height: 0; }
+  .board-l .t-impact { font-size: 120px; margin-bottom: 32px; }
+  .tower { position: relative; flex: 1; }
+  .trow {
+    position: absolute; left: 0; right: 0; height: 160px; top: calc(var(--p) * 176px);
+    display: grid; grid-template-columns: 96px 12px 1fr 200px; align-items: center; gap: 0 28px;
+    padding-right: 8px; border-radius: 14px; background: var(--surface);
+    transition: top 0.9s var(--ease);
+  }
+  .trow.lead { background: color-mix(in srgb, var(--tc) 14%, var(--surface)); }
+  .trow .pos { font-size: 96px; line-height: 0.8; letter-spacing: -0.05em; text-align: right; color: var(--ink-faint); }
+  .trow.lead .pos { color: var(--ink); }
+  .trow .strip { align-self: stretch; margin: 24px 0; border-radius: 6px; background: var(--tc); }
+  .trow .who { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .trow .who-top { display: flex; align-items: center; gap: 20px; }
+  .trow .name { font-size: 56px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.86; }
+  .trow .bar { height: 10px; border-radius: 5px; background: var(--surface-2); overflow: hidden; }
+  .trow .bar i { display: block; height: 100%; width: var(--w); background: var(--tc); border-radius: 5px; transition: width 0.9s var(--ease); }
+  .trow .pts { font-size: 120px; line-height: 0.8; letter-spacing: -0.05em; text-align: right; }
+  .delta { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; background: var(--gain); color: var(--pb-ink); font-size: 24px; font-weight: 800; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.5s var(--ease-spring); }
+  .delta.on { opacity: 1; transform: none; }
+  .delta.x2 { background: var(--record); color: var(--record-ink); }
+  .move { font-size: 21px; font-weight: 800; color: var(--gain); opacity: 0; transition: opacity 0.4s; }
+  .move.on { opacity: 1; }
+  .move.down { color: var(--loss); }
+  .board-r { display: flex; flex-direction: column; gap: 24px; }
+  .last { padding: 28px 28px 64px; display: flex; flex-direction: column; gap: 16px; }
+  .last .t-h3 { font-size: 40px; }
+  .last-row { display: grid; grid-template-columns: 32px 14px 1fr auto; gap: 16px; align-items: center; font-size: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .last-row .num { font-size: 28px; }
+  .last-row .p { color: var(--ink-faint); font-weight: 800; }
+  .last .notch-tag { font-size: 13px; }
+  .next { padding: 28px 28px 64px; display: flex; flex-direction: column; gap: 12px; }
+  .next .eyebrow { font-size: 15px; color: var(--accent-ink); opacity: 0.7; }
+  .next .t-impact { font-size: 72px; color: var(--accent-ink); }
+  .next .t-impact .t-serif { color: var(--accent-ink); display: block; }
+  .next .notch-tag { font-size: 13px; }
+
+  /* ================= 04 Mitternacht ================= */
+  .midnight { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; position: relative; }
+  .cd {
+    font-weight: 900; font-stretch: 125%; font-size: 720px; line-height: 0.76; letter-spacing: -0.06em;
+    font-variant-numeric: proportional-nums;
+  }
+  .cd.tick { animation: tick 1s var(--ease) both; }
+  @keyframes tick { 0% { transform: scale(1.35); opacity: 0; filter: blur(14px); } 30% { transform: scale(1); opacity: 1; filter: none; } 85% { opacity: 1; } 100% { transform: scale(0.88); opacity: 0.15; } }
+  .cd-sub { font-size: 28px; margin-top: 16px; }
+  .ny { display: none; flex-direction: column; align-items: center; gap: 40px; }
+  .midnight.done .cd, .midnight.done .cd-sub { display: none; }
+  .midnight.done .ny { display: flex; }
+  .ny-year { font-weight: 900; font-stretch: 125%; font-size: 400px; line-height: 0.76; letter-spacing: -0.06em; }
+  .ny-year .t-serif { font-weight: 400; font-stretch: 100%; font-size: 0.5em; letter-spacing: -0.02em; color: var(--accent-text); display: block; margin-bottom: 8px; }
+  .champ { display: flex; align-items: center; gap: 40px; padding: 32px 64px 64px 40px; }
+  .champ .laurel-wrap { position: relative; width: 168px; height: 168px; display: grid; place-items: center; }
+  .champ .laurel-wrap::before { content: ''; position: absolute; inset: -6px; background: var(--tc); -webkit-mask: url('../../public/assets/laurel.svg') center / contain no-repeat; mask: url('../../public/assets/laurel.svg') center / contain no-repeat; }
+  .champ .tmark { --s: 104px; }
+  .champ .notch-tag { font-size: 15px; }
+  .champ-txt { text-align: left; display: flex; flex-direction: column; gap: 10px; }
+  .champ-txt .eyebrow { font-size: 17px; }
+  .champ-txt b { font-size: 96px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.86; }
+  .champ-pts { font-size: 160px; line-height: 0.8; letter-spacing: -0.05em; color: var(--tc); margin-left: 24px; }
+  .midnight.done .ny > * { animation: rise 1s var(--ease) both; }
+  .midnight.done .ny > :nth-child(2) { animation-delay: 0.5s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(60px); } }
+
+  /* ================= Handys ================= */
+  .phones { display: flex; gap: 32px; flex-wrap: wrap; }
+  .phone {
+    position: relative; width: 375px; height: 812px; flex: none; overflow: hidden;
+    border-radius: 40px; border: 1px solid var(--line-strong); background: var(--bg);
+    padding: 52px 20px 24px; display: flex; flex-direction: column; gap: 20px;
+  }
+  .phone::before { content: ''; position: absolute; top: 14px; left: 50%; width: 96px; height: 26px; margin-left: -48px; border-radius: 14px; background: #000; z-index: 5; }
+  .phone > .topo { position: absolute; z-index: 0; }
+  .phone > :not(.topo) { position: relative; z-index: 1; }
+  .ph-bar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+  .ph-bar .wordmark { font-size: var(--fs-21); }
+
+  /* 05 Spielleitung */
+  .ctl-game { display: flex; flex-direction: column; gap: 8px; }
+  .ctl-game .t-title { font-size: var(--fs-48); }
+  .ctl-game .eyebrow b { color: var(--accent-text); font-weight: 700; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 10px; background: var(--surface-alt); }
+  .seg button { min-height: 36px; border: 0; border-radius: 7px; background: transparent; color: var(--ink-muted); font: 700 var(--fs-11)/1 var(--font-sans); text-transform: uppercase; letter-spacing: 0.05em; }
+  .seg button.on { background: var(--surface-2); color: var(--ink); }
+  .places { display: flex; flex-direction: column; gap: 8px; }
+  .place {
+    display: grid; grid-template-columns: 40px 1fr auto auto; align-items: center; gap: 12px;
+    min-height: 64px; padding: 8px 12px 8px 8px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); text-align: left; font: inherit; cursor: pointer; transition: border-color 0.3s, background-color 0.3s;
+  }
+  .place .tmark { --s: 40px; }
+  .place .pn { font-size: var(--fs-17); font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
+  .place .rank { width: 40px; height: 40px; border-radius: 8px; border: 1px dashed var(--line-control); display: grid; place-items: center; font-size: var(--fs-21); font-weight: 800; color: var(--ink-faint); }
+  .place.set { border-color: color-mix(in srgb, var(--tc) 55%, transparent); }
+  .place.set .rank { border: 0; background: var(--tc); color: var(--tc-ink); }
+  .place .gain { min-width: 44px; text-align: right; font-size: var(--fs-17); font-weight: 800; color: var(--ink-faint); }
+  .place.set .gain { color: var(--ink); }
+  .place .jk { font-size: var(--fs-11); font-weight: 800; padding: 4px 6px; border-radius: 5px; background: var(--record); color: var(--record-ink); margin-left: 8px; vertical-align: 2px; }
+  .ctl-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .ctl-foot .row { display: flex; gap: 8px; }
+  .ctl-foot .row .btn { flex: 1; }
+
+  /* 06 Gast */
+  .me-team { padding: 24px 20px 52px; display: flex; flex-direction: column; gap: 20px; --notch-fill: var(--tc); color: var(--tc-ink); }
+  .me-team .eyebrow { color: inherit; opacity: 0.7; }
+  .me-team-top { display: flex; justify-content: space-between; align-items: start; }
+  .me-team h2 { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.84; font-size: 56px; }
+  .me-team .tmark { --s: 56px; background: var(--tc-ink); color: var(--tc); }
+  .me-stats { display: flex; gap: 32px; }
+  .me-stats div { display: flex; flex-direction: column; gap: 6px; }
+  .me-stats .num { font-size: 64px; line-height: 0.8; letter-spacing: -0.04em; }
+  .me-team .notch-tag { color: var(--ink); }
+  .turn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 12px; border: 1px solid var(--line-strong); }
+  .turn .t-h3 { font-size: var(--fs-24); }
+  .turn .chip--accent { flex: none; }
+  .mates { display: flex; flex-direction: column; }
+  .mates div { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: var(--fs-15); font-weight: 600; }
+  .mates .avatar { width: 34px; height: 34px; font-size: 19px; }
+  .mates .me-tag { margin-left: auto; }
+  .mini-table { display: flex; flex-direction: column; gap: 6px; }
+  .mini-table div { display: grid; grid-template-columns: 20px 12px 1fr auto; gap: 10px; align-items: center; font-size: var(--fs-13); }
+  .mini-table .tdot { width: 10px; height: 10px; }
+  .mini-table .p { color: var(--ink-faint); font-weight: 800; }
+  .mini-table .num { font-size: var(--fs-15); }
+  .mini-table .mine { color: var(--ink); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="topo" aria-hidden="true"></div>
+
+<header class="page-head">
+  <div>
+    <div class="eyebrow">Entwurf · 31.12.2026</div>
+    <h1 class="t-impact" data-reveal="words">Silvester <span class="t-serif t-accent">Cup</span></h1>
+  </div>
+  <div class="head-meta">
+    <span class="chip chip--line">4 Teams</span>
+    <span class="chip chip--line">8 Spiele</span>
+    <span class="chip chip--line">10 · 6 · 3 · 1</span>
+    <span class="chip chip--accent">Finale ×2</span>
+  </div>
+</header>
+
+<!-- ============================== 01 Lobby ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">01</span><span class="sec-title">TV · Teams</span></div>
+  <div class="tv"><div class="stage" id="s-lobby">
+    <div class="topo" aria-hidden="true"></div>
+    <div class="tv-bar">
+      <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+      <div class="tv-bar-r">
+        <div class="clock"><span class="eyebrow">bis 2027</span><span class="num" data-clock>03:12:40</span></div>
+      </div>
+    </div>
+    <div class="lobby-head">
+      <h2 class="t-impact">Die <span class="t-serif t-accent">Teams</span></h2>
+      <div class="qr" data-notch="tabW:170;tabH:36;r:14;slant:20" style="--notch-fill: var(--surface)">
+        <div class="qr-code" id="qr"></div>
+        <div><span class="eyebrow">Team beitreten</span><div class="t-h3">pk.local</div></div>
+        <span class="notch-tag">16 <span class="hl">dabei</span></span>
+      </div>
+    </div>
+    <div class="teams" id="lobby-teams"></div>
+    <div class="lobby-band" data-marquee><div class="marquee-track" id="band"></div></div>
+  </div></div>
+</section>
+
+<!-- ============================== 02 Spielansage ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">02</span><span class="sec-title">TV · Spielansage</span></div>
+  <div class="tv"><div class="stage" id="s-intro">
+    <div class="topo" aria-hidden="true"></div>
+    <div class="tv-bar">
+      <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+      <div class="tv-bar-r">
+        <div class="round-pill"><span class="eyebrow">Spiel 3 von 8</span><div class="round-dots" data-dots></div></div>
+        <div class="clock"><span class="eyebrow">bis 2027</span><span class="num" data-clock>02:41:17</span></div>
+      </div>
+    </div>
+    <div class="intro">
+      <div class="bignum">
+        <div class="eyebrow">Spiel</div>
+        <div class="digits">0<span>3</span></div>
+      </div>
+      <div class="intro-r">
+        <h2 class="t-impact">Flip <span class="t-serif t-accent">Cup</span></h2>
+        <div class="intro-chips">
+          <span class="chip chip--line">Staffel</span>
+          <span class="chip chip--line">4 gegen 4</span>
+          <span class="chip chip--line">3 Runden</span>
+        </div>
+        <div class="ladder">
+          <div class="rung" style="--h:100%"><span class="eyebrow">1. Platz</span><span class="num">10<small>P</small></span></div>
+          <div class="rung" style="--h:78%"><span class="eyebrow">2. Platz</span><span class="num">6<small>P</small></span></div>
+          <div class="rung" style="--h:60%"><span class="eyebrow">3. Platz</span><span class="num">3<small>P</small></span></div>
+          <div class="rung" style="--h:46%"><span class="eyebrow">4. Platz</span><span class="num">1<small>P</small></span></div>
+        </div>
+        <div class="lineup" id="lineup"></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============================== 03 Zwischenstand + Spielleitung ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">03</span><span class="sec-title">TV · Zwischenstand</span><span class="num">+</span><span class="sec-title">Handy · Spielleitung</span></div>
+  <div class="pair">
+    <div class="tv"><div class="stage" id="s-board">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="tv-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <div class="tv-bar-r">
+          <div class="round-pill"><span class="eyebrow">Spiel 3 von 8</span><div class="round-dots" data-dots></div></div>
+          <div class="clock"><span class="eyebrow">bis 2027</span><span class="num" data-clock>02:38:02</span></div>
+        </div>
+      </div>
+      <div class="board">
+        <div class="board-l">
+          <h2 class="t-impact">Zwischen<span class="t-serif t-accent">stand</span></h2>
+          <div class="tower" id="tower"></div>
+        </div>
+        <div class="board-r">
+          <article class="last" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--surface)">
+            <span class="eyebrow">Spiel 3</span>
+            <div class="t-h3">Flip Cup</div>
+            <div id="last-rows"></div>
+            <span class="notch-tag">Joker <span class="hl">×2</span></span>
+          </article>
+          <article class="next" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--accent)">
+            <span class="eyebrow">Als Nächstes · Spiel 4</span>
+            <div class="t-impact">Montags<span class="t-serif">maler</span></div>
+            <span class="notch-tag">in <span class="hl">5 Min</span></span>
+          </article>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="phone" id="ctl">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="ph-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <span class="chip">Spielleitung</span>
+      </div>
+      <div class="ctl-game">
+        <span class="eyebrow">Spiel <b>3</b> von 8</span>
+        <h2 class="t-title">Flip <span class="t-serif t-accent">Cup</span></h2>
+      </div>
+      <div class="seg" role="tablist">
+        <button class="on" type="button">Platzierung</button>
+        <button type="button">Duell</button>
+        <button type="button">Schätzen</button>
+      </div>
+      <div class="places" id="places"></div>
+      <div class="ctl-foot">
+        <div class="row">
+          <button class="btn btn--ghost" type="button" id="ctl-reset">Leeren</button>
+          <button class="btn btn--quiet" type="button" id="ctl-joker">Joker</button>
+        </div>
+        <button class="btn btn--lg btn--block" type="button" id="ctl-go">Punkte vergeben <span class="i-arrow"></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 04 Mitternacht ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">04</span><span class="sec-title">TV · Mitternacht</span></div>
+  <div class="tv"><div class="stage" id="s-midnight">
+    <div class="topo" aria-hidden="true"></div>
+    <div class="tv-bar">
+      <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+      <div class="tv-bar-r">
+        <div class="round-pill"><span class="eyebrow">Endstand</span><div class="round-dots" data-dots="all"></div></div>
+      </div>
+    </div>
+    <div class="midnight" id="midnight">
+      <div class="cd num" id="cd">10</div>
+      <div class="cd-sub eyebrow">Sekunden bis 2027</div>
+      <div class="ny">
+        <div class="ny-year num"><span class="t-serif">Frohes neues</span>2027</div>
+        <div class="champ" data-team="2" data-notch="tabW:320;tabH:40;r:16;slant:22" style="--notch-fill: var(--surface)">
+          <div class="laurel-wrap"><span class="tmark" data-icon="confetti"></span></div>
+          <div class="champ-txt"><span class="eyebrow">Sieger Silvester Cup</span><b>Konfetti</b></div>
+          <span class="champ-pts num">71</span>
+          <span class="notch-tag">Jule · Tom · Sara · <span class="hl">Nico</span></span>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ============================== 05 Gast ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">05</span><span class="sec-title">Handy · Gast</span></div>
+  <div class="phones">
+    <div class="phone">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="ph-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <a class="btn btn--sm btn--ghost" href="#">Zählen <span class="i-arrow"></span></a>
+      </div>
+      <article class="me-team" data-team="1" data-notch="tabW:150;tabH:34;r:16;slant:20">
+        <div class="me-team-top">
+          <div><span class="eyebrow">Dein Team</span><h2>Korken</h2></div>
+          <span class="tmark" data-icon="cork"></span>
+        </div>
+        <div class="me-stats">
+          <div><span class="eyebrow">Platz</span><span class="num">2</span></div>
+          <div><span class="eyebrow">Punkte</span><span class="num">19</span></div>
+          <div><span class="eyebrow">Rückstand</span><span class="num">4</span></div>
+        </div>
+        <span class="notch-tag">Spiel 3 <span class="hl">+3</span></span>
+      </article>
+      <div class="turn">
+        <div><span class="eyebrow">Spiel 4 · du bist dran</span><div class="t-h3">Montagsmaler</div></div>
+        <span class="chip chip--accent">Zeichnen</span>
+      </div>
+      <div class="mates">
+        <div><span class="avatar">F</span>Flo<span class="chip chip--line me-tag">Du</span></div>
+        <div><span class="avatar">B</span>Basti</div>
+        <div><span class="avatar">L</span>Lea</div>
+        <div><span class="avatar">M</span>Max</div>
+      </div>
+      <div class="mini-table" id="mini"></div>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+import { initReveal, initScribbles, initNotches, initMarquee, scribble, drawScribble, countUp, reducedMotion } from '../../public/js/lando.js';
+import { createSeasonFx } from '../../public/js/seasonfx.js';
+
+// ---------- Daten ----------
+const ICONS = {
+  cork: '<path d="M8 4h8l-1.5 16h-5z"/><path d="M8.6 9h6.8M9.1 14h5.8"/>',
+  confetti: '<path d="M4 20 9 7l8 8z"/><path d="M14 4l1 2M19 6l-2 1M18 10h2M12 3v1"/>',
+  cat: '<path d="M5 20V8l3-4 2 4h4l2-4 3 4v12z"/><path d="M9 13h.01M15 13h.01M10.5 16.5 12 17.5l1.5-1"/>',
+  spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
+};
+const TEAMS = [
+  { id: 1, name: 'Korken', serif: 'Team', icon: 'cork', members: ['Flo', 'Basti', 'Lea', 'Max'], pts: 16 },
+  { id: 2, name: 'Konfetti', serif: 'Team', icon: 'confetti', members: ['Jule', 'Tom', 'Sara', 'Nico'], pts: 13 },
+  { id: 3, name: 'Kater', serif: 'Team', icon: 'cat', members: ['Ben', 'Lena', 'Paul', 'Mia'], pts: 4 },
+  { id: 4, name: 'Wunderkerze', serif: 'Team', icon: 'spark', members: ['Tim', 'Anna', 'Jonas', 'Kim'], pts: 7 },
+];
+const GAMES = [
+  ['Bierpong', 'Duell'], ['Keller-Quiz', 'Quiz'], ['Flip Cup', 'Staffel'], ['Montagsmaler', 'Raten'],
+  ['Wer bin ich', 'Raten'], ['Schätzfrage', 'Schätzen'], ['Blindverkostung', 'Quiz'], ['Rage Cage', 'Finale ×2'],
+];
+const POINTS = [10, 6, 3, 1];
+const team = (id) => TEAMS.find((t) => t.id === id);
+const mark = (t) => `<span class="tmark" data-team="${t.id}"><svg viewBox="0 0 24 24">${ICONS[t.icon]}</svg></span>`;
+
+document.querySelectorAll('.tmark[data-icon]').forEach((el) => { el.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[el.dataset.icon]}</svg>`; });
+
+// ---------- Bühnen auf Rahmenbreite skalieren ----------
+const stages = [...document.querySelectorAll('.stage')];
+const fit = () => stages.forEach((s) => { s.style.transform = `scale(${s.parentElement.clientWidth / 1920})`; });
+new ResizeObserver(fit).observe(document.body);
+fit();
+
+// ---------- Spielplan-Punkte ----------
+document.querySelectorAll('[data-dots]').forEach((el) => {
+  const all = el.dataset.dots === 'all';
+  el.innerHTML = GAMES.map((_, i) => `<i class="${all || i < 2 ? 'done' : i === 2 ? 'now' : ''}${i === 7 ? ' fin' : ''}"></i>`).join('');
+});
+
+// ---------- Uhr bis Mitternacht ----------
+const clocks = [...document.querySelectorAll('[data-clock]')].map((el) => {
+  const [h, m, s] = el.textContent.split(':').map(Number);
+  return { el, left: h * 3600 + m * 60 + s };
+});
+const pad = (n) => String(n).padStart(2, '0');
+const drawClocks = () => clocks.forEach((c) => {
+  const h = Math.floor(c.left / 3600), m = Math.floor((c.left % 3600) / 60), s = c.left % 60;
+  c.el.innerHTML = `${pad(h)}:${pad(m)}:<b>${pad(s)}</b>`;
+});
+drawClocks();
+setInterval(() => { clocks.forEach((c) => { c.left = Math.max(0, c.left - 1); }); drawClocks(); }, 1000);
+
+// ---------- 01 Lobby ----------
+document.getElementById('lobby-teams').innerHTML = TEAMS.map((t) => `
+  <article class="team-card" data-team="${t.id}" data-notch="tabW:150;tabH:36;r:16;slant:20" style="--notch-fill: var(--surface)">
+    <div class="tc-top"><span class="t-serif">${t.serif}</span>${mark(t)}</div>
+    <h3>${t.name}</h3>
+    <div class="roster">${t.members.map((m) => `<div><span class="avatar">${m[0]}</span>${m}</div>`).join('')}</div>
+    <span class="notch-tag">${t.members.length} <span class="hl">Spieler</span></span>
+  </article>`).join('');
+document.getElementById('band').innerHTML = GAMES.map(([g], i) => `<span><b>${pad(i + 1)}</b>${g}<b>·</b></span>`).join('');
+
+// QR-Platzhalter: festes Punktmuster mit drei Ankern
+(() => {
+  const n = 25, cells = [];
+  let seed = 7;
+  const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const anchor = (x, y) => x < 7 && y < 7 || x >= n - 7 && y < 7 || x < 7 && y >= n - 7;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (anchor(x, y)) continue;
+    if (rnd() > 0.52) cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+  }
+  const a = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="var(--ink)"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+  document.getElementById('qr').innerHTML = `<svg viewBox="0 0 ${n} ${n}" fill="var(--bg)" shape-rendering="crispEdges">${cells.join('')}${a(0, 0)}${a(n - 7, 0)}${a(0, n - 7)}</svg>`;
+})();
+
+// ---------- 02 Spielansage ----------
+const JOKER_TEAM = 3;
+document.getElementById('lineup').innerHTML = TEAMS.map((t) => `
+  <div class="lu" data-team="${t.id}">
+    <div class="lu-h"><b>${t.name}</b>${t.id === JOKER_TEAM ? `<span class="joker">Joker ×2${scribble('circle', { cls: 'jk-ring' })}</span>` : ''}</div>
+    ${t.members.map((m) => `<span>${m}</span>`).join('')}
+  </div>`).join('');
+
+// ---------- 03 Zwischenstand ----------
+const tower = document.getElementById('tower');
+const MAX = 30;
+tower.innerHTML = TEAMS.map((t) => `
+  <div class="trow" data-team="${t.id}" data-id="${t.id}">
+    <span class="pos num"></span>
+    <span class="strip"></span>
+    <div class="who">
+      <div class="who-top"><span class="name">${t.name}</span><span class="delta"></span><span class="move"></span></div>
+      <div class="bar"><i></i></div>
+    </div>
+    <span class="pts num"></span>
+  </div>`).join('');
+const rows = new Map([...tower.children].map((r) => [Number(r.dataset.id), r]));
+
+function layout(scores, { animate = false, before = null, gains = null, joker = null } = {}) {
+  const order = [...scores.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([id]) => id);
+  const oldOrder = before ? [...before.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([id]) => id) : order;
+  order.forEach((id, i) => {
+    const r = rows.get(id);
+    r.style.setProperty('--p', i);
+    r.classList.toggle('lead', i === 0);
+    r.querySelector('.pos').textContent = i + 1;
+    r.querySelector('.bar i').style.setProperty('--w', `${Math.min(100, (scores.get(id) / MAX) * 100)}%`);
+    const pts = r.querySelector('.pts');
+    if (animate) countUp(pts, scores.get(id), { from: before.get(id), dur: 1400 }); else pts.textContent = scores.get(id);
+    const d = r.querySelector('.delta'), mv = r.querySelector('.move');
+    if (gains) {
+      d.textContent = `+${gains.get(id)}`;
+      d.classList.toggle('x2', id === joker);
+      if (id === joker) d.textContent += ' ×2';
+      const shift = oldOrder.indexOf(id) - i;
+      mv.textContent = shift > 0 ? `▲ ${shift}` : shift < 0 ? `▼ ${-shift}` : '';
+      mv.classList.toggle('down', shift < 0);
+      setTimeout(() => { d.classList.add('on'); mv.classList.toggle('on', shift !== 0); }, 250 + i * 90);
+    } else { d.classList.remove('on'); mv.classList.remove('on'); }
+  });
+}
+const base = new Map(TEAMS.map((t) => [t.id, t.pts]));
+layout(base);
+
+// Ergebnisliste „Spiel 3"
+function lastRows(placing, joker) {
+  document.getElementById('last-rows').innerHTML = placing.map((id, i) => {
+    const t = team(id), p = POINTS[i] * (id === joker ? 2 : 1);
+    return `<div class="last-row" data-team="${id}"><span class="p">${i + 1}.</span><span class="tdot"></span><span>${t.name}</span><span class="num">+${p}</span></div>`;
+  }).join('');
+}
+
+// ---------- Spielleitung: Platzierung antippen ----------
+let placing = [];
+let joker = JOKER_TEAM;
+const places = document.getElementById('places');
+function drawPlaces() {
+  places.innerHTML = TEAMS.map((t) => {
+    const i = placing.indexOf(t.id);
+    const set = i >= 0;
+    const gain = set ? POINTS[i] * (t.id === joker ? 2 : 1) : null;
+    return `<button type="button" class="place${set ? ' set' : ''}" data-team="${t.id}" data-id="${t.id}">
+      ${mark(t)}
+      <span class="pn">${t.name}${t.id === joker ? '<span class="jk">×2</span>' : ''}</span>
+      <span class="gain num">${set ? `+${gain}` : ''}</span>
+      <span class="rank">${set ? i + 1 : ''}</span>
+    </button>`;
+  }).join('');
+  document.getElementById('ctl-go').disabled = placing.length < TEAMS.length;
+}
+places.addEventListener('click', (e) => {
+  const b = e.target.closest('.place');
+  if (!b) return;
+  stopAuto();
+  const id = Number(b.dataset.id);
+  const i = placing.indexOf(id);
+  if (i >= 0) placing.splice(i, 1); else if (placing.length < 4) placing.push(id);
+  drawPlaces();
+});
+document.getElementById('ctl-reset').addEventListener('click', () => { stopAuto(); placing = []; drawPlaces(); layout(base); lastRows(DEFAULT, JOKER_TEAM); });
+document.getElementById('ctl-joker').addEventListener('click', () => {
+  stopAuto();
+  const ids = TEAMS.map((t) => t.id);
+  joker = ids[(ids.indexOf(joker) + 1) % ids.length];
+  drawPlaces();
+});
+document.getElementById('ctl-go').addEventListener('click', () => { stopAuto(); award(); });
+
+function award() {
+  const gains = new Map(TEAMS.map((t) => [t.id, 0]));
+  placing.forEach((id, i) => gains.set(id, POINTS[i] * (id === joker ? 2 : 1)));
+  const after = new Map([...base].map(([id, p]) => [id, p + gains.get(id)]));
+  layout(base);
+  lastRows(placing, joker);
+  requestAnimationFrame(() => setTimeout(() => layout(after, { animate: true, before: base, gains, joker }), 60));
+}
+
+// Ohne Eingabe spielt die Bühne die Vergabe selbst ab
+const DEFAULT = [2, 3, 1, 4];
+lastRows(DEFAULT, JOKER_TEAM);
+drawPlaces();
+let autoTimer = null, autoOn = true;
+function stopAuto() { autoOn = false; clearTimeout(autoTimer); }
+function autoRun() {
+  if (!autoOn) return;
+  placing = [];
+  joker = JOKER_TEAM;
+  drawPlaces();
+  layout(base);
+  let k = 0;
+  const step = () => {
+    if (!autoOn) return;
+    if (k < DEFAULT.length) { placing.push(DEFAULT[k++]); drawPlaces(); autoTimer = setTimeout(step, 520); return; }
+    award();
+    autoTimer = setTimeout(autoRun, 7000);
+  };
+  autoTimer = setTimeout(step, 1200);
+}
+autoRun();
+
+// ---------- 04 Mitternacht ----------
+const mid = document.getElementById('midnight');
+const cd = document.getElementById('cd');
+const fx = createSeasonFx(document.getElementById('s-midnight'));
+const champRing = document.querySelector('.champ');
+let n = 10;
+function countdown() {
+  if (n > 0) {
+    mid.classList.remove('done');
+    cd.textContent = n;
+    cd.classList.remove('tick'); void cd.offsetWidth; cd.classList.add('tick');
+    n--;
+    setTimeout(countdown, 1000);
+    return;
+  }
+  mid.classList.add('done');
+  fx.fireworks(14, 260);
+  setTimeout(() => fx.fireworks(10, 200), 3400);
+  setTimeout(() => { n = 10; fx.clear(); countdown(); }, 9000);
+}
+// Erst starten, wenn die Bühne im Bild ist
+new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect(); countdown(); } }, { threshold: 0.4 }).observe(mid);
+
+// ---------- 05 Gast: Mini-Tabelle (Stand nach Spiel 3) ----------
+const after3 = [[2, 23], [1, 19], [3, 16], [4, 8]];
+document.getElementById('mini').innerHTML = after3.map(([id, p], i) => `
+  <div data-team="${id}" class="${id === 1 ? 'mine' : ''}"><span class="p">${i + 1}</span><span class="tdot"></span><span>${team(id).name}</span><span class="num">${p}</span></div>`).join('');
+
+// ---------- Lando-Bausteine ----------
+initNotches();
+initReveal();
+initScribbles();
+document.querySelectorAll('[data-marquee]').forEach(initMarquee);
+new IntersectionObserver((es, io) => {
+  if (!es[0].isIntersecting) return;
+  io.disconnect();
+  document.querySelectorAll('.jk-ring').forEach((s) => drawScribble(s, { delay: 500 }));
+}, { threshold: 0.4 }).observe(document.getElementById('s-intro'));
+</script>
+</body>
+</html>

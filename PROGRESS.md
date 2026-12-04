@@ -26,6 +26,8 @@ Hall of Fame, CSV-Export und Story-Bild.
   - [docs/INSPIRATION-DESIGN.md](docs/INSPIRATION-DESIGN.md): D1, D2, D4–D9
   - [docs/IDEEN.md](docs/IDEEN.md) und [docs/BIERPONG.md](docs/BIERPONG.md):
     Duell-Modus, Abend-Tipprunde, Bierpong
+  - [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md): Minigame-Show mit Teams
+    für Silvester (Mockup `docs/inspiration/silvester-cup.html`)
   - Anmeldeseite, Kopf: H3 (Wochentag) gefällt, Feinschliff H3a–H3e in
     [docs/inspiration/anmeldung-kopf-3.html](docs/inspiration/anmeldung-kopf-3.html);
     übrige Ideen H1–H5 in
@@ -36,6 +38,13 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-04: **Entwurf Silvester Cup** — Minigame-Show mit vier Teams:
+[docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md) (Ablauf, Regeln,
+Umsetzungsskizze) und Mockup
+[docs/inspiration/silvester-cup.html](docs/inspiration/silvester-cup.html)
+mit TV-Teams, Spielansage, Zwischenstand (live vom Spielleitungs-Handy
+gesteuert), Mitternacht mit Feuerwerk und Gast-Ansicht. Nicht umgesetzt.
 
 Seit 2026-11-05: **Quellenliste** — [docs/QUELLEN.md](docs/QUELLEN.md)
 listet Fremdcode, Schriften, Pakete (mit Lizenz), Vereinsbilder und die
