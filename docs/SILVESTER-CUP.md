@@ -1,4 +1,4 @@
-# Silvester Cup — Entwurf Minigame-Show (Stand 2026-12-04, nicht umgesetzt)
+# Silvester Cup — Entwurf Minigame-Show (Stand 2026-12-07, nicht umgesetzt)
 
 Teams treten an Silvester in mehreren Minispielen gegeneinander an und
 sammeln Punkte; der TV ist die Showbühne, die Spielleitung vergibt die Punkte
@@ -27,9 +27,50 @@ am Handy. Mockup mit allen Ansichten:
 - Spielmodi für die Punkteingabe: **Platzierung** (Rangfolge antippen),
   **Duell** (Turnierbaum, Sieger rückt vor), **Schätzen** (Tipps eintragen,
   nächster Wert gewinnt).
-- Spielplan im Entwurf: Bierpong, Keller-Quiz (Fragen aus der eigenen
-  Statistik), Flip Cup, Montagsmaler, Wer bin ich, Schätzfrage,
-  Blindverkostung, Finale Rage Cage.
+- Spielplan im Entwurf: **fest** sind Biersorten, Orte erraten und Quiz
+  (Stand 2026-12-07); die übrigen Plätze (Flip Cup, Montagsmaler, Bierpong,
+  Schätzfrage, Finale Rage Cage) sind nur Vorschläge.
+
+## Feste Spiele
+
+Alle drei werden über ein **Team-Handy** gespielt (eins pro Team, z. B. das
+des Kapitäns). Die App wertet selbst aus; aus der Spielwertung ergibt sich
+die Platzierung und daraus die Cup-Punkte 10 · 6 · 3 · 1.
+
+### Biersorten
+
+- Fünf Becher A–E mit fünf bekannten Sorten (im Entwurf Pils, Helles, Weizen,
+  Kellerbier, Dunkel); die Sortenliste sehen alle, die Zuordnung nicht.
+- Am Team-Handy: Becher antippen, dann Sorte antippen, „Abgeben“.
+- TV-Auflösung Becher für Becher: Sorte deckt auf, pro Team ✓ oder ✕,
+  unten zählt „Richtig“ mit. Gleichstand: wer früher abgegeben hat.
+- Wer ausschenkt, kennt die Lösung. Die App zeigt die Zuordnung nur am Handy
+  der Person am Ausschank, die in dieser Runde nicht miträt.
+
+### Orte erraten
+
+- Der TV zeigt ein Foto; jedes Team setzt am Handy einen Pin auf eine
+  Punktkarte (Europa, eigene Küstenlinien, offline). 30 Sekunden.
+- Auflösung: Karte zoomt auf Ziel und Pins, Linien zum Ziel, Entfernung in
+  km. Pro Foto bis zu 1000 Punkte, `1000 · e^(−km/400)`; Summe über alle
+  Fotos ergibt die Spielwertung.
+- Fotos sucht Claude heraus (frei lizenziert, z. B. Wikimedia Commons) und
+  legt sie lokal ab, damit es offline läuft. Das Herunterladen braucht vorher
+  ein Okay; Ort, Breite und Länge stehen nur in der Fragedatei.
+
+### Quiz
+
+- Ablauf wie bei bekannten Live-Quiz-Apps: Frage und vier Antworten A–D auf
+  dem TV, Antwort am Team-Handy, 20 Sekunden. Richtig gibt 500 Punkte plus
+  bis zu 500 Zeitbonus; aufgelöst wird, wenn alle eingeloggt sind oder die
+  Zeit um ist.
+- Die Fragen legt Claude fest; **kein Spieler kennt sie vorher**. Sie liegen
+  nur auf dem Server (`data/`, nicht im Repo) und gehen erst beim Aufdecken an
+  den TV. Die Spielleitung sieht nur „Nächste Frage“.
+- Schwierigkeit wird mit einem **Probelauf** festgelegt:
+  [docs/inspiration/quiz-probelauf.html](inspiration/quiz-probelauf.html),
+  15 Wegwerf-Fragen in drei Stufen (Leicht, Mittel, Schwer), Auswertung je
+  Stufe. Die echten Fragen haben die gleiche Machart, sind aber andere.
 
 ## Ansichten im Mockup
 
@@ -40,6 +81,9 @@ am Handy. Mockup mit allen Ansichten:
 | 03 | TV + Handy | Zwischenstand, live gesteuert vom Spielleitungs-Handy daneben |
 | 04 | TV | Countdown und Siegerehrung um Mitternacht |
 | 05 | Handy | Gast: eigenes Team, Platz, Punkte, „du bist dran“, Tabelle |
+| 06 | TV + Handy | Biersorten: Auflösung Becher für Becher, Team ordnet am Handy zu |
+| 07 | TV + Handy | Orte erraten: Foto, Karte zoomt auf Pins, Entfernung und Punkte; Pin am Handy setzen |
+| 08 | TV + Handy | Quiz: Frage mit Ring-Timer, eingeloggte Teams, Auflösung mit Zeitbonus |
 
 ## Umsetzungsskizze
 

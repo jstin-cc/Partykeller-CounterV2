@@ -27,7 +27,10 @@ Hall of Fame, CSV-Export und Story-Bild.
   - [docs/IDEEN.md](docs/IDEEN.md) und [docs/BIERPONG.md](docs/BIERPONG.md):
     Duell-Modus, Abend-Tipprunde, Bierpong
   - [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md): Minigame-Show mit Teams
-    für Silvester (Mockup `docs/inspiration/silvester-cup.html`)
+    für Silvester (Mockup `docs/inspiration/silvester-cup.html`); fest sind
+    Biersorten, Orte erraten, Quiz. Offen: Probelauf
+    (`docs/inspiration/quiz-probelauf.html`) spielen und Schwierigkeit
+    festlegen, dann echte Quizfragen; Fotos für Orte (Download-Okay nötig)
   - Anmeldeseite, Kopf: H3 (Wochentag) gefällt, Feinschliff H3a–H3e in
     [docs/inspiration/anmeldung-kopf-3.html](docs/inspiration/anmeldung-kopf-3.html);
     übrige Ideen H1–H5 in
@@ -38,6 +41,15 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-07: **Silvester Cup, feste Spiele** — Mockup um Biersorten
+(Becher zuordnen, Auflösung Becher für Becher), Orte erraten (Pin auf
+Europa-Punktkarte, Zoom auf die Pins, Entfernung und Punkte) und Quiz
+(Team-Handy, 20 Sekunden, Zeitbonus) erweitert; Spielplan umgestellt.
+Neuer Quiz-Probelauf
+[docs/inspiration/quiz-probelauf.html](docs/inspiration/quiz-probelauf.html)
+mit 15 Wegwerf-Fragen in drei Stufen. Regeln in
+[docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md). Nicht umgesetzt.
 
 Seit 2026-12-04: **Entwurf Silvester Cup** — Minigame-Show mit vier Teams:
 [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md) (Ablauf, Regeln,
