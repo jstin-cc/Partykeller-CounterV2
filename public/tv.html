@@ -36,6 +36,7 @@ try {
 <meta name="theme-color" content="#0f131c">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/cup.css">
 <script src="js/vendor/qrcode.js"></script>
 <style>
   /* TV-Scoreboard im Lando-Stil (D-078): dunkler Bereichsgrund mit langsam
@@ -655,6 +656,10 @@ try {
   </div><!-- /.stage -->
 </div>
 
+<!-- Silvester Cup (D-133): Show über der Rangliste, nur wenn aktiv. Außerhalb
+     der skalierten Bühne, weil sie sich selbst auf den Bildschirm einpasst -->
+<div id="cup-tv" class="cup-tv" hidden></div>
+
 <script type="module">
 import { AREA } from './js/area.js';
 import { connectState } from './js/ws-client.js';
@@ -662,6 +667,7 @@ import { factList, fmtDay } from './js/facts.js';
 import { onSeason, setSeasonEnabled, previewSeason, endPreview, newYear, mmss, now } from './js/season.js';
 import { createSeasonFx } from './js/seasonfx.js';
 import { initReveal, initNotches, notch, scribble, drawScribble } from './js/lando.js';
+import { mountCupTv } from './js/cup-tv.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1429,8 +1435,11 @@ function checkMoments(state, mode, switched) {
 // selbst neu, statt mit altem Code weiterzulaufen (D-122)
 let build = null;
 
+const cupTv = mountCupTv(document.getElementById('cup-tv'));
+
 connectState({
   kind: 'tv',
+  onCup(msg) { cupTv.update(msg); },
   onBuild(id) {
     if (build && id !== build) location.reload();
     build = id;

@@ -316,8 +316,9 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   (Titel bis 30, Text bis 160 Zeichen, max. 50) als kompakte, in sich
   scrollende Liste mit ⋯-Menü am `<body>`. Darunter die Effekt-Demo. (D-015,
   D-016, D-043, D-062, D-099)
-- **Einrichtung:** QR-Adresse, Schalter Saison-Akzente und Schnitt-Vergleich,
-  „Backup herunterladen“. **Danger Zone** (bleibt englisch): „Backup
+- **Einrichtung:** QR-Adresse, Schalter Saison-Akzente, Schnitt-Vergleich
+  und Silvester Cup (mit Link zur Spielleitung, D-133), „Backup
+  herunterladen“. **Danger Zone** (bleibt englisch): „Backup
   einspielen“ und „Alles zurücksetzen“, beide mit Lösch-Passwort. (D-034,
   D-061, D-070, D-071, D-075, D-114)
 
@@ -428,6 +429,35 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   wartet nie auf eine Animation. (D-078, D-083)
 
 ---
+
+## 12. Silvester Cup
+
+- **Zusatzmodul, sonst unsichtbar:** Minigame-Show mit Teams für Silvester.
+  Der Admin schaltet sie unter Einrichtung an (`settings.cup_on`); aus heißt:
+  kein Cup auf TV und Dashboard, die Daten bleiben. Gesteuert wird von einer
+  eigenen Seite `/<bereich>/cup` (Spielleitung, Admin-Token). (D-133)
+- **Daten je Bereich:** `cup_teams` (Name, Farbe 1–6), `cup_members` (Konto →
+  Team, fällt mit dem Konto weg), `cup_games` (Art `result`/`quiz`/
+  `timestop`, Wertung `place`/`high`/`low`, Einheit, Faktor 1–3,
+  Fragensatz), `cup_results` (Platz, Wert), `cup_quiz` (Antwort je Team und
+  Frage), `cup_attempts` (Time-Stop-Versuche). Cup-Punkte werden nicht
+  gespeichert, sondern aus Platz × Punkte je Platz (`cup_points`, Standard
+  4,3,2,1) × Faktor gerechnet. Nicht in der Vollsicherung. (D-133)
+- **Live-Phasen nur im Speicher:** offene Quizfrage und laufender
+  Time-Stop-Versuch; Antworten, Versuche und Wertungen landen sofort in der
+  DB. Ein Neustart bricht nur die laufende Frage bzw. den Versuch ab. (D-133)
+- **Ein öffentlicher Stand für alle** (`{ type: 'cup' }` per WS, mit
+  Serverzeit zum Uhrabgleich): Frage erst beim Stellen, Lösung erst bei der
+  Auflösung, fremde Antworten vorher nur als „eingeloggt“. (D-133)
+- **Quiz:** jedes Handy eines Teams kann antworten, die erste Antwort zählt;
+  20 s, richtig 500 + bis 500 Zeitbonus. Eingebaut ist nur der Probe-Satz,
+  echte Sätze liegen geheim in `data/cup-quiz.json` (gitignored). (D-133)
+- **Time Stop:** am Handy der aufgerufenen Person nur Ziel und Knopf, keine
+  laufende Uhr; gemessen wird am Handy, bei mehr als 2 s Abweichung zur
+  Server-Messung gilt der Server. Wertung: mittlere Abweichung je Team.
+  (D-133)
+- **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
+  der Palette. (D-133)
 
 ## Verlauf
 
@@ -566,3 +596,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-130 | 2026-11-05 | Lesbarkeit: Mindestschrift 11 px, AA-Kontraste, Rahmen-Token |
 | D-131 | 2026-11-05 | Schriftskala, 4-px-Abstandsraster, 44-px-Trefferflächen auf Touch |
 | D-132 | 2026-11-05 | Weicher Übergang vom Admin-Login zurück zur Anmeldung |
+| D-133 | 2026-12-07 | Silvester Cup als abschaltbares Zusatzmodul mit eigener Spielleitung |

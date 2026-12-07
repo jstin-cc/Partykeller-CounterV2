@@ -55,6 +55,7 @@ try {
 <meta name="theme-color" content="#0f131c">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/cup.css">
 <!-- Erstes Bild erst, wenn Kopf mit Namen und der richtige Tab stehen — sonst
      haben die Übergänge von Anmeldung, Menü und Onboarding kein Ziel (D-068,
      D-103) -->
@@ -815,6 +816,8 @@ try {
       </div>
 
       <div id="tab-count">
+        <!-- Silvester Cup (D-133): Team-Karte, nur solange der Cup läuft -->
+        <div id="cup-slot" class="cup-slot"></div>
         <!-- Rechts neben der Zahl: Vergleich mit dem eigenen Schnitt bis zur
              gleichen Uhrzeit (D-072) -->
         <section class="today" data-reveal="up">
@@ -1077,6 +1080,7 @@ import { onSeason, setSeasonEnabled, newYear, mmss, now as seasonNow } from './j
 import { initLando, drawScribble, scribble, reducedMotion, leave, enter, replay, go } from './js/lando.js';
 import { buildCurve } from './js/curve.js';
 import { renderSiteMenu } from './js/site-menu.js';
+import { mountCupPhone } from './js/cup-phone.js';
 
 const { token, playerId } = getSession();
 const $ = (id) => document.getElementById(id);
@@ -2235,7 +2239,11 @@ if (!token || !playerId) {
     isOpen: () => ws.isOpen(),
   });
 
+  // Silvester Cup (D-133): Team-Karte, Quiz-Antworten, Time Stop
+  const cupPhone = mountCupPhone({ slot: $('cup-slot'), playerId, send: (msg) => ws.send({ ...msg, token }) });
+
   const ws = connectState({
+    onCup(msg) { cupPhone.update(msg); },
     onOpen() { taps.flush(); },
     onClose() { taps.disconnected(); },
     onAck(ref) {

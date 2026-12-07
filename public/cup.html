@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SV Partykeller – Silvester Cup</title>
+<script>document.documentElement.classList.add('js-motion');</script>
+<link rel="icon" href="assets/icon-192.png">
+<meta name="theme-color" content="#0f131c">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/cup.css">
+<style>
+  /* Spielleitung des Silvester Cups (D-133): eigene Seite, nur mit Admin-Token */
+  .cb { max-width: 760px; }
+  .i-plus { position: relative; display: inline-block; width: 12px; height: 12px; flex: none; }
+  .i-plus::before, .i-plus::after { content: ''; position: absolute; background: currentColor; border-radius: 1px; }
+  .i-plus::before { left: 0; right: 0; top: 50%; height: 1.8px; transform: translateY(-50%); }
+  .i-plus::after { top: 0; bottom: 0; left: 50%; width: 1.8px; transform: translateX(-50%); }
+  .cb-top .brand { display: flex; align-items: center; gap: 12px; }
+  .lbl { font-weight: 600; font-size: var(--fs-11); line-height: 1.1; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .field--sm { font-size: var(--fs-15); padding: 8px 12px; min-height: 42px; }
+  select.field { cursor: pointer; }
+  .back {
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+    font-size: var(--fs-11); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--ink-muted); text-decoration: none;
+  }
+  .back:hover { color: var(--accent-text); }
+
+  .cb-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 8px; }
+  .cb-title { font-size: clamp(44px, 11vw, 80px); line-height: 0.86; margin: 0; }
+  .cb-sw { display: flex; align-items: center; gap: 12px; }
+  .switch {
+    appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
+    width: 46px; height: 26px; border-radius: 999px; position: relative;
+    background: var(--surface-2); border: 1px solid var(--line-strong);
+    transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease);
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--ink-muted); transition: transform 0.45s var(--ease), background-color 0.35s ease;
+  }
+  .switch:checked { background: var(--accent); border-color: var(--accent); }
+  .switch:checked::after { transform: translateX(20px); background: var(--accent-ink); }
+  .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .blk { display: flex; flex-direction: column; gap: 12px; }
+  .blk + .blk { margin-top: 12px; }
+  .blk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .pane { display: flex; flex-direction: column; gap: 16px; }
+  .pane[hidden] { display: none; }
+
+  /* TV-Ansicht: sechs Knöpfe, die aktive in Orange */
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius); }
+  @media (min-width: 620px) { .seg { grid-template-columns: repeat(6, 1fr); } }
+  .seg button {
+    min-height: 40px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted);
+    font: 700 var(--fs-12)/1 var(--font-sans); text-transform: uppercase; letter-spacing: 0.03em;
+  }
+  .seg button.on { background: var(--accent); color: var(--accent-ink); }
+
+  /* Spielauswahl */
+  .games { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  .g-pick {
+    flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 112px;
+    padding: 12px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    font-family: var(--font-sans); text-align: left;
+  }
+  .g-pick .n { font-size: var(--fs-11); font-weight: 800; color: var(--ink-muted); letter-spacing: 0.06em; }
+  .g-pick .t { font-size: var(--fs-13); font-weight: 700; line-height: 1.2; }
+  .g-pick.done .n::after { content: ' · gewertet'; color: var(--gain); }
+  .g-pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+  /* Spiel-Karte */
+  .gp { padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
+  .gp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .gp-head h2 { margin: 0 8px 0 0; font-size: var(--fs-32); line-height: 1; }
+  .rows { display: flex; flex-direction: column; gap: 8px; }
+  .trow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 48px; }
+  .trow .tmark { --s: 28px; }
+  .trow .nm { font-weight: 700; font-size: var(--fs-15); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .places { display: flex; gap: 4px; }
+  .places button {
+    width: 40px; height: 40px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
+    background: transparent; color: var(--ink-2); font: 800 var(--fs-15)/1 var(--font-sans);
+  }
+  .places button.on { background: var(--tc); border-color: var(--tc); color: var(--tc-ink); }
+  .val { display: flex; align-items: center; gap: 8px; }
+  .val .field { width: 120px; text-align: right; }
+  .val .u { font-size: var(--fs-13); color: var(--ink-muted); min-width: 28px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .acts .btn { flex: 1 1 140px; }
+
+  .res { display: grid; grid-template-columns: 32px 28px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .res:first-child { border-top: none; }
+  .res .pl { font-size: var(--fs-21); font-weight: 900; }
+  .res .tmark { --s: 28px; }
+  .res .v { color: var(--ink-muted); font-size: var(--fs-13); }
+  .res .p { font-weight: 800; color: var(--accent-text); min-width: 40px; text-align: right; }
+
+  /* Quiz */
+  .live { padding: 16px; border-radius: var(--radius); background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
+  .live-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .live-q { font-size: var(--fs-17); font-weight: 700; line-height: 1.3; margin: 0; }
+  .locks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lock { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 700; color: var(--ink-faint); }
+  .lock .tdot { opacity: 0.3; }
+  .lock.on { color: var(--ink); }
+  .lock.on .tdot { opacity: 1; }
+  .big { font-size: var(--fs-32); font-weight: 900; line-height: 1; }
+
+  /* Time Stop */
+  .ts-set { display: flex; gap: 8px; align-items: flex-end; }
+  .ts-set label { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .who { display: flex; flex-direction: column; gap: 8px; }
+  .who-team { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .who-team .tmark { --s: 28px; }
+  .who-p { position: relative; }
+  .who-p .c { margin-left: 4px; color: var(--ink-faint); }
+  .att { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto 34px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--fs-13); }
+  .att:first-child { border-top: none; }
+  .att .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att .d { font-weight: 800; }
+
+  /* Stand */
+  .tot { display: grid; grid-template-columns: 32px 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .tot:first-child { border-top: none; }
+  .tot .pl { font-size: var(--fs-21); font-weight: 900; }
+  .tot .tmark { --s: 28px; }
+  .tot .nm { font-weight: 700; }
+  .tot .p { font-size: var(--fs-21); font-weight: 900; }
+
+  /* Teams */
+  .tm { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .tm-top { display: flex; align-items: center; gap: 12px; }
+  .tm-top .tmark { --s: 44px; }
+  .tm-top .field { flex: 1; min-width: 0; }
+  .swatches { display: flex; gap: 8px; }
+  .swatches button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; background: var(--tc); padding: 0; }
+  .swatches button.on { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--bg); }
+  .members { display: flex; flex-wrap: wrap; gap: 6px; }
+  .assign { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .assign:first-child { border-top: none; }
+  .assign .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* Plan */
+  .ladder { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .ladder label { display: flex; flex-direction: column; gap: 6px; width: 64px; }
+  .ladder .field { text-align: center; }
+  .pg { padding: 12px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
+  .pg:first-child { border-top: none; }
+  .pg .n { font-weight: 900; font-size: var(--fs-17); padding-top: 8px; }
+  .pg-f { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 620px) { .pg-f { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr) 72px; } }
+  .pg-f .fixed { color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
+  .pg-f .wide { grid-column: 1 / -1; }
+  @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } }
+  .pg-tools { display: flex; gap: 8px; margin-top: 8px; }
+
+  .cb-toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+    max-width: calc(100% - 40px); padding: 12px 16px; border-radius: var(--radius);
+    background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+    color: var(--ink); font-size: var(--fs-13); font-weight: 600;
+  }
+  .error-banner {
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+    color: var(--ink); border-radius: var(--radius); padding: 12px; font-size: var(--fs-13); font-weight: 600;
+  }
+  .login { padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 12px; }
+  .off { padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="screen-inner cb">
+    <header class="topbar cb-top">
+      <div class="brand">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <span class="chip chip--accent">Spielleitung</span>
+      </div>
+      <a class="back" href="admin">Admin</a>
+    </header>
+
+    <form id="login" class="login card" data-notch="tabW:150;tabH:34;r:14;slant:20" hidden>
+      <label class="lbl" for="login-pw">Admin-Passwort</label>
+      <input id="login-pw" class="field" type="password" autocomplete="current-password" required>
+      <div id="login-error" class="error-banner" hidden></div>
+      <button class="btn btn--lg btn--block" type="submit">Anmelden <span class="i-arrow"></span></button>
+      <span class="notch-tag">Silvester <span class="hl">Cup</span></span>
+    </form>
+
+    <div id="board" hidden>
+      <section class="cb-hero">
+        <h1 class="t-impact cb-title">Spiel<br><span class="t-serif t-accent">leitung</span></h1>
+        <label class="cb-sw"><span class="lbl">Cup aktiv</span><input id="on" class="switch" type="checkbox"></label>
+      </section>
+
+      <div id="off" class="off card" data-notch="tabW:150;tabH:34;r:14;slant:20" hidden>
+        <h2 class="t-h3">Der Cup ist aus</h2>
+        <button id="turn-on" type="button" class="btn btn--lg">Einschalten <span class="i-arrow"></span></button>
+        <span class="notch-tag">Silvester <span class="hl">Cup</span></span>
+      </div>
+
+      <div id="main" hidden>
+        <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 3">
+          <div class="tab-indicator"></div>
+          <button type="button" class="tab-btn active" data-tab="spiel">Spiel</button>
+          <button type="button" class="tab-btn" data-tab="teams">Teams</button>
+          <button type="button" class="tab-btn" data-tab="plan">Plan</button>
+        </div>
+
+        <div class="pane" data-pane="spiel" style="margin-top:16px">
+          <section class="blk">
+            <span class="eyebrow">Fernseher</span>
+            <div id="views" class="seg"></div>
+          </section>
+          <section class="blk">
+            <span class="eyebrow">Spiele</span>
+            <div id="games" class="games"></div>
+          </section>
+          <section id="game" class="gp card" data-notch="tabW:170;tabH:34;r:16;slant:20"></section>
+          <section class="blk">
+            <span class="eyebrow">Gesamtstand</span>
+            <div id="totals" class="rows"></div>
+          </section>
+        </div>
+
+        <div class="pane" data-pane="teams" style="margin-top:16px" hidden>
+          <div id="teams" class="blk"></div>
+          <button id="team-add" type="button" class="btn btn--quiet btn--block">Team hinzufügen <span class="i-plus"></span></button>
+          <section class="blk">
+            <div class="blk-head"><span class="eyebrow">Zuteilung</span><span id="unassigned" class="eyebrow"></span></div>
+            <div id="assign"></div>
+          </section>
+        </div>
+
+        <div class="pane" data-pane="plan" style="margin-top:16px" hidden>
+          <section class="blk">
+            <span class="eyebrow">Punkte je Platz</span>
+            <div id="ladder" class="ladder"></div>
+          </section>
+          <section class="blk">
+            <span class="eyebrow">Spielplan</span>
+            <div id="plan"></div>
+            <div class="ts-set">
+              <label><span class="lbl">Neues Spiel</span><input id="new-name" class="field field--sm" maxlength="24"></label>
+              <select id="new-kind" class="field field--sm" style="width:auto">
+                <option value="result">Ergebnis</option><option value="quiz">Quiz</option><option value="timestop">Time Stop</option>
+              </select>
+              <button id="new-add" type="button" class="btn btn--icon" aria-label="Spiel hinzufügen"><span class="i-plus"></span></button>
+            </div>
+          </section>
+          <section class="blk">
+            <span class="eyebrow">Alles zurücksetzen</span>
+            <button id="reset-all" type="button" class="btn btn--danger">Alle Wertungen löschen</button>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast" class="cb-toast" hidden></div>
+
+<script type="module">
+import { AREA } from './js/area.js';
+import { post } from './js/api.js';
+import { connectState } from './js/ws-client.js';
+import { initNotches } from './js/lando.js';
+import {
+  teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtSec, fmtTarget, fmtValue,
+  standings, currentGame, syncClock, serverNow,
+} from './js/cup-ui.js';
+
+const $ = (id) => document.getElementById(id);
+const TOKEN_KEY = `${AREA.keyPrefix}_admin_token`;
+let token = sessionStorage.getItem(TOKEN_KEY);
+let ws = null;
+let cup = null;
+let players = [];
+let tab = 'spiel';
+const drafts = new Map();     // gameId -> Map(teamId -> place|value-Text)
+let target = 10000;           // Time-Stop-Zielzeit in ms
+
+const VIEWS = [['off', 'Aus'], ['teams', 'Teams'], ['intro', 'Ansage'], ['game', 'Spiel'], ['board', 'Stand'], ['final', 'Sieger']];
+
+// --- Anmeldung -------------------------------------------------------------
+function showLogin() {
+  $('board').hidden = true;
+  $('login').hidden = false;
+  initNotches($('login').parentElement);
+  $('login-pw').focus();
+}
+$('login').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try {
+    const res = await post('/api/admin/login', { password: $('login-pw').value });
+    token = res.token;
+    sessionStorage.setItem(TOKEN_KEY, token);
+    $('login').hidden = true;
+    start();
+  } catch (err) {
+    $('login-error').textContent = err.message === 'Falsches Passwort' ? 'Falsches Passwort.' : err.message;
+    $('login-error').hidden = false;
+  }
+});
+
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4000);
+}
+const send = (msg) => ws?.send({ ...msg, token });
+
+// --- Neu zeichnen ohne laufende Eingaben zu überschreiben --------------------
+const sigs = new Map();
+const pending = new Set();
+function paint(el, sig, html, after) {
+  if (sigs.get(el) === sig) return;
+  const a = document.activeElement;
+  if (a && el.contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) { pending.add(el); return; }
+  sigs.set(el, sig);
+  el.innerHTML = html;
+  after?.();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (pending.size) { pending.clear(); render(); } }, 0));
+
+// --- Tabs ------------------------------------------------------------------
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab-btn');
+  if (!b) return;
+  tab = b.dataset.tab;
+  const btns = [...$('tabs').querySelectorAll('.tab-btn')];
+  btns.forEach((x) => x.classList.toggle('active', x === b));
+  $('tabs').dataset.pos = btns.indexOf(b);
+  document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+});
+
+// --- Spiel-Tab -------------------------------------------------------------
+function drawViews() {
+  paint($('views'), cup.view, VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" class="${cup.view === v ? 'on' : ''}">${l}</button>`).join(''));
+}
+$('views').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]');
+  if (b) send({ type: 'cupSetView', view: b.dataset.view });
+});
+
+function drawGames() {
+  const sig = JSON.stringify([cup.current, cup.games.map((g) => [g.id, g.name, g.done])]);
+  paint($('games'), sig, cup.games.map((g, i) => `
+    <button type="button" class="g-pick${g.id === cup.current ? ' on' : ''}${g.done ? ' done' : ''}" data-game="${g.id}">
+      <span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(g.name)}</span>
+    </button>`).join(''), () => $('games').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+}
+$('games').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-game]');
+  if (b) send({ type: 'cupSetCurrent', id: Number(b.dataset.game) });
+});
+
+const teamById = (id) => cup.teams.find((t) => t.id === id);
+
+function resultList(g) {
+  return `<div class="rows">${g.results.map((r) => {
+    const t = teamById(r.teamId);
+    if (!t) return '';
+    return `<div class="res"><span class="pl num">${r.place}</span>${teamMark(t)}<span class="nm">${esc(t.name)}</span>
+      <span class="v num">${r.value != null ? esc(fmtValue(g, r.value)) : ''}</span><span class="p num">+${r.points}</span></div>`;
+  }).join('')}</div>`;
+}
+
+function draftFor(g) {
+  if (!drafts.has(g.id)) {
+    drafts.set(g.id, new Map(g.results.map((r) => [r.teamId, g.scoring === 'place' ? r.place : String(r.value ?? '').replace('.', ',')])));
+  }
+  return drafts.get(g.id);
+}
+
+function resultForm(g) {
+  const d = draftFor(g);
+  const n = cup.teams.length;
+  const rows = cup.teams.map((t) => {
+    const input = g.scoring === 'place'
+      ? `<div class="places" data-team="${t.color}">${Array.from({ length: n }, (_, i) => `<button type="button" data-place="${i + 1}" data-tid="${t.id}" class="${d.get(t.id) === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div>`
+      : `<div class="val"><input class="field field--sm num" inputmode="decimal" data-tid="${t.id}" value="${esc(d.get(t.id) ?? '')}"><span class="u">${esc(g.unit)}</span></div>`;
+    return `<div class="trow">${teamMark(t)}<span class="nm">${esc(t.name)}</span>${input}</div>`;
+  }).join('');
+  return `<div class="rows" id="rf">${rows}</div>
+    <div class="acts"><button type="button" class="btn btn--lg" id="rf-save">${g.done ? 'Wertung ändern' : 'Wertung speichern'} <span class="i-arrow"></span></button></div>`;
+}
+
+function quizPanel(g) {
+  const L = cup.live?.kind === 'quiz' ? cup.live : null;
+  if (!L) return '';
+  const open = L.phase === 'question';
+  const left = open ? Math.max(0, Math.ceil((L.endsAt - serverNow()) / 1000)) : 0;
+  const lockHtml = cup.teams.filter((t) => t.members.length).map((t) => {
+    const on = L.locked?.includes(t.id);
+    const ans = L.answers?.[t.id];
+    return `<span class="lock${on ? ' on' : ''}" data-team="${t.color}"><span class="tdot"></span>${esc(t.name)}${ans ? ` <span class="num">+${ans.points}</span>` : ''}</span>`;
+  }).join('');
+  const live = L.phase === 'idle' ? '' : `
+    <div class="live">
+      <div class="live-top"><span class="eyebrow">Frage ${L.idx + 1} von ${L.count}${L.phase === 'reveal' ? ' · aufgelöst' : ''}</span>${open ? `<span class="big num" id="q-left">${left}</span>` : ''}</div>
+      <p class="live-q">${esc(L.q)}</p>
+      ${L.phase === 'reveal' && L.ok != null ? `<span class="chip chip--accent">${'ABCD'[L.ok]} · ${esc(L.a[L.ok])}</span>` : ''}
+      <div class="locks">${lockHtml}</div>
+    </div>`;
+  const scores = cup.teams.filter((t) => t.members.length || L.scores[t.id] != null)
+    .sort((a, b) => (L.scores[b.id] ?? 0) - (L.scores[a.id] ?? 0))
+    .map((t) => `<div class="trow">${teamMark(t)}<span class="nm">${esc(t.name)}</span><span class="num" style="font-weight:800">${fmtNum(L.scores[t.id] ?? 0)}</span></div>`).join('');
+  return `
+    <div class="live-top"><span class="eyebrow">${esc(L.setName)}</span><span class="eyebrow">${L.asked} / ${L.count} gestellt</span></div>
+    ${live}
+    <div class="acts">
+      <button type="button" class="btn btn--lg" data-act="cupQuizNext"${open || L.asked >= L.count ? ' disabled' : ''}>Nächste Frage <span class="i-arrow"></span></button>
+      ${open ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizReveal">Auflösen</button>' : ''}
+      ${L.phase !== 'idle' ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizSkip">Frage verwerfen</button>' : ''}
+    </div>
+    <div class="rows">${scores}</div>
+    <div class="acts"><button type="button" class="btn btn--dark" data-act="cupFinish"${open ? ' disabled' : ''}>Quiz werten</button></div>`;
+}
+
+function tsPanel(g) {
+  const L = cup.live?.kind === 'timestop' ? cup.live : null;
+  if (!L) return '';
+  const busy = L.phase === 'ready' || L.phase === 'running';
+  const tries = new Map();
+  for (const a of L.attempts) tries.set(a.playerId, (tries.get(a.playerId) ?? 0) + 1);
+  let live = '';
+  if (L.phase !== 'idle') {
+    const t = teamById(L.teamId);
+    const last = L.phase === 'stopped' ? L.attempts.find((a) => a.id === L.attemptId) : null;
+    const status = L.phase === 'ready' ? 'Bereit' : L.phase === 'running' ? 'Läuft' : 'Gestoppt';
+    live = `<div class="live">
+      <div class="live-top"><span class="eyebrow">${status}</span>${t ? `<span class="chip" data-team="${t.color}"><span class="tdot"></span>${esc(t.name)}</span>` : ''}</div>
+      <div class="live-top"><span class="big">${esc(L.name)}</span><span class="big num">${fmtTarget(L.target)} s</span></div>
+      ${last ? `<div class="live-top"><span class="num">${fmtSec(last.ms)} s</span><span class="chip chip--accent num">${last.ms >= last.target ? '+' : '−'}${fmtSec(Math.abs(last.ms - last.target))} s</span></div>` : ''}
+      <div class="acts"><button type="button" class="btn btn--ghost" data-act="cupTsCancel">${L.phase === 'stopped' ? 'Weiter' : 'Abbrechen'}</button></div>
+    </div>`;
+  }
+  const who = cup.teams.filter((t) => t.members.length).map((t) => `
+    <div class="who-team">${teamMark(t)}${t.members.map((m) => `<button type="button" class="btn btn--sm btn--quiet who-p" data-call="${esc(m.id)}"${busy ? ' disabled' : ''}>${esc(m.name)}${tries.get(m.id) ? `<span class="c num">${tries.get(m.id)}</span>` : ''}</button>`).join('')}</div>`).join('');
+  const atts = [...L.attempts].reverse().map((a) => {
+    const t = teamById(a.teamId);
+    const d = a.ms - a.target;
+    return `<div class="att"${t ? ` data-team="${t.color}"` : ''}><span class="tdot"></span><span class="nm">${esc(a.name)}</span>
+      <span class="num">${fmtTarget(a.target)} → ${fmtSec(a.ms)}</span><span class="d num">${d >= 0 ? '+' : '−'}${fmtSec(Math.abs(d))}</span>
+      <button type="button" class="btn btn--icon btn--sm btn--ghost" data-del="${a.id}" aria-label="Versuch löschen">×</button></div>`;
+  }).join('');
+  return `${live}
+    <div class="ts-set">
+      <label><span class="lbl">Zielzeit in Sekunden</span><input id="ts-target" class="field field--sm num" inputmode="decimal" value="${fmtTarget(target)}"></label>
+      <button type="button" class="btn btn--quiet" id="ts-rand">Zufall</button>
+    </div>
+    <div class="who">${who}</div>
+    ${atts ? `<div class="rows">${atts}</div>` : ''}
+    <div class="acts"><button type="button" class="btn btn--dark" data-act="cupFinish"${busy || !L.attempts.length ? ' disabled' : ''}>Time Stop werten</button></div>`;
+}
+
+function drawGame() {
+  const g = currentGame(cup);
+  const el = $('game');
+  if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
+  const live = cup.live;
+  const sig = JSON.stringify([g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
+    g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null]);
+  const chips = `${g.name !== KIND_LABEL[g.kind] ? `<span class="chip">${KIND_LABEL[g.kind]}</span>` : ''}${g.kind === 'result' ? `<span class="chip">${SCORING_LABEL[g.scoring]}</span>` : ''}${g.mult > 1 ? `<span class="chip chip--accent">×${g.mult}</span>` : ''}`;
+  let body;
+  if (g.done && g.kind !== 'result') body = resultList(g);
+  else if (g.kind === 'quiz') body = quizPanel(g);
+  else if (g.kind === 'timestop') body = tsPanel(g);
+  else body = (g.done ? resultList(g) : '') + resultForm(g);
+  paint(el, sig, `
+    <div class="gp-head"><h2 class="t-impact">${esc(g.name)}</h2>${chips}</div>
+    ${body}
+    ${g.done ? '<div class="acts"><button type="button" class="btn btn--danger" data-act="cupGameReset">Wertung verwerfen</button></div>' : ''}
+    <span class="notch-tag">${g.done ? 'Gewertet' : `Spiel <span class="hl">${cup.games.indexOf(g) + 1}</span>`}</span>`,
+  () => initNotches(el.parentElement));
+}
+
+$('game').addEventListener('click', (e) => {
+  const g = currentGame(cup);
+  if (!g) return;
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'cupFinish' || act === 'cupGameReset') {
+    if (act === 'cupGameReset' && !confirm(`Wertung von „${g.name}" verwerfen?`)) return;
+    if (act === 'cupGameReset') drafts.delete(g.id);
+    send({ type: act, gameId: g.id });
+    return;
+  }
+  if (act) { send({ type: act }); return; }
+
+  const pl = e.target.closest('[data-place]');
+  if (pl) {
+    const d = draftFor(g);
+    const tid = Number(pl.dataset.tid);
+    const p = Number(pl.dataset.place);
+    if (d.get(tid) === p) d.delete(tid); else d.set(tid, p);
+    render();
+    return;
+  }
+  if (e.target.closest('#rf-save')) {
+    const d = draftFor(g);
+    let results;
+    if (g.scoring === 'place') {
+      results = [...d].map(([teamId, place]) => ({ teamId, place }));
+    } else {
+      results = [];
+      for (const [teamId, txt] of d) {
+        if (String(txt).trim() === '') continue;
+        const value = Number(String(txt).replace(',', '.'));
+        if (!Number.isFinite(value)) { toast(`Ungültiger Wert bei ${teamById(teamId)?.name ?? 'Team'}`); return; }
+        results.push({ teamId, value });
+      }
+    }
+    if (!results.length) { toast('Noch nichts eingetragen'); return; }
+    send({ type: 'cupResultSave', gameId: g.id, results });
+    return;
+  }
+  const call = e.target.closest('[data-call]');
+  if (call) {
+    readTarget();
+    send({ type: 'cupTsCall', playerId: call.dataset.call, target });
+    return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (del && confirm('Versuch löschen?')) { send({ type: 'cupTsDelete', id: Number(del.dataset.del) }); return; }
+  if (e.target.closest('#ts-rand')) {
+    target = (50 + Math.floor(Math.random() * 201)) * 100;   // 5,0 bis 25,0 s
+    $('ts-target').value = fmtTarget(target);
+  }
+});
+$('game').addEventListener('input', (e) => {
+  const g = currentGame(cup);
+  if (g && e.target.matches('.val input')) draftFor(g).set(Number(e.target.dataset.tid), e.target.value);
+});
+$('game').addEventListener('change', (e) => { if (e.target.id === 'ts-target') readTarget(); });
+function readTarget() {
+  const v = Number(String($('ts-target')?.value ?? '').replace(',', '.'));
+  if (Number.isFinite(v) && v >= 1 && v <= 120) target = Math.round(v * 100) * 10;
+  else toast('Zielzeit: 1 bis 120 Sekunden');
+}
+
+function drawTotals() {
+  const table = standings(cup);
+  const sig = JSON.stringify(table.map((t) => [t.id, t.name, t.color, t.total, t.place]));
+  paint($('totals'), sig, table.map((t) => `
+    <div class="tot"><span class="pl num">${t.place}</span>${teamMark(t)}<span class="nm">${esc(t.name)}</span><span class="p num">${t.total}</span></div>`).join(''));
+}
+
+// Restzeit der offenen Quizfrage
+setInterval(() => {
+  const el = $('q-left');
+  if (el && cup?.live?.phase === 'question') el.textContent = Math.max(0, Math.ceil((cup.live.endsAt - serverNow()) / 1000));
+}, 250);
+
+// --- Teams-Tab -------------------------------------------------------------
+function drawTeams() {
+  const sig = JSON.stringify(cup.teams);
+  paint($('teams'), sig, cup.teams.map((t) => `
+    <div class="tm card" data-tid="${t.id}">
+      <div class="tm-top">${teamMark(t)}<input class="field field--sm" data-name maxlength="16" value="${esc(t.name)}" aria-label="Teamname">
+        ${cup.teams.length > 2 ? `<button type="button" class="btn btn--icon btn--sm btn--ghost" data-team-del aria-label="Team löschen">×</button>` : ''}</div>
+      <div class="swatches">${[1, 2, 3, 4, 5, 6].map((c) => `<button type="button" data-team="${c}" data-color="${c}" class="${c === t.color ? 'on' : ''}" aria-label="Farbe ${c}"></button>`).join('')}</div>
+      <div class="members">${t.members.map((m) => `<span class="chip">${esc(m.name)}</span>`).join('')}</div>
+    </div>`).join(''));
+  $('team-add').hidden = cup.teams.length >= 6;
+}
+$('teams').addEventListener('click', (e) => {
+  const card = e.target.closest('[data-tid]');
+  if (!card) return;
+  const t = teamById(Number(card.dataset.tid));
+  const c = e.target.closest('[data-color]');
+  if (c) send({ type: 'cupTeamUpdate', id: t.id, name: t.name, color: Number(c.dataset.color) });
+  if (e.target.closest('[data-team-del]') && confirm(`Team „${t.name}" löschen?`)) send({ type: 'cupTeamDelete', id: t.id });
+});
+$('teams').addEventListener('change', (e) => {
+  if (!e.target.matches('[data-name]')) return;
+  const t = teamById(Number(e.target.closest('[data-tid]').dataset.tid));
+  const name = e.target.value.trim();
+  if (name && name !== t.name) send({ type: 'cupTeamUpdate', id: t.id, name, color: t.color });
+});
+$('team-add').addEventListener('click', () => send({ type: 'cupTeamAdd' }));
+
+function drawAssign() {
+  const of = new Map();
+  for (const t of cup.teams) for (const m of t.members) of.set(m.id, t.id);
+  const list = players.filter((p) => !p.hidden || of.has(p.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const free = list.filter((p) => !of.has(p.id)).length;
+  $('unassigned').textContent = free ? `${free} ohne Team` : '';
+  const opts = cup.teams.map((t) => [t.id, t.name]);
+  const sig = JSON.stringify([list.map((p) => [p.id, p.name, of.get(p.id)]), opts]);
+  paint($('assign'), sig, list.map((p) => `
+    <div class="assign"><span class="nm">${esc(p.name)}</span>
+      <select class="field field--sm" data-pid="${esc(p.id)}">
+        <option value="">—</option>${opts.map(([id, n]) => `<option value="${id}"${of.get(p.id) === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}
+      </select></div>`).join(''));
+}
+$('assign').addEventListener('change', (e) => {
+  const s = e.target.closest('[data-pid]');
+  if (s) { send({ type: 'cupSetMember', playerId: s.dataset.pid, teamId: s.value ? Number(s.value) : null }); s.blur(); }
+});
+
+// --- Plan-Tab --------------------------------------------------------------
+function drawLadder() {
+  const n = Math.max(cup.teams.length, cup.points.length);
+  const sig = JSON.stringify([cup.points, n]);
+  paint($('ladder'), sig, `${Array.from({ length: n }, (_, i) => `
+    <label><span class="lbl">${i + 1}. Platz</span><input class="field field--sm num" inputmode="numeric" data-i="${i}" value="${cup.points[i] ?? 0}"></label>`).join('')}
+    <button type="button" class="btn btn--quiet" id="ladder-save">Speichern</button>`);
+}
+$('ladder').addEventListener('click', (e) => {
+  if (!e.target.closest('#ladder-save')) return;
+  const pts = [...$('ladder').querySelectorAll('input')].map((i) => Number(i.value));
+  if (!pts.every((x) => Number.isInteger(x) && x >= 0 && x <= 100)) { toast('Punkte: ganze Zahlen von 0 bis 100'); return; }
+  send({ type: 'cupSetPoints', points: pts });
+});
+
+function drawPlan() {
+  const sig = JSON.stringify([cup.games.map(({ results, ...g }) => g), cup.quizSets]);
+  paint($('plan'), sig, cup.games.map((g, i) => `
+    <div class="pg" data-gid="${g.id}">
+      <span class="n num">${i + 1}</span>
+      <div>
+        <div class="pg-f">
+          <input class="field field--sm wide" data-f="name" maxlength="24" value="${esc(g.name)}" aria-label="Name">
+          <select class="field field--sm" data-f="kind" aria-label="Art">${Object.entries(KIND_LABEL).map(([k, l]) => `<option value="${k}"${g.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+          ${g.kind === 'result'
+            ? `<select class="field field--sm" data-f="scoring" aria-label="Wertung">${Object.entries(SCORING_LABEL).map(([k, l]) => `<option value="${k}"${g.scoring === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
+            : g.kind === 'quiz'
+              ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}</option>`).join('')}</select>`
+              : `<span class="field field--sm fixed">${SCORING_LABEL[g.scoring]}</span>`}
+          <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit">
+          <select class="field field--sm" data-f="mult" aria-label="Faktor">${[1, 2, 3].map((m) => `<option value="${m}"${g.mult === m ? ' selected' : ''}>×${m}</option>`).join('')}</select>
+        </div>
+        <div class="pg-tools">
+          <button type="button" class="btn btn--sm btn--ghost" data-move="-1"${i === 0 ? ' disabled' : ''}>Hoch</button>
+          <button type="button" class="btn btn--sm btn--ghost" data-move="1"${i === cup.games.length - 1 ? ' disabled' : ''}>Runter</button>
+          <button type="button" class="btn btn--sm btn--danger" data-gdel>Löschen</button>
+        </div>
+      </div>
+    </div>`).join(''));
+}
+$('plan').addEventListener('change', (e) => {
+  const row = e.target.closest('[data-gid]');
+  if (!row) return;
+  const g = cup.games.find((x) => x.id === Number(row.dataset.gid));
+  const v = (f) => row.querySelector(`[data-f="${f}"]`)?.value;
+  const name = v('name').trim();
+  if (!name) { toast('Spielname fehlt'); return; }
+  send({
+    type: 'cupGameUpdate', id: g.id, name, kind: v('kind'), scoring: v('scoring') ?? g.scoring,
+    unit: v('unit'), mult: Number(v('mult')), quizSet: v('quizSet') ?? g.quizSet,
+  });
+  if (e.target.tagName === 'SELECT') e.target.blur();
+});
+$('plan').addEventListener('click', (e) => {
+  const row = e.target.closest('[data-gid]');
+  if (!row) return;
+  const id = Number(row.dataset.gid);
+  const mv = e.target.closest('[data-move]');
+  if (mv) send({ type: 'cupGameMove', id, dir: Number(mv.dataset.move) });
+  if (e.target.closest('[data-gdel]')) {
+    const g = cup.games.find((x) => x.id === id);
+    if (confirm(`Spiel „${g.name}" samt Wertung löschen?`)) send({ type: 'cupGameDelete', id });
+  }
+});
+$('new-add').addEventListener('click', () => {
+  const name = $('new-name').value.trim();
+  if (!name) { $('new-name').focus(); return; }
+  send({ type: 'cupGameAdd', name, kind: $('new-kind').value });
+  $('new-name').value = '';
+});
+$('reset-all').addEventListener('click', () => {
+  if (prompt('Alle Wertungen löschen? Zum Bestätigen CUP eingeben.') === 'CUP') send({ type: 'cupResetAll', confirm: 'CUP' });
+});
+
+// --- An/aus ----------------------------------------------------------------
+$('on').addEventListener('change', (e) => {
+  if (!e.target.checked && !confirm('Cup ausschalten? Teams und Wertungen bleiben gespeichert.')) { e.target.checked = true; return; }
+  send({ type: 'cupSetOn', on: e.target.checked });
+});
+$('turn-on').addEventListener('click', () => send({ type: 'cupSetOn', on: true }));
+
+function render() {
+  if (!cup) return;
+  $('on').checked = !!cup.on;
+  $('off').hidden = !!cup.on;
+  $('main').hidden = !cup.on;
+  if (!cup.on) { initNotches($('off').parentElement); return; }
+  drawViews();
+  drawGames();
+  drawGame();
+  drawTotals();
+  drawTeams();
+  drawAssign();
+  drawLadder();
+  drawPlan();
+}
+
+function start() {
+  $('board').hidden = false;
+  ws = connectState({
+    kind: 'admin',
+    onState(msg) { players = msg.players ?? []; render(); },
+    onCup(msg) {
+      // gewertete Ergebnis-Spiele: Entwurf neu aus dem Stand
+      for (const g of msg.games ?? []) {
+        const old = cup?.games?.find((x) => x.id === g.id);
+        if (old && (old.done !== g.done || old.doneAt !== g.doneAt)) drafts.delete(g.id);
+      }
+      cup = msg;
+      syncClock(cup);
+      render();
+    },
+    onError(message, { code } = {}) {
+      if (code === 'auth') { sessionStorage.removeItem(TOKEN_KEY); token = null; ws?.close(); showLogin(); return; }
+      toast(message);
+    },
+  });
+}
+
+if (token) start(); else showLogin();
+</script>
+</body>
+</html>

@@ -15,6 +15,9 @@ function createHandlers(area) {
   const db = area.db;
 
   return {
+    // Silvester Cup (D-133): eigene Handler, schicken selbst den Cup-Stand
+    ...area.cup.handlers,
+
     // Ein Getränk zählen: nur Gäste, nur der eigene Zähler, nur +1 (D-004).
     // Admins korrigieren seit D-104 ausschließlich im Getränke-Protokoll
     // (editLog/deleteLog/addLog) — so bleiben Zähler und Protokoll gleich.
@@ -283,6 +286,18 @@ export function setupWs(server, areas, { build } = {}) {
       broadcastTimer = null;
       lastBroadcast = Date.now();
       const msg = JSON.stringify({ type: 'state', ...area.db.getState() });
+      // Läuft der Cup, kommt sein Stand mit (Umbenennen/Löschen von Konten)
+      const cup = area.cup.isOn() ? JSON.stringify(area.cup.snapshot()) : null;
+      for (const client of wss.clients) {
+        if (client.readyState !== client.OPEN) continue;
+        client.send(msg);
+        if (cup) client.send(cup);
+      }
+    };
+
+    // Cup-Stand an alle (D-133): nach jeder Cup-Aktion und Zeitablauf
+    area.broadcastCup = () => {
+      const msg = JSON.stringify(area.cup.snapshot());
       for (const client of wss.clients) {
         if (client.readyState === client.OPEN) client.send(msg);
       }
@@ -392,6 +407,7 @@ export function setupWs(server, areas, { build } = {}) {
       ws.send(JSON.stringify({ type: 'build', id: build }));
       ws.send(JSON.stringify({ type: 'state', ...area.db.getState() }));
       ws.send(factMessage());
+      ws.send(JSON.stringify(area.cup.snapshot()));
 
       ws.on('message', (raw) => {
         let msg;
