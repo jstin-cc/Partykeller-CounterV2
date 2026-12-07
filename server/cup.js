@@ -16,6 +16,7 @@ const SCORINGS = ['place', 'high', 'low'];
 const QUIZ_SECONDS = 20;
 const REVEAL_SECONDS = 8;     // Auflösung steht so lange, dann kommt die nächste Frage
 const COUNTDOWN_SECONDS = 5;  // Anlauf vor der ersten Frage
+const ALL_IN_MS = 1000;       // alle geantwortet: so lange bis zur Auflösung
 const MAX_TEAMS = 6;
 const MAX_GAMES = 20;
 const DEFAULT_POINTS = [4, 3, 2, 1];
@@ -577,8 +578,12 @@ export function createCup(area, { sqlite, dataDir }) {
       const res = st.quizAnswer.run(g.id, quiz.idx, teamId, a, now - quiz.startedAt, points);
       if (!res.changes) throw new Error('Dein Team hat schon geantwortet');
       const answered = new Set(st.quizRows.all(g.id, quiz.idx).map((r) => r.teamId));
-      if ([...teamsWithMembers()].every((t) => answered.has(t))) revealQuiz();
-      else broadcast();
+      // Alle Teams eingeloggt: Uhr springt auf 1 s, dann Auflösung
+      if ([...teamsWithMembers()].every((t) => answered.has(t)) && quiz.endsAt - now > ALL_IN_MS) {
+        quiz.endsAt = now + ALL_IN_MS;
+        schedule(ALL_IN_MS, revealQuiz);
+      }
+      broadcast();
       return false;
     },
 
