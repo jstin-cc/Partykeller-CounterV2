@@ -91,8 +91,7 @@ export function mountCupTv(root) {
     if (g.kind === 'result') c.push(SCORING_LABEL[g.scoring]);
     if (g.kind === 'quiz' && cup.live?.kind === 'quiz') c.push(`${cup.live.count} Fragen`);
     if (g.kind === 'timestop') c.push('Blind stoppen');
-    return c.map((x) => `<span class="chip chip--line">${esc(x)}</span>`).join('')
-      + (g.mult > 1 ? `<span class="chip chip--accent">×${g.mult}</span>` : '');
+    return c.map((x) => `<span class="chip chip--line">${esc(x)}</span>`).join('');
   }
 
   function vIntro() {
@@ -108,7 +107,7 @@ export function mountCupTv(root) {
           <h2 class="t-impact cv-in" style="--ts:${titleSize(g.name, [200, 150, 120, 96])}px">${esc(g.name)}</h2>
           <div class="cv-chips cv-in">${chips(g)}</div>
           <div class="cv-ladder cv-in" style="--n:${n}">${cup.points.slice(0, n).map((p, i) => `
-            <div class="cv-rung" style="--h:${Math.max(36, (p / max) * 100)}%"><span class="eyebrow">${i + 1}. Platz</span><span class="num">${p * g.mult}<small>P</small></span></div>`).join('')}</div>
+            <div class="cv-rung" style="--h:${Math.max(36, (p / max) * 100)}%"><span class="eyebrow">${i + 1}. Platz</span><span class="num">${p}<small>P</small></span></div>`).join('')}</div>
         </div>
       </div>`;
   }
@@ -150,6 +149,14 @@ export function mountCupTv(root) {
             <div class="cv-bar-row" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="track"><i style="--w:${(p / max) * 100}%"></i></span><span class="num">${fmtNum(p)}</span></div>`).join('')}</div>
         </div>`;
     }
+    if (L.phase === 'countdown') {
+      return `
+        <div class="cv-cd">
+          <span class="eyebrow cv-in">${L.idx ? `Weiter mit Frage ${L.idx + 1}` : `${L.count} Fragen · je ${L.seconds} Sekunden`}</span>
+          <div class="cv-cd-n num" id="cv-cd"></div>
+          <h2 class="t-impact cv-in">${esc(g.name)}</h2>
+        </div>`;
+    }
     const reveal = L.phase === 'reveal';
     const keys = ['A', 'B', 'C', 'D'];
     const qs = L.q.length > 70 ? 64 : L.q.length > 45 ? 76 : 88;
@@ -157,10 +164,10 @@ export function mountCupTv(root) {
       <div class="cv-quiz${reveal ? ' reveal' : ''}">
         <div class="cv-qtop cv-in">
           <div>
-            <div class="cv-qmeta"><span class="eyebrow">Frage ${L.idx + 1} von ${L.count}</span>${g.mult > 1 ? `<span class="chip chip--accent">×${g.mult}</span>` : ''}</div>
+            <div class="cv-qmeta"><span class="eyebrow">Frage ${L.idx + 1} von ${L.count}</span></div>
             <h2 class="cv-qtext" style="--qs:${qs}px">${esc(L.q)}</h2>
           </div>
-          <div class="cv-timer"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="cv-arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"/></svg><span class="num" id="cv-left"></span></div>
+          <div class="cv-timer${reveal ? ' next' : ''}"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="cv-arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"/></svg><span class="num" id="cv-left"></span>${reveal ? `<span class="eyebrow cv-next-l">${L.hold ? 'Pause' : L.idx + 1 >= L.count ? 'Wertung' : 'Nächste'}</span>` : ''}</div>
         </div>
         <div class="cv-answers cv-in">${L.a.map((txt, i) => `
           <div class="cv-ans${reveal && i === L.ok ? ' ok' : ''}"><span class="key">${keys[i]}</span><span class="txt">${esc(txt)}</span>
@@ -173,27 +180,57 @@ export function mountCupTv(root) {
       </div>`;
   }
 
-  function vTimestop(g) {
+  // Laufende Zeit: jede Ziffer in fester Breite (proportionale Ziffern
+  // springen sonst), Sekunden groß, Hundertstel kleiner daneben
+  const digits = (str) => [...str].map((c) => `<i>${c}</i>`).join('');
+  function clockHtml(ms) {
+    const cs = Math.floor(Math.max(0, ms) / 10);
+    return `<span class="sec">${digits(String(Math.floor(cs / 100)))}</span><span class="frac">,${digits(pad2(cs % 100))}</span>`;
+  }
+  // Skala: Ziel bei zwei Dritteln, damit man das Überziehen sieht
+  const tsScale = (target) => Math.ceil(target * 1.5 / 1000) * 1000;
+
+  function vTimestop() {
     const L = cup.live?.kind === 'timestop' ? cup.live : { phase: 'idle', attempts: [] };
     const team = (id) => cup.teams.find((t) => t.id === id);
     const caller = L.phase !== 'idle' ? team(L.teamId) : null;
-    const atts = [...L.attempts].map((a) => ({ ...a, d: Math.abs(a.ms - a.target) })).sort((a, b) => a.d - b.d).slice(0, 8);
+    const ranked = [...L.attempts].map((a) => ({ ...a, d: Math.abs(a.ms - a.target) })).sort((a, b) => a.d - b.d);
     const last = L.phase === 'stopped' ? L.attempts.find((a) => a.id === L.attemptId) : null;
     const diff = last ? last.ms - last.target : null;
+    const rank = last ? ranked.findIndex((a) => a.id === last.id) + 1 : 0;
+    const scale = L.phase !== 'idle' ? tsScale(L.target) : 0;
+    const state = { idle: '', ready: 'Bereit', running: 'Läuft', stopped: 'Gestoppt' }[L.phase];
+    let verdict = '';
+    if (last) {
+      const ad = Math.abs(diff);
+      verdict = `
+        <div class="cv-ts-verdict cv-in${ad <= 50 ? ' bull' : ''}">
+          <span class="dv num">${diff >= 0 ? '+' : '−'}${fmtSec(ad)}<small>s</small></span>
+          <span class="dl"><span class="eyebrow">${ad <= 50 ? 'Volltreffer' : diff > 0 ? 'Zu spät' : 'Zu früh'}</span><b>Platz ${rank} von ${ranked.length}</b></span>
+        </div>`;
+    }
     return `
-      <div class="cv-ts">
+      <div class="cv-ts ${L.phase}">
         <div class="cv-ts-l">
           <h2 class="t-impact cv-in">Time <span class="t-serif t-accent">Stop</span></h2>
           ${caller ? `<div class="cv-ts-who cv-in" data-team="${caller.color}">${teamMark(caller)}<div><span class="eyebrow">${esc(caller.name)}</span><b>${esc(L.name)}</b></div></div>` : ''}
-          <div class="cv-ts-list">${atts.map((a, i) => {
+          <div class="cv-ts-list">${ranked.slice(0, 7).map((a, i) => {
             const t = team(a.teamId);
-            return t ? `<div class="cv-ts-att${a.id === L.attemptId ? ' fresh' : ''}" data-team="${t.color}"><span class="p">${i + 1}.</span><span class="tdot"></span><span>${esc(a.name)}</span><span class="num">${fmtSec(a.ms)}</span><span class="num d">±${fmtSec(a.d)}</span></div>` : '';
+            return t ? `<div class="cv-ts-att${a.id === L.attemptId ? ' fresh' : ''}" data-team="${t.color}"><span class="p">${i + 1}.</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num">${fmtSec(a.ms)}</span><span class="num d">±${fmtSec(a.d)}</span></div>` : '';
           }).join('')}</div>
         </div>
         <div class="cv-ts-main">
-          ${L.phase !== 'idle' ? `<div class="cv-ts-target cv-in"><span class="eyebrow">Ziel</span><span class="num">${fmtTarget(L.target)} s</span></div>` : ''}
-          <div class="cv-ts-clock num ${L.phase === 'running' ? '' : L.phase === 'stopped' ? 'stopped' : 'idle'}" id="cv-ts-clock">${last ? fmtSec(last.ms) : '0,00'}</div>
-          <div class="cv-ts-diff">${diff !== null ? `<span class="chip chip--accent num">${diff >= 0 ? '+' : '−'}${fmtSec(Math.abs(diff))} s</span>` : ''}</div>
+          <div class="cv-ts-head cv-in">
+            ${L.phase !== 'idle' ? `<div class="cv-ts-target"><span class="eyebrow">Ziel</span><span class="num">${fmtTarget(L.target)}<small>s</small></span></div>` : ''}
+            ${state ? `<span class="cv-ts-state">${state}</span>` : ''}
+          </div>
+          <div class="cv-ts-clock num" id="cv-ts-clock">${clockHtml(last ? last.ms : L.phase === 'running' && L.startedAt ? serverNow() - L.startedAt : 0)}</div>
+          ${scale ? `<div class="cv-ts-scale" style="--n:${scale / 1000}; --tgt:${(L.target / scale) * 100}%">
+            <div class="trk"><i id="cv-ts-fill" style="--w:${last ? Math.min(100, (last.ms / scale) * 100) : 0}%"></i></div>
+            <span class="mark"><span class="eyebrow">Ziel</span></span>
+            <span class="lo num">0</span><span class="hi num">${scale / 1000}</span>
+          </div>` : ''}
+          ${verdict}
         </div>
       </div>`;
   }
@@ -203,7 +240,7 @@ export function mountCupTv(root) {
     if (!g) return vTeams();
     if (g.done) return vResult(g);
     if (g.kind === 'quiz') return vQuiz(g);
-    if (g.kind === 'timestop') return vTimestop(g);
+    if (g.kind === 'timestop') return vTimestop();
     return vIntro();
   }
 
@@ -272,15 +309,24 @@ export function mountCupTv(root) {
     raf = 0;
     if (!cup || root.hidden) return;
     const L = cup.live;
-    if (L?.kind === 'quiz' && L.phase === 'question') {
+    if (L?.kind === 'quiz' && L.phase === 'countdown') {
+      const el = $('cv-cd');
+      const n = String(Math.max(1, Math.ceil((L.endsAt - serverNow()) / 1000)));
+      if (el && el.textContent !== n) { el.textContent = n; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+      raf = requestAnimationFrame(tick);
+    } else if (L?.kind === 'quiz' && (L.phase === 'question' || (L.phase === 'reveal' && !L.hold))) {
+      // Frage: Restzeit; Auflösung: Zeit bis zur nächsten Frage
+      const total = L.phase === 'question' ? L.seconds : L.revealSeconds;
       const left = Math.max(0, (L.endsAt - serverNow()) / 1000);
       const el = $('cv-left'), arc = $('cv-arc');
       if (el) el.textContent = Math.ceil(left);
-      if (arc) arc.style.strokeDashoffset = String(100 - (left / L.seconds) * 100);
+      if (arc) arc.style.strokeDashoffset = String(100 - Math.min(1, left / total) * 100);
       raf = requestAnimationFrame(tick);
     } else if (L?.kind === 'timestop' && L.phase === 'running' && L.startedAt) {
-      const el = $('cv-ts-clock');
-      if (el) el.textContent = fmtSec(Math.max(0, serverNow() - L.startedAt));
+      const ms = Math.max(0, serverNow() - L.startedAt);
+      const el = $('cv-ts-clock'), fill = $('cv-ts-fill');
+      if (el) el.innerHTML = clockHtml(ms);
+      if (fill) fill.style.setProperty('--w', `${Math.min(100, (ms / tsScale(L.target)) * 100)}%`);
       raf = requestAnimationFrame(tick);
     } else if (L?.kind === 'quiz' && L.phase === 'reveal') {
       const el = $('cv-left'), arc = $('cv-arc');

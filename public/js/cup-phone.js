@@ -110,6 +110,13 @@ export function mountCupPhone({ slot, playerId, send }) {
     }
   }
 
+  function drawCountdown(team) {
+    const L = cup.live;
+    showSheet(`
+      ${head(team, L.idx ? `Quiz · weiter mit Frage ${L.idx + 1}` : 'Quiz')}
+      <div class="sh-cd"><span class="eyebrow">Gleich geht es los</span><span class="num" id="sh-cd"></span></div>`, JSON.stringify(['cd', L.idx, L.endsAt]));
+  }
+
   function drawTimestop(team) {
     const L = cup.live;
     const last = L.phase === 'stopped' ? L.attempts.find((a) => a.id === L.attemptId) : null;
@@ -152,6 +159,7 @@ export function mountCupPhone({ slot, playerId, send }) {
   function drawSheet() {
     const team = cup?.on ? myTeam(cup, playerId) : null;
     const L = cup?.live;
+    if (team && L?.kind === 'quiz' && L.phase === 'countdown') { drawCountdown(team); tickSoon(); return; }
     if (team && L?.kind === 'quiz' && (L.phase === 'question' || L.phase === 'reveal')) { drawQuiz(team); tickSoon(); return; }
     if (team && L?.kind === 'timestop' && L.playerId === playerId && L.phase !== 'idle'
       && !(L.phase === 'stopped' && dismissed === L.attemptId)) { drawTimestop(team); return; }
@@ -162,6 +170,13 @@ export function mountCupPhone({ slot, playerId, send }) {
     raf = 0;
     const L = cup?.live;
     if (sheet.hidden || L?.kind !== 'quiz') return;
+    if (L.phase === 'countdown') {
+      const el = sheet.querySelector('#sh-cd');
+      const n = String(Math.max(1, Math.ceil((L.endsAt - serverNow()) / 1000)));
+      if (el && el.textContent !== n) { el.textContent = n; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     const bar = sheet.querySelector('#sh-bar'), num = sheet.querySelector('#sh-left');
     const left = L.phase === 'question' ? Math.max(0, (L.endsAt - serverNow()) / 1000) : 0;
     if (bar) bar.style.setProperty('--w', `${(left / L.seconds) * 100}%`);

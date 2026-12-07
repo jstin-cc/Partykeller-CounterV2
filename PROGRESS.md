@@ -41,6 +41,16 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-07: **Silvester Cup, Spielleitung spielt mit** (D-134) — Quiz
+läuft nach „Quiz starten“ von selbst (Anlauf, Frage, Auflösung, nächste
+Frage, am Ende automatisch gewertet); die Spielleitung sieht keine Fragen
+mehr, nur Fortschritt, eingeloggte Teams und Punkte, mit Pause/Weiter und
+Frage verwerfen. Time Stop: Zielzeit in ganzen Sekunden; TV-Uhr neu mit
+Ziffern in fester Breite, Hundertstel klein, Zeitstrahl mit Zielmarke,
+danach Abweichung mit „Volltreffer“/„Zu früh“/„Zu spät“ und Platz.
+Faktor je Spiel entfernt. Getestet per Skript (kompletter Quizlauf mit
+Pause, Verwerfen, Auto-Wertung) und im Browser (TV, Spielleitung).
+
 Seit 2026-12-07: **Silvester Cup umgesetzt** (D-133) — zuschaltbar im
 Admin (Einrichtung), sonst unsichtbar. Eigene Spielleitung `/<bereich>/cup`
 mit TV-Steuerung, Teams und Zuteilung der Konten, Punkte je Platz

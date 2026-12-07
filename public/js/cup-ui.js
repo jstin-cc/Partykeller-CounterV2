@@ -24,8 +24,8 @@ const nf = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 export const fmtNum = (n) => (n == null ? '' : nf.format(n));
 // Sekunden mit zwei Nachkommastellen: 13,70
 export const fmtSec = (ms) => (ms / 1000).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-// Zielzeit mit einer Nachkommastelle, wenn sie glatt ist: 13,7
-export const fmtTarget = (ms) => (ms / 1000).toLocaleString('de-DE', { minimumFractionDigits: ms % 100 ? 2 : 1, maximumFractionDigits: 2 });
+// Zielzeit in ganzen Sekunden: 13
+export const fmtTarget = (ms) => (ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 });
 export const pad2 = (n) => String(n).padStart(2, '0');
 
 // Wert eines Ergebnisses mit Einheit („87 cm", „12.450 Punkte", „0,42 s")
