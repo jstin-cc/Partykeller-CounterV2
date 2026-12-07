@@ -101,7 +101,10 @@
   /* Quiz */
   .live { padding: 16px; border-radius: var(--radius); background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
   .live-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .live-q { font-size: var(--fs-17); font-weight: 700; line-height: 1.3; margin: 0; }
+  .q-prog { display: flex; gap: 4px; }
+  .q-prog i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface); }
+  .q-prog i.done { background: var(--ink-faint); }
+  .q-prog i.now { background: var(--accent); }
   .locks { display: flex; flex-wrap: wrap; gap: 8px; }
   .lock { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-12); font-weight: 700; color: var(--ink-faint); }
   .lock .tdot { opacity: 0.3; }
@@ -151,7 +154,7 @@
   .pg:first-child { border-top: none; }
   .pg .n { font-weight: 900; font-size: var(--fs-17); padding-top: 8px; }
   .pg-f { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  @media (min-width: 620px) { .pg-f { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr) 72px; } }
+  @media (min-width: 620px) { .pg-f { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr); } }
   .pg-f .fixed { color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; }
   .pg-f .wide { grid-column: 1 / -1; }
   @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } }
@@ -394,33 +397,40 @@ function resultForm(g) {
 function quizPanel(g) {
   const L = cup.live?.kind === 'quiz' ? cup.live : null;
   if (!L) return '';
-  const open = L.phase === 'question';
-  const left = open ? Math.max(0, Math.ceil((L.endsAt - serverNow()) / 1000)) : 0;
-  const lockHtml = cup.teams.filter((t) => t.members.length).map((t) => {
+  const running = L.phase !== 'idle' && !L.hold;
+  const timed = L.phase === 'countdown' || L.phase === 'question' || (L.phase === 'reveal' && !L.hold);
+  const status = L.phase === 'idle' ? (L.asked ? 'Angehalten' : 'Bereit')
+    : L.phase === 'countdown' ? 'Gleich geht es los'
+    : L.hold ? (L.phase === 'question' ? 'Pause nach dieser Frage' : 'Pause')
+    : L.phase === 'question' ? 'Frage läuft' : 'Auflösung';
+  const now = L.phase === 'idle' || L.phase === 'countdown' ? -1 : L.idx;
+  const prog = Array.from({ length: L.count }, (_, i) => `<i class="${i === now ? 'now' : i < L.asked ? 'done' : ''}"></i>`).join('');
+  const lockHtml = L.phase === 'question' || L.phase === 'reveal' ? cup.teams.filter((t) => t.members.length).map((t) => {
     const on = L.locked?.includes(t.id);
     const ans = L.answers?.[t.id];
     return `<span class="lock${on ? ' on' : ''}" data-team="${t.color}"><span class="tdot"></span>${esc(t.name)}${ans ? ` <span class="num">+${ans.points}</span>` : ''}</span>`;
-  }).join('');
-  const live = L.phase === 'idle' ? '' : `
-    <div class="live">
-      <div class="live-top"><span class="eyebrow">Frage ${L.idx + 1} von ${L.count}${L.phase === 'reveal' ? ' · aufgelöst' : ''}</span>${open ? `<span class="big num" id="q-left">${left}</span>` : ''}</div>
-      <p class="live-q">${esc(L.q)}</p>
-      ${L.phase === 'reveal' && L.ok != null ? `<span class="chip chip--accent">${'ABCD'[L.ok]} · ${esc(L.a[L.ok])}</span>` : ''}
-      <div class="locks">${lockHtml}</div>
-    </div>`;
+  }).join('') : '';
   const scores = cup.teams.filter((t) => t.members.length || L.scores[t.id] != null)
     .sort((a, b) => (L.scores[b.id] ?? 0) - (L.scores[a.id] ?? 0))
     .map((t) => `<div class="trow">${teamMark(t)}<span class="nm">${esc(t.name)}</span><span class="num" style="font-weight:800">${fmtNum(L.scores[t.id] ?? 0)}</span></div>`).join('');
+  const label = L.phase === 'idle' || L.phase === 'countdown'
+    ? `${L.asked ? `${L.asked} von ${L.count}` : `${L.count} Fragen`}`
+    : `Frage ${L.idx + 1}/${L.count}`;
   return `
-    <div class="live-top"><span class="eyebrow">${esc(L.setName)}</span><span class="eyebrow">${L.asked} / ${L.count} gestellt</span></div>
-    ${live}
+    <div class="live">
+      <div class="live-top"><span class="eyebrow">${status}</span><span class="eyebrow">${esc(L.setName)}</span></div>
+      <div class="live-top"><span class="big">${label}</span>${timed ? `<span class="big num" id="q-left">${Math.max(0, Math.ceil((L.endsAt - serverNow()) / 1000))}</span>` : ''}</div>
+      <div class="q-prog">${prog}</div>
+      ${lockHtml ? `<div class="locks">${lockHtml}</div>` : ''}
+    </div>
     <div class="acts">
-      <button type="button" class="btn btn--lg" data-act="cupQuizNext"${open || L.asked >= L.count ? ' disabled' : ''}>Nächste Frage <span class="i-arrow"></span></button>
-      ${open ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizReveal">Auflösen</button>' : ''}
-      ${L.phase !== 'idle' ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizSkip">Frage verwerfen</button>' : ''}
+      ${running
+        ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizPause">Pause</button>'
+        : `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>`}
+      ${L.phase === 'question' ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizSkip">Frage verwerfen</button>' : ''}
     </div>
     <div class="rows">${scores}</div>
-    <div class="acts"><button type="button" class="btn btn--dark" data-act="cupFinish"${open ? ' disabled' : ''}>Quiz werten</button></div>`;
+    ${!running && L.asked ? '<div class="acts"><button type="button" class="btn btn--dark" data-act="cupFinish">Quiz jetzt werten</button></div>' : ''}`;
 }
 
 function tsPanel(g) {
@@ -452,7 +462,7 @@ function tsPanel(g) {
   }).join('');
   return `${live}
     <div class="ts-set">
-      <label><span class="lbl">Zielzeit in Sekunden</span><input id="ts-target" class="field field--sm num" inputmode="decimal" value="${fmtTarget(target)}"></label>
+      <label><span class="lbl">Zielzeit in Sekunden</span><input id="ts-target" class="field field--sm num" inputmode="numeric" value="${target / 1000}"></label>
       <button type="button" class="btn btn--quiet" id="ts-rand">Zufall</button>
     </div>
     <div class="who">${who}</div>
@@ -467,7 +477,7 @@ function drawGame() {
   const live = cup.live;
   const sig = JSON.stringify([g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
     g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null]);
-  const chips = `${g.name !== KIND_LABEL[g.kind] ? `<span class="chip">${KIND_LABEL[g.kind]}</span>` : ''}${g.kind === 'result' ? `<span class="chip">${SCORING_LABEL[g.scoring]}</span>` : ''}${g.mult > 1 ? `<span class="chip chip--accent">×${g.mult}</span>` : ''}`;
+  const chips = `${g.name !== KIND_LABEL[g.kind] ? `<span class="chip">${KIND_LABEL[g.kind]}</span>` : ''}${g.kind === 'result' ? `<span class="chip">${SCORING_LABEL[g.scoring]}</span>` : ''}`;
   let body;
   if (g.done && g.kind !== 'result') body = resultList(g);
   else if (g.kind === 'quiz') body = quizPanel(g);
@@ -529,8 +539,8 @@ $('game').addEventListener('click', (e) => {
   const del = e.target.closest('[data-del]');
   if (del && confirm('Versuch löschen?')) { send({ type: 'cupTsDelete', id: Number(del.dataset.del) }); return; }
   if (e.target.closest('#ts-rand')) {
-    target = (50 + Math.floor(Math.random() * 201)) * 100;   // 5,0 bis 25,0 s
-    $('ts-target').value = fmtTarget(target);
+    target = (5 + Math.floor(Math.random() * 21)) * 1000;   // 5 bis 25 s
+    $('ts-target').value = target / 1000;
   }
 });
 $('game').addEventListener('input', (e) => {
@@ -539,9 +549,10 @@ $('game').addEventListener('input', (e) => {
 });
 $('game').addEventListener('change', (e) => { if (e.target.id === 'ts-target') readTarget(); });
 function readTarget() {
-  const v = Number(String($('ts-target')?.value ?? '').replace(',', '.'));
-  if (Number.isFinite(v) && v >= 1 && v <= 120) target = Math.round(v * 100) * 10;
+  const v = Math.round(Number(String($('ts-target')?.value ?? '').replace(',', '.')));
+  if (Number.isFinite(v) && v >= 1 && v <= 120) target = v * 1000;
   else toast('Zielzeit: 1 bis 120 Sekunden');
+  if ($('ts-target')) $('ts-target').value = target / 1000;
 }
 
 function drawTotals() {
@@ -554,7 +565,7 @@ function drawTotals() {
 // Restzeit der offenen Quizfrage
 setInterval(() => {
   const el = $('q-left');
-  if (el && cup?.live?.phase === 'question') el.textContent = Math.max(0, Math.ceil((cup.live.endsAt - serverNow()) / 1000));
+  if (el && cup?.live?.endsAt) el.textContent = Math.max(0, Math.ceil((cup.live.endsAt - serverNow()) / 1000));
 }, 250);
 
 // --- Teams-Tab -------------------------------------------------------------
@@ -634,7 +645,6 @@ function drawPlan() {
               ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}</option>`).join('')}</select>`
               : `<span class="field field--sm fixed">${SCORING_LABEL[g.scoring]}</span>`}
           <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit">
-          <select class="field field--sm" data-f="mult" aria-label="Faktor">${[1, 2, 3].map((m) => `<option value="${m}"${g.mult === m ? ' selected' : ''}>×${m}</option>`).join('')}</select>
         </div>
         <div class="pg-tools">
           <button type="button" class="btn btn--sm btn--ghost" data-move="-1"${i === 0 ? ' disabled' : ''}>Hoch</button>
@@ -653,7 +663,7 @@ $('plan').addEventListener('change', (e) => {
   if (!name) { toast('Spielname fehlt'); return; }
   send({
     type: 'cupGameUpdate', id: g.id, name, kind: v('kind'), scoring: v('scoring') ?? g.scoring,
-    unit: v('unit'), mult: Number(v('mult')), quizSet: v('quizSet') ?? g.quizSet,
+    unit: v('unit'), quizSet: v('quizSet') ?? g.quizSet,
   });
   if (e.target.tagName === 'SELECT') e.target.blur();
 });

@@ -21,7 +21,7 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
   - **Teams:** Name und Farbe (2 bis 6 Teams), Zuteilung der Gäste-Konten
     per Auswahl.
   - **Plan:** Punkte je Platz (Standard 4 · 3 · 2 · 1), Spielplan mit Art,
-    Wertung, Einheit, Faktor (×1 bis ×3) und beim Quiz dem Fragensatz;
+    Wertung, Einheit und beim Quiz dem Fragensatz;
     „Alle Wertungen löschen“ (Teams und Plan bleiben).
 
 ## Teams
@@ -40,17 +40,24 @@ mit Platz, Punkten und Rückstand. Teamfarben sind die Tokens `--t1` …
 | Time Stop | Time Stop | mittlere Abweichung von der Zielzeit, weniger gewinnt |
 
 Aus der Spielwertung ergibt sich die Platzierung (Gleichstand = gleicher
-Platz), daraus die Cup-Punkte: Punkte je Platz × Faktor des Spiels.
+Platz), daraus die Cup-Punkte nach „Punkte je Platz“. Alle Spiele zählen
+gleich, einen Faktor gibt es nicht.
 Gewertete Spiele lassen sich ändern oder verwerfen.
 
 ### Quiz
 
-- Spielleitung: „Nächste Frage“ — TV und alle Handys im Team zeigen Frage
-  und vier Antworten, 20 Sekunden. Die **erste Antwort eines Teams zählt**.
-- Richtig gibt 500 Punkte plus bis zu 500 Zeitbonus. Aufgelöst wird, wenn
-  alle Teams geantwortet haben, die Zeit um ist oder die Spielleitung
-  „Auflösen“ tippt. „Frage verwerfen“ nimmt eine Frage aus der Wertung.
-- „Quiz werten“ macht aus den Quizpunkten die Platzierung.
+- **Läuft von selbst:** „Quiz starten“ zeigt 5 Sekunden Anlauf, dann je
+  Frage 20 Sekunden, 8 Sekunden Auflösung und gleich die nächste Frage. Nach
+  der letzten Frage wird automatisch gewertet (Quizpunkte → Platzierung).
+- TV und alle Handys im Team zeigen Frage und vier Antworten. Die **erste
+  Antwort eines Teams zählt**. Richtig gibt 500 Punkte plus bis zu 500
+  Zeitbonus. Haben alle Teams geantwortet, wird sofort aufgelöst.
+- **Die Spielleitung spielt mit** und sieht deshalb weder Fragen noch
+  Lösungen, nur Fortschritt, eingeloggte Teams und Punkte.
+- „Pause“ lässt die laufende Frage zu Ende gehen und hält dann bei der
+  Auflösung an, „Weiter“ macht mit Anlauf weiter. „Frage verwerfen“ nimmt
+  die laufende Frage aus der Wertung und springt zur nächsten. „Quiz jetzt
+  werten“ beendet ein angehaltenes Quiz vorzeitig.
 - **Fragensätze:** eingebaut ist nur der Probe-Satz. Weitere Sätze liegen in
   `data/cup-quiz.json` (gitignored, nie ins Repo) und erscheinen in der
   Satzauswahl des Plans. Format:
@@ -62,13 +69,18 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
 ### Time Stop
 
 - Eine Person je Team kommt nach vorn und steht mit dem Rücken zum TV.
-  Die Spielleitung gibt eine Zielzeit ein (oder „Zufall“, 5 bis 25 s) und
+  Die Spielleitung gibt eine Zielzeit in ganzen Sekunden ein (oder
+  „Zufall“, 5 bis 25 s) und
   tippt die Person an.
 - Am **Handy der Person** stehen nur Zielzeit und ein großer Knopf
   Start/Stopp, keine laufende Uhr. Gemessen wird am Handy; weicht die
   Messung mehr als 2 s von der des Servers ab, gilt die des Servers.
-- Der TV zeigt allen anderen die laufende Zeit groß, danach Ergebnis und
-  Abweichung. Versuche lassen sich löschen.
+- Der TV zeigt allen anderen die laufende Zeit riesig (Sekunden groß,
+  Hundertstel kleiner, jede Ziffer in fester Breite, damit nichts springt)
+  und darunter einen Zeitstrahl mit Sekundenstrichen und Zielmarke (Ziel
+  bei zwei Dritteln, Überziehen sieht man). Nach dem Stopp: Abweichung groß,
+  „Zu früh“, „Zu spät“ oder „Volltreffer“ (bis 0,05 s) und der Platz des
+  Versuchs. Versuche lassen sich löschen.
 - „Time Stop werten“: je Team die mittlere Abweichung aller Versuche.
 
 ## TV-Ansichten

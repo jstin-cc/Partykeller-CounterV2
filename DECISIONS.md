@@ -438,11 +438,11 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   eigenen Seite `/<bereich>/cup` (Spielleitung, Admin-Token). (D-133)
 - **Daten je Bereich:** `cup_teams` (Name, Farbe 1–6), `cup_members` (Konto →
   Team, fällt mit dem Konto weg), `cup_games` (Art `result`/`quiz`/
-  `timestop`, Wertung `place`/`high`/`low`, Einheit, Faktor 1–3,
-  Fragensatz), `cup_results` (Platz, Wert), `cup_quiz` (Antwort je Team und
+  `timestop`, Wertung `place`/`high`/`low`, Einheit, Fragensatz), `cup_results` (Platz, Wert), `cup_quiz` (Antwort je Team und
   Frage), `cup_attempts` (Time-Stop-Versuche). Cup-Punkte werden nicht
   gespeichert, sondern aus Platz × Punkte je Platz (`cup_points`, Standard
-  4,3,2,1) × Faktor gerechnet. Nicht in der Vollsicherung. (D-133)
+  4,3,2,1) gerechnet; kein Faktor je Spiel, die Spalte `mult` bleibt
+  ungenutzt auf 1. Nicht in der Vollsicherung. (D-133, D-134)
 - **Live-Phasen nur im Speicher:** offene Quizfrage und laufender
   Time-Stop-Versuch; Antworten, Versuche und Wertungen landen sofort in der
   DB. Ein Neustart bricht nur die laufende Frage bzw. den Versuch ab. (D-133)
@@ -452,10 +452,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
 - **Quiz:** jedes Handy eines Teams kann antworten, die erste Antwort zählt;
   20 s, richtig 500 + bis 500 Zeitbonus. Eingebaut ist nur der Probe-Satz,
   echte Sätze liegen geheim in `data/cup-quiz.json` (gitignored). (D-133)
+- **Quiz läuft von selbst:** nach dem Start 5 s Anlauf, je Frage 20 s und
+  8 s Auflösung, nach der letzten Frage automatisch gewertet. Die
+  Spielleitung spielt mit und sieht keine Fragen und Lösungen; sie kann nur
+  pausieren, weitermachen, eine Frage verwerfen oder vorzeitig werten. (D-134)
 - **Time Stop:** am Handy der aufgerufenen Person nur Ziel und Knopf, keine
   laufende Uhr; gemessen wird am Handy, bei mehr als 2 s Abweichung zur
   Server-Messung gilt der Server. Wertung: mittlere Abweichung je Team.
-  (D-133)
+  Zielzeiten nur in ganzen Sekunden (1–120). (D-133, D-134)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 
@@ -597,3 +601,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-131 | 2026-11-05 | Schriftskala, 4-px-Abstandsraster, 44-px-Trefferflächen auf Touch |
 | D-132 | 2026-11-05 | Weicher Übergang vom Admin-Login zurück zur Anmeldung |
 | D-133 | 2026-12-07 | Silvester Cup als abschaltbares Zusatzmodul mit eigener Spielleitung |
+| D-134 | 2026-12-07 | Cup: Quiz läuft automatisch ohne Fragen in der Spielleitung, Time Stop ganze Sekunden, kein Faktor |
