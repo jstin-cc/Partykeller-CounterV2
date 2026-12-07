@@ -41,6 +41,12 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-07: **Silvester Cup, Rückfragen im Knopf** (D-135) — „Wertung
+verwerfen“ ging im eingebetteten Browser nicht, weil `confirm()` dort sofort
+Abbrechen liefert. Alle Rückfragen der Spielleitung (Wertung verwerfen,
+Versuch, Team, Spiel löschen, alle Wertungen löschen) jetzt per zweitem
+Tipp auf den rot gewordenen Knopf; im Pane getestet.
+
 Seit 2026-12-07: **Silvester Cup, Spielleitung spielt mit** (D-134) — Quiz
 läuft nach „Quiz starten“ von selbst (Anlauf, Frage, Auflösung, nächste
 Frage, am Ende automatisch gewertet); die Spielleitung sieht keine Fragen

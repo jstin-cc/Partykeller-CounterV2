@@ -460,6 +460,11 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   laufende Uhr; gemessen wird am Handy, bei mehr als 2 s Abweichung zur
   Server-Messung gilt der Server. Wertung: mittlere Abweichung je Team.
   Zielzeiten nur in ganzen Sekunden (1–120). (D-133, D-134)
+- **Rückfragen im Knopf statt Browser-Dialog:** In der Spielleitung schärft
+  der erste Tipp einen Lösch- oder Verwerfen-Knopf („Wirklich …?“, rot), ein
+  zweiter binnen 4 s führt aus. Kein `confirm()`/`prompt()` — eingebettete
+  Browser zeigen sie nicht und antworten sofort mit Abbrechen. Den Cup
+  ausschalten geht ohne Rückfrage (umkehrbar, Daten bleiben). (D-135)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 
@@ -602,3 +607,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-132 | 2026-11-05 | Weicher Übergang vom Admin-Login zurück zur Anmeldung |
 | D-133 | 2026-12-07 | Silvester Cup als abschaltbares Zusatzmodul mit eigener Spielleitung |
 | D-134 | 2026-12-07 | Cup: Quiz läuft automatisch ohne Fragen in der Spielleitung, Time Stop ganze Sekunden, kein Faktor |
+| D-135 | 2026-12-07 | Cup-Spielleitung: Rückfragen im Knopf statt confirm()/prompt() |
