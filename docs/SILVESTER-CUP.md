@@ -44,19 +44,28 @@ die Platzierung und daraus die Cup-Punkte 10 · 6 · 3 · 1.
 - Am Team-Handy: Becher antippen, dann Sorte antippen, „Abgeben“.
 - TV-Auflösung Becher für Becher: Sorte deckt auf, pro Team ✓ oder ✕,
   unten zählt „Richtig“ mit. Gleichstand: wer früher abgegeben hat.
-- Wer ausschenkt, kennt die Lösung. Die App zeigt die Zuordnung nur am Handy
-  der Person am Ausschank, die in dieser Runde nicht miträt.
+- Die Lösung kennt niemand vorher: Becher unten beschriften und mischen,
+  oder die Eltern schenken ein. Bei der Auflösung dreht die Spielleitung
+  Becher für Becher um und tippt die Sorte ein, erst dann deckt der TV auf.
+  Die App muss die Lösung also nicht vorab kennen.
 
 ### Orte erraten
 
-- Der TV zeigt ein Foto; jedes Team setzt am Handy einen Pin auf eine
-  Punktkarte (Europa, eigene Küstenlinien, offline). 30 Sekunden.
+- **Weltweit und eher schwer**: keine Sehenswürdigkeiten, sondern
+  Alltagsszenen (Landstraße, Ortsdurchfahrt, Feldweg). Erraten wird über
+  landestypische Merkmale wie Straßenmarkierung, Leitpfosten, Schilder,
+  Strommasten, Kennzeichen, Häuser, Vegetation und Licht.
+- Der TV zeigt das Foto; jedes Team setzt am Handy einen Pin auf eine
+  Weltkarte (mit Zoom per zwei Finger). 45 Sekunden.
 - Auflösung: Karte zoomt auf Ziel und Pins, Linien zum Ziel, Entfernung in
-  km. Pro Foto bis zu 1000 Punkte, `1000 · e^(−km/400)`; Summe über alle
+  km. Pro Foto bis zu 1000 Punkte, `1000 · e^(−km/1500)`; Summe über alle
   Fotos ergibt die Spielwertung.
-- Fotos sucht Claude heraus (frei lizenziert, z. B. Wikimedia Commons) und
-  legt sie lokal ab, damit es offline läuft. Das Herunterladen braucht vorher
-  ein Okay; Ort, Breite und Länge stehen nur in der Fragedatei.
+- Weltkarte aus Natural Earth (gemeinfrei), Fotos frei lizenziert (z. B.
+  Wikimedia Commons). Beides wird lokal abgelegt, damit es offline läuft;
+  Fotos und Lösungen nur in `data/`, nicht im Repo. Das Herunterladen
+  braucht vorher ein Okay.
+- Das Mockup zeigt noch die Europa-Karte mit eigenen Küstenlinien als
+  Platzhalter.
 
 ### Quiz
 

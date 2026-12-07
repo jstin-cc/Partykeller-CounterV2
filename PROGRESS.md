@@ -30,7 +30,8 @@ Hall of Fame, CSV-Export und Story-Bild.
     für Silvester (Mockup `docs/inspiration/silvester-cup.html`); fest sind
     Biersorten, Orte erraten, Quiz. Offen: Probelauf
     (`docs/inspiration/quiz-probelauf.html`) spielen und Schwierigkeit
-    festlegen, dann echte Quizfragen; Fotos für Orte (Download-Okay nötig)
+    festlegen, dann echte Quizfragen; Orte weltweit mit Alltagsszenen:
+    Weltkarte (Natural Earth) und Fotos herunterladen (Okay nötig)
   - Anmeldeseite, Kopf: H3 (Wochentag) gefällt, Feinschliff H3a–H3e in
     [docs/inspiration/anmeldung-kopf-3.html](docs/inspiration/anmeldung-kopf-3.html);
     übrige Ideen H1–H5 in
@@ -41,6 +42,12 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-07: **Silvester Cup, Absprachen** — Biersorten: Lösung kennt
+vorher niemand (Becher unten beschriftet und gemischt oder Eltern schenken
+ein), die Spielleitung tippt sie bei der Auflösung ein. Orte erraten:
+weltweit, schwer, Alltagsszenen statt Sehenswürdigkeiten, Punkte
+`1000 · e^(−km/1500)`. Steht in [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md).
 
 Seit 2026-12-07: **Silvester Cup, feste Spiele** — Mockup um Biersorten
 (Becher zuordnen, Auflösung Becher für Becher), Orte erraten (Pin auf
