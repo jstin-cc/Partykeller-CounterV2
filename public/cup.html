@@ -42,6 +42,7 @@
   }
   .switch:checked { background: var(--accent); border-color: var(--accent); }
   .switch:checked::after { transform: translateX(20px); background: var(--accent-ink); }
+  .btn.armed { --btn-bg: var(--danger); --btn-ink: var(--lando-black); --btn-line: var(--danger); }
   .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
   .blk { display: flex; flex-direction: column; gap: 12px; }
@@ -309,6 +310,24 @@ $('login').addEventListener('submit', async (e) => {
   }
 });
 
+// Rückfrage im Knopf selbst statt confirm()/prompt() — die fehlen in
+// manchen Browsern (z. B. eingebetteten) und liefern dort sofort „Abbrechen“.
+// Erster Tipp schärft den Knopf, ein zweiter binnen 4 s führt aus.
+function armed(btn, label) {
+  if (btn.dataset.armed) return true;
+  btn.dataset.armed = '1';
+  const old = btn.innerHTML;
+  if (label) btn.innerHTML = label;
+  btn.classList.add('armed');
+  setTimeout(() => {
+    if (!btn.isConnected) return;
+    delete btn.dataset.armed;
+    btn.innerHTML = old;
+    btn.classList.remove('armed');
+  }, 4000);
+  return false;
+}
+
 let toastTimer;
 function toast(text) {
   $('toast').textContent = text;
@@ -496,7 +515,7 @@ $('game').addEventListener('click', (e) => {
   if (!g) return;
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'cupFinish' || act === 'cupGameReset') {
-    if (act === 'cupGameReset' && !confirm(`Wertung von „${g.name}" verwerfen?`)) return;
+    if (act === 'cupGameReset' && !armed(e.target.closest('[data-act]'), 'Wirklich verwerfen?')) return;
     if (act === 'cupGameReset') drafts.delete(g.id);
     send({ type: act, gameId: g.id });
     return;
@@ -537,7 +556,7 @@ $('game').addEventListener('click', (e) => {
     return;
   }
   const del = e.target.closest('[data-del]');
-  if (del && confirm('Versuch löschen?')) { send({ type: 'cupTsDelete', id: Number(del.dataset.del) }); return; }
+  if (del) { if (armed(del)) send({ type: 'cupTsDelete', id: Number(del.dataset.del) }); return; }
   if (e.target.closest('#ts-rand')) {
     target = (5 + Math.floor(Math.random() * 21)) * 1000;   // 5 bis 25 s
     $('ts-target').value = target / 1000;
@@ -586,7 +605,8 @@ $('teams').addEventListener('click', (e) => {
   const t = teamById(Number(card.dataset.tid));
   const c = e.target.closest('[data-color]');
   if (c) send({ type: 'cupTeamUpdate', id: t.id, name: t.name, color: Number(c.dataset.color) });
-  if (e.target.closest('[data-team-del]') && confirm(`Team „${t.name}" löschen?`)) send({ type: 'cupTeamDelete', id: t.id });
+  const del = e.target.closest('[data-team-del]');
+  if (del && armed(del)) send({ type: 'cupTeamDelete', id: t.id });
 });
 $('teams').addEventListener('change', (e) => {
   if (!e.target.matches('[data-name]')) return;
@@ -673,10 +693,8 @@ $('plan').addEventListener('click', (e) => {
   const id = Number(row.dataset.gid);
   const mv = e.target.closest('[data-move]');
   if (mv) send({ type: 'cupGameMove', id, dir: Number(mv.dataset.move) });
-  if (e.target.closest('[data-gdel]')) {
-    const g = cup.games.find((x) => x.id === id);
-    if (confirm(`Spiel „${g.name}" samt Wertung löschen?`)) send({ type: 'cupGameDelete', id });
-  }
+  const del = e.target.closest('[data-gdel]');
+  if (del && armed(del, 'Wirklich löschen?')) send({ type: 'cupGameDelete', id });
 });
 $('new-add').addEventListener('click', () => {
   const name = $('new-name').value.trim();
@@ -684,13 +702,12 @@ $('new-add').addEventListener('click', () => {
   send({ type: 'cupGameAdd', name, kind: $('new-kind').value });
   $('new-name').value = '';
 });
-$('reset-all').addEventListener('click', () => {
-  if (prompt('Alle Wertungen löschen? Zum Bestätigen CUP eingeben.') === 'CUP') send({ type: 'cupResetAll', confirm: 'CUP' });
+$('reset-all').addEventListener('click', (e) => {
+  if (armed(e.currentTarget, 'Wirklich alle löschen?')) send({ type: 'cupResetAll', confirm: 'CUP' });
 });
 
 // --- An/aus ----------------------------------------------------------------
 $('on').addEventListener('change', (e) => {
-  if (!e.target.checked && !confirm('Cup ausschalten? Teams und Wertungen bleiben gespeichert.')) { e.target.checked = true; return; }
   send({ type: 'cupSetOn', on: e.target.checked });
 });
 $('turn-on').addEventListener('click', () => send({ type: 'cupSetOn', on: true }));
