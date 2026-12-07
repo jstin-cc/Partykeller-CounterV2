@@ -251,6 +251,129 @@
   .mini-table .p { color: var(--ink-faint); font-weight: 800; }
   .mini-table .num { font-size: var(--fs-15); }
   .mini-table .mine { color: var(--ink); font-weight: 700; }
+
+  /* Team-Chip in der Handy-Leiste */
+  .team-chip { display: inline-flex; align-items: center; gap: 8px; }
+  .team-chip .tdot { width: 10px; height: 10px; }
+  .ph-timer { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+  .ph-timer .bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .ph-timer .bar i { display: block; height: 100%; width: var(--w, 100%); background: var(--accent); border-radius: 3px; transition: width 1s linear; }
+  .ph-timer .num { font-size: var(--fs-17); min-width: 3ch; text-align: right; }
+  .ph-status { display: flex; justify-content: space-between; align-items: baseline; min-height: 32px; }
+  .ph-status .num { font-size: var(--fs-28); }
+  .ph-status .ok { color: var(--gain); }
+
+  /* ================= 06 Biersorten ================= */
+  .beer { flex: 1; display: grid; grid-template-columns: 460px 1fr; gap: 64px; min-height: 0; margin-top: 32px; }
+  .beer-l { display: flex; flex-direction: column; gap: 32px; }
+  .beer-l .eyebrow { font-size: 21px; color: var(--accent-text); }
+  .beer-l .t-impact { font-size: 160px; line-height: 0.8; }
+  .beer-l .t-impact .t-serif { display: block; }
+  .beer-sorts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; }
+  .beer-sorts .chip { font-size: 21px; padding: 10px 16px; border-radius: 8px; }
+  .beer-sorts .chip.done { opacity: 0.4; }
+  .beer-grid { display: grid; grid-template-columns: 300px repeat(4, 1fr); grid-auto-rows: 104px; gap: 8px; align-content: start; }
+  .bg-h { display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 3px solid var(--tc, transparent); }
+  .bg-h .tmark { --s: 48px; }
+  .bg-h b { font-size: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
+  .cup { width: 64px; height: 64px; flex: none; border-radius: 10px 10px 18px 18px; border: 2px solid var(--line-control); display: grid; place-items: center; font-size: 32px; font-weight: 900; }
+  .bg-cup { display: flex; align-items: center; gap: 20px; padding: 0 16px; border-radius: 12px; background: var(--surface); }
+  .bg-cup b { font-size: 36px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink-faint); }
+  .bg-cup.open .cup { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+  .bg-cup.open b { color: var(--ink); }
+  .bg-cell { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line); font-size: 28px; font-weight: 600; color: var(--ink-2); }
+  .bg-cell i { font-style: normal; font-size: 32px; font-weight: 900; }
+  .bg-cell.ok { background: color-mix(in srgb, var(--tc) 22%, var(--surface)); border-color: transparent; color: var(--ink); }
+  .bg-cell.ok i { color: var(--tc); }
+  .bg-cell.no { color: var(--ink-faint); text-decoration: line-through; text-decoration-thickness: 2px; }
+  .bg-cell.no i { color: var(--loss); text-decoration: none; }
+  .fresh { animation: rise 0.7s var(--ease) both; }
+  .bg-tot { display: flex; align-items: baseline; gap: 8px; padding: 16px 20px 0; border-top: 1px solid var(--line-strong); }
+  .bg-tot .eyebrow { font-size: 17px; align-self: center; }
+  .bg-tot .num { font-size: 72px; line-height: 0.8; letter-spacing: -0.04em; }
+  .bg-tot small { font-size: 24px; color: var(--ink-faint); }
+  .bg-tot.best .num { color: var(--tc); }
+
+  .cups { display: flex; flex-direction: column; gap: 8px; }
+  .cuprow { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 4px 16px 4px 4px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-faint); font: 700 var(--fs-19)/1 var(--font-sans); text-align: left; cursor: pointer; transition: border-color 0.3s; }
+  .cuprow .cup { width: 48px; height: 48px; font-size: var(--fs-21); border-width: 1.5px; color: var(--ink); }
+  .cuprow.set { color: var(--ink); }
+  .cuprow.on { border-color: var(--tc); }
+  .cuprow.on .cup { background: var(--tc); color: var(--tc-ink); border-color: transparent; }
+  .picks-ph { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pick { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-control); background: transparent; color: var(--ink); font: 700 var(--fs-15)/1 var(--font-sans); cursor: pointer; }
+  .pick.used { color: var(--ink-faint); border-color: var(--line); }
+
+  /* ================= 07 Orte ================= */
+  .geo { flex: 1; display: grid; grid-template-columns: 760px 1fr; gap: 64px; min-height: 0; margin-top: 24px; }
+  .geo-l { display: flex; flex-direction: column; gap: 24px; min-height: 0; }
+  .geo-l .eyebrow { font-size: 21px; color: var(--accent-text); }
+  .geo-l .t-impact { font-size: 120px; margin-top: 12px; }
+  .photo { position: relative; margin: 0; height: 400px; padding: 0 0 44px; }
+  .photo svg { display: block; width: 100%; height: 356px; border-radius: 14px 14px 0 0; }
+  .photo .notch-tag { font-size: 15px; }
+  .photo .notch-tag .hl { color: var(--accent-text); }
+  .geo-res { display: flex; flex-direction: column; gap: 8px; }
+  .gr { display: grid; grid-template-columns: 32px 14px 1fr 160px 120px; gap: 16px; align-items: center; height: 52px; padding: 0 16px; border-radius: 10px; background: var(--surface); font-size: 24px; font-weight: 700; }
+  .gr .p { color: var(--ink-faint); font-weight: 800; }
+  .gr .km, .gr .gp { text-align: right; font-size: 28px; }
+  .gr .km { color: var(--ink-2); }
+  .gr .wait { grid-column: 4 / 6; text-align: right; font-size: 17px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; }
+  .gr .wait.on { color: var(--gain); }
+  .geo-map { display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .geo-map svg { width: 100%; height: auto; max-height: 100%; }
+  .dotmap .land circle { fill: var(--ink-faint); opacity: 0.45; }
+  .dotmap .land { transition: opacity 0.9s var(--ease); }
+  .dotmap .fine, .dotmap.zoomed .coarse { opacity: 0; }
+  .dotmap.zoomed .fine { opacity: 1; }
+  .dotmap .gl { stroke: var(--tc); stroke-width: 0.09; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.9s var(--ease) 1.1s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  .dotmap .pin { fill: var(--tc); stroke: var(--bg); stroke-width: 0.12; }
+  .dotmap .tg-dot { fill: var(--accent); stroke: var(--bg); stroke-width: 0.12; }
+  .dotmap .tg-ring { fill: none; stroke: var(--accent); stroke-width: 0.1; transform-box: fill-box; transform-origin: center; animation: ping 1.8s var(--ease) infinite; }
+  @keyframes ping { from { transform: scale(0.4); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
+  .ph-map { border-radius: 14px; background: var(--surface-alt); border: 1px solid var(--line); overflow: hidden; cursor: crosshair; }
+  .ph-map svg { display: block; width: 100%; height: auto; }
+
+  /* ================= 08 Quiz ================= */
+  .quiz { flex: 1; display: grid; grid-template-rows: auto 1fr auto; gap: 40px; min-height: 0; margin-top: 24px; }
+  .q-top { display: grid; grid-template-columns: 1fr 240px; gap: 64px; align-items: start; }
+  .q-meta { display: flex; gap: 16px; align-items: center; margin-bottom: 28px; }
+  .q-meta .eyebrow { font-size: 21px; color: var(--accent-text); }
+  .q-meta .chip { font-size: 17px; padding: 8px 14px; border-radius: 8px; }
+  .q-text { margin: 0; font-size: 96px; font-weight: 800; letter-spacing: -0.035em; line-height: 0.95; }
+  .q-text .t-serif { font-weight: 400; color: var(--accent-text); }
+  .q-timer { position: relative; width: 240px; height: 240px; }
+  .q-timer svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .q-timer circle { fill: none; stroke-width: 10; }
+  .q-timer .trk { stroke: var(--surface-2); }
+  .q-timer .arc { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .q-timer .num { position: absolute; inset: 0; display: grid; place-items: center; font-size: 112px; letter-spacing: -0.05em; }
+  .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-content: end; }
+  .ans { display: grid; grid-template-columns: 88px 1fr auto; align-items: center; gap: 28px; height: 150px; padding: 0 32px 0 28px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); transition: opacity 0.5s, background-color 0.5s; }
+  .ans .key { width: 88px; height: 88px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); font-size: 48px; font-weight: 900; }
+  .ans .txt { font-size: 56px; font-weight: 700; letter-spacing: -0.02em; }
+  .ans .who { display: flex; gap: 10px; }
+  .ans .who .tmark { --s: 56px; box-shadow: 0 0 0 4px var(--bg); animation: rise 0.6s var(--ease-spring) both; }
+  .quiz.reveal .ans { opacity: 0.32; }
+  .quiz.reveal .ans.ok { opacity: 1; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .quiz.reveal .ans.ok .key { background: var(--accent-ink); color: var(--accent); }
+  .locks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .lock { display: flex; align-items: center; gap: 16px; padding-top: 16px; border-top: 3px solid var(--surface-2); font-size: 24px; font-weight: 800; text-transform: uppercase; color: var(--ink-faint); transition: color 0.3s, border-color 0.3s; }
+  .lock .tmark { --s: 48px; opacity: 0.25; transition: opacity 0.3s; }
+  .lock .lp { margin-left: auto; font-size: 40px; letter-spacing: -0.03em; text-transform: none; }
+  .lock.on { color: var(--ink); border-color: var(--tc); }
+  .lock.on .tmark { opacity: 1; }
+  .lock .lp.ok { color: var(--gain); }
+
+  .qa { display: flex; flex-direction: column; gap: 8px; }
+  .qa-btn { display: flex; align-items: center; gap: 16px; min-height: 76px; padding: 8px 16px 8px 8px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 700 var(--fs-21)/1.1 var(--font-sans); text-align: left; cursor: pointer; transition: opacity 0.3s, background-color 0.3s, border-color 0.3s; }
+  .qa-btn .key { width: 56px; height: 56px; flex: none; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); font-size: var(--fs-28); font-weight: 900; }
+  .qa.locked .qa-btn { opacity: 0.35; }
+  .qa.locked .qa-btn.on { opacity: 1; border-color: var(--tc); }
+  .qa.locked .qa-btn.on .key { background: var(--tc); color: var(--tc-ink); }
+  .qa.reveal .qa-btn.ok { opacity: 1; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .qa.reveal .qa-btn.ok .key { background: var(--accent-ink); color: var(--accent); }
 </style>
 </head>
 <body>
@@ -311,11 +434,11 @@
         <div class="digits">0<span>3</span></div>
       </div>
       <div class="intro-r">
-        <h2 class="t-impact">Flip <span class="t-serif t-accent">Cup</span></h2>
+        <h2 class="t-impact">Quiz</h2>
         <div class="intro-chips">
-          <span class="chip chip--line">Staffel</span>
-          <span class="chip chip--line">4 gegen 4</span>
-          <span class="chip chip--line">3 Runden</span>
+          <span class="chip chip--line">Team-Handy</span>
+          <span class="chip chip--line">12 Fragen</span>
+          <span class="chip chip--line">20 Sekunden</span>
         </div>
         <div class="ladder">
           <div class="rung" style="--h:100%"><span class="eyebrow">1. Platz</span><span class="num">10<small>P</small></span></div>
@@ -350,13 +473,13 @@
         <div class="board-r">
           <article class="last" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--surface)">
             <span class="eyebrow">Spiel 3</span>
-            <div class="t-h3">Flip Cup</div>
+            <div class="t-h3">Quiz</div>
             <div id="last-rows"></div>
             <span class="notch-tag">Joker <span class="hl">×2</span></span>
           </article>
           <article class="next" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--accent)">
             <span class="eyebrow">Als Nächstes · Spiel 4</span>
-            <div class="t-impact">Montags<span class="t-serif">maler</span></div>
+            <div class="t-impact">Flip <span class="t-serif">Cup</span></div>
             <span class="notch-tag">in <span class="hl">5 Min</span></span>
           </article>
         </div>
@@ -371,7 +494,7 @@
       </div>
       <div class="ctl-game">
         <span class="eyebrow">Spiel <b>3</b> von 8</span>
-        <h2 class="t-title">Flip <span class="t-serif t-accent">Cup</span></h2>
+        <h2 class="t-title">Quiz</h2>
       </div>
       <div class="seg" role="tablist">
         <button class="on" type="button">Platzierung</button>
@@ -440,8 +563,8 @@
         <span class="notch-tag">Spiel 3 <span class="hl">+3</span></span>
       </article>
       <div class="turn">
-        <div><span class="eyebrow">Spiel 4 · du bist dran</span><div class="t-h3">Montagsmaler</div></div>
-        <span class="chip chip--accent">Zeichnen</span>
+        <div><span class="eyebrow">Spiel 4 · du bist dran</span><div class="t-h3">Flip Cup</div></div>
+        <span class="chip chip--accent">Staffel</span>
       </div>
       <div class="mates">
         <div><span class="avatar">F</span>Flo<span class="chip chip--line me-tag">Du</span></div>
@@ -450,6 +573,157 @@
         <div><span class="avatar">M</span>Max</div>
       </div>
       <div class="mini-table" id="mini"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 06 Biersorten ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">06</span><span class="sec-title">Spiel 1 · Biersorten</span><span class="num">+</span><span class="sec-title">Handy · Team</span></div>
+  <div class="pair">
+    <div class="tv"><div class="stage" id="s-beer">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="tv-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <div class="tv-bar-r">
+          <div class="round-pill"><span class="eyebrow">Spiel 1 von 8</span><div class="round-dots" data-dots="1"></div></div>
+          <div class="clock"><span class="eyebrow">bis 2027</span><span class="num" data-clock>04:02:51</span></div>
+        </div>
+      </div>
+      <div class="beer">
+        <div class="beer-l">
+          <span class="eyebrow">Auflösung</span>
+          <h2 class="t-impact">Bier<span class="t-serif t-accent">sorten</span></h2>
+          <div class="beer-sorts" id="beer-sorts"></div>
+        </div>
+        <div class="beer-grid" id="beer-grid"></div>
+      </div>
+    </div></div>
+
+    <div class="phone" data-team="2">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="ph-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <span class="chip team-chip"><span class="tdot"></span>Konfetti</span>
+      </div>
+      <div class="ctl-game">
+        <span class="eyebrow">Spiel <b>1</b> · Becher zuordnen</span>
+        <h2 class="t-title">Bier<span class="t-serif t-accent">sorten</span></h2>
+      </div>
+      <div class="cups" id="beer-cups"></div>
+      <div class="picks-ph" id="beer-pick"></div>
+      <div class="ctl-foot">
+        <button class="btn btn--lg btn--block" type="button" id="beer-go">Abgeben <span class="i-arrow"></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 07 Orte ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">07</span><span class="sec-title">Spiel 2 · Orte erraten</span><span class="num">+</span><span class="sec-title">Handy · Team</span></div>
+  <div class="pair">
+    <div class="tv"><div class="stage" id="s-geo">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="tv-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <div class="tv-bar-r">
+          <div class="round-pill"><span class="eyebrow">Spiel 2 von 8</span><div class="round-dots" data-dots="2"></div></div>
+          <div class="clock"><span class="eyebrow">bis 2027</span><span class="num" data-clock>03:31:09</span></div>
+        </div>
+      </div>
+      <div class="geo">
+        <div class="geo-l">
+          <div><span class="eyebrow">Foto 5 von 8</span><h2 class="t-impact">Orte <span class="t-serif t-accent">erraten</span></h2></div>
+          <figure class="photo" data-notch="tabW:300;tabH:44;r:14;slant:20" style="--notch-fill: var(--surface)">
+            <svg viewBox="0 0 760 356" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="760" height="356" fill="var(--surface)"/>
+              <path d="M0 210 120 90l70 60 110-120 120 130 80-70 140 110 120-60v116H0z" fill="var(--surface-2)"/>
+              <path d="M0 250 90 170l90 50 140-110 90 90 70-30 120 80 160-40v40H0z" fill="var(--bg-deep)" opacity="0.7"/>
+              <rect y="262" width="760" height="94" fill="var(--bg-deep)"/>
+              <g fill="var(--ink-faint)">
+                <rect x="250" y="228" width="34" height="34"/><rect x="292" y="220" width="40" height="42"/><rect x="340" y="232" width="30" height="30"/>
+                <rect x="430" y="226" width="38" height="36"/><rect x="476" y="234" width="28" height="28"/>
+                <rect x="384" y="170" width="18" height="92"/>
+              </g>
+              <g fill="var(--accent)">
+                <path d="M246 230h42l-21-20zM288 222h48l-24-22zM336 234h38l-19-18zM426 228h46l-23-20zM472 236h36l-18-16z"/>
+                <path d="M382 172h22l-11-44z"/>
+              </g>
+              <g stroke="var(--surface-2)" stroke-width="3" stroke-linecap="round">
+                <path d="M260 290h40M330 300h70M440 290h50M220 316h60M380 326h90M520 312h40"/>
+              </g>
+            </svg>
+            <span class="notch-tag" id="geo-cap">Wo ist <span class="hl">das?</span></span>
+          </figure>
+          <div class="geo-res" id="geo-res"></div>
+        </div>
+        <div class="geo-map"><svg class="dotmap" id="geo-tv" aria-hidden="true"></svg></div>
+      </div>
+    </div></div>
+
+    <div class="phone" data-team="1">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="ph-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <span class="chip team-chip"><span class="tdot"></span>Korken</span>
+      </div>
+      <div class="ctl-game">
+        <span class="eyebrow">Spiel <b>2</b> · Foto 5 von 8</span>
+        <h2 class="t-title">Orte <span class="t-serif t-accent">erraten</span></h2>
+      </div>
+      <div class="ph-timer"><span class="bar"><i id="geo-bar"></i></span><span class="num" id="geo-left">30</span></div>
+      <div class="ph-map"><svg class="dotmap" id="geo-ph" aria-label="Karte"></svg></div>
+      <div class="ph-status"><span class="eyebrow" id="geo-ph-txt">Dein Pin</span><span class="num" id="geo-ph-km"></span></div>
+      <div class="ctl-foot">
+        <button class="btn btn--lg btn--block" type="button" id="geo-go">Pin setzen <span class="i-arrow"></span></button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== 08 Quiz ============================== -->
+<section class="view">
+  <div class="view-head"><span class="num">08</span><span class="sec-title">Spiel 3 · Quiz</span><span class="num">+</span><span class="sec-title">Handy · Team</span></div>
+  <div class="pair">
+    <div class="tv"><div class="stage" id="s-quiz">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="tv-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <div class="tv-bar-r">
+          <div class="round-pill"><span class="eyebrow">Spiel 3 von 8</span><div class="round-dots" data-dots="3"></div></div>
+          <div class="clock"><span class="eyebrow">bis 2027</span><span class="num" data-clock>02:52:30</span></div>
+        </div>
+      </div>
+      <div class="quiz" id="quiz">
+        <div class="q-top">
+          <div>
+            <div class="q-meta"><span class="eyebrow">Frage 4 von 12</span><span class="chip chip--line">Erdkunde</span></div>
+            <h2 class="q-text">Durch welche Stadt fließt die <span class="t-serif">Moldau?</span></h2>
+          </div>
+          <div class="q-timer">
+            <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="q-arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"/></svg>
+            <span class="num" id="q-left">20</span>
+          </div>
+        </div>
+        <div class="answers" id="q-answers"></div>
+        <div class="locks" id="q-locks"></div>
+      </div>
+    </div></div>
+
+    <div class="phone" data-team="1">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="ph-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <span class="chip team-chip"><span class="tdot"></span>Korken</span>
+      </div>
+      <div class="ctl-game">
+        <span class="eyebrow">Spiel <b>3</b> · Frage 4 von 12</span>
+        <h2 class="t-title">Quiz</h2>
+      </div>
+      <div class="ph-timer"><span class="bar"><i id="qp-bar"></i></span><span class="num" id="qp-left">20</span></div>
+      <div class="qa" id="qp"></div>
+      <div class="ph-status" style="margin-top: auto"><span class="eyebrow" id="qp-txt">Antwort wählen</span><span class="num" id="qp-pts"></span></div>
     </div>
   </div>
 </section>
@@ -472,8 +746,8 @@ const TEAMS = [
   { id: 4, name: 'Wunderkerze', serif: 'Team', icon: 'spark', members: ['Tim', 'Anna', 'Jonas', 'Kim'], pts: 7 },
 ];
 const GAMES = [
-  ['Bierpong', 'Duell'], ['Keller-Quiz', 'Quiz'], ['Flip Cup', 'Staffel'], ['Montagsmaler', 'Raten'],
-  ['Wer bin ich', 'Raten'], ['Schätzfrage', 'Schätzen'], ['Blindverkostung', 'Quiz'], ['Rage Cage', 'Finale ×2'],
+  ['Biersorten', 'Zuordnen'], ['Orte erraten', 'Karte'], ['Quiz', 'Quiz'], ['Flip Cup', 'Staffel'],
+  ['Montagsmaler', 'Raten'], ['Bierpong', 'Duell'], ['Schätzfrage', 'Schätzen'], ['Rage Cage', 'Finale ×2'],
 ];
 const POINTS = [10, 6, 3, 1];
 const team = (id) => TEAMS.find((t) => t.id === id);
@@ -490,7 +764,8 @@ fit();
 // ---------- Spielplan-Punkte ----------
 document.querySelectorAll('[data-dots]').forEach((el) => {
   const all = el.dataset.dots === 'all';
-  el.innerHTML = GAMES.map((_, i) => `<i class="${all || i < 2 ? 'done' : i === 2 ? 'now' : ''}${i === 7 ? ' fin' : ''}"></i>`).join('');
+  const now = el.dataset.dots ? Number(el.dataset.dots) - 1 : 2;
+  el.innerHTML = GAMES.map((_, i) => `<i class="${all || i < now ? 'done' : i === now ? 'now' : ''}${i === 7 ? ' fin' : ''}"></i>`).join('');
 });
 
 // ---------- Uhr bis Mitternacht ----------
@@ -682,6 +957,278 @@ new IntersectionObserver((es, io) => { if (es[0].isIntersecting) { io.disconnect
 const after3 = [[2, 23], [1, 19], [3, 16], [4, 8]];
 document.getElementById('mini').innerHTML = after3.map(([id, p], i) => `
   <div data-team="${id}" class="${id === 1 ? 'mine' : ''}"><span class="p">${i + 1}</span><span class="tdot"></span><span>${team(id).name}</span><span class="num">${p}</span></div>`).join('');
+
+// ---------- 06 Biersorten ----------
+const SORTS = ['Pils', 'Helles', 'Weizen', 'Kellerbier', 'Dunkel'];
+const CUPS = ['A', 'B', 'C', 'D', 'E'];
+const KEY = ['Helles', 'Pils', 'Dunkel', 'Weizen', 'Kellerbier'];
+const GUESS = {
+  1: ['Pils', 'Helles', 'Dunkel', 'Weizen', 'Kellerbier'],
+  2: ['Helles', 'Pils', 'Kellerbier', 'Dunkel', 'Weizen'],
+  3: ['Helles', 'Pils', 'Dunkel', 'Weizen', 'Kellerbier'],
+  4: ['Pils', 'Helles', 'Weizen', 'Dunkel', 'Kellerbier'],
+};
+const beerGrid = document.getElementById('beer-grid');
+const beerSorts = document.getElementById('beer-sorts');
+let beerOpen = 0, beerTimer = null;
+function drawBeer() {
+  const n = beerOpen;
+  const counts = TEAMS.map((t) => GUESS[t.id].filter((g, i) => i < n && g === KEY[i]).length);
+  const best = Math.max(...counts);
+  beerSorts.innerHTML = SORTS.map((s) => `<span class="chip chip--line${KEY.indexOf(s) < n ? ' done' : ''}">${s}</span>`).join('');
+  beerGrid.innerHTML = '<div class="bg-h"></div>'
+    + TEAMS.map((t) => `<div class="bg-h" data-team="${t.id}">${mark(t)}<b>${t.name}</b></div>`).join('')
+    + CUPS.map((c, i) => {
+      const open = i < n, fresh = i === n - 1 ? ' fresh' : '';
+      return `<div class="bg-cup${open ? ' open' : ''}${fresh}"><span class="cup">${c}</span><b>${open ? KEY[i] : '?'}</b></div>`
+        + TEAMS.map((t) => {
+          const g = GUESS[t.id][i];
+          const st = !open ? '' : g === KEY[i] ? ' ok' : ' no';
+          return `<div class="bg-cell${st}${fresh}" data-team="${t.id}"><span>${g}</span><i>${st === ' ok' ? '✓' : st === ' no' ? '✕' : ''}</i></div>`;
+        }).join('');
+    }).join('')
+    + '<div class="bg-tot"><span class="eyebrow">Richtig</span></div>'
+    + TEAMS.map((t, k) => `<div class="bg-tot${n === 5 && counts[k] === best ? ' best' : ''}" data-team="${t.id}"><span class="num">${counts[k]}</span><small>/ 5</small></div>`).join('');
+}
+function beerRun() {
+  clearTimeout(beerTimer);
+  beerOpen = 0;
+  drawBeer();
+  const step = () => {
+    beerOpen++;
+    drawBeer();
+    beerTimer = setTimeout(beerOpen < 5 ? step : beerRun, beerOpen < 5 ? 1500 : 6000);
+  };
+  beerTimer = setTimeout(step, 1500);
+}
+beerRun();
+
+// Handy: Becher antippen, dann Sorte antippen
+const mine = ['Helles', 'Pils', null, null, null];
+let beerSel = 2;
+const beerCups = document.getElementById('beer-cups');
+const beerPick = document.getElementById('beer-pick');
+const beerGo = document.getElementById('beer-go');
+function drawBeerPhone() {
+  beerCups.innerHTML = CUPS.map((c, i) => `<button type="button" class="cuprow${i === beerSel ? ' on' : ''}${mine[i] ? ' set' : ''}" data-i="${i}"><span class="cup">${c}</span>${mine[i] || '–'}</button>`).join('');
+  beerPick.innerHTML = SORTS.map((s) => `<button type="button" class="pick${mine.includes(s) ? ' used' : ''}" data-s="${s}">${s}</button>`).join('');
+  beerGo.disabled = mine.some((x) => !x);
+}
+beerCups.addEventListener('click', (e) => {
+  const b = e.target.closest('.cuprow');
+  if (!b) return;
+  beerSel = Number(b.dataset.i);
+  drawBeerPhone();
+});
+beerPick.addEventListener('click', (e) => {
+  const b = e.target.closest('.pick');
+  if (!b) return;
+  const s = b.dataset.s, was = mine.indexOf(s);
+  if (was >= 0) mine[was] = null;
+  mine[beerSel] = s;
+  const next = mine.findIndex((x) => !x);
+  if (next >= 0) beerSel = next;
+  drawBeerPhone();
+});
+beerGo.addEventListener('click', () => { GUESS[2] = [...mine]; beerRun(); });
+drawBeerPhone();
+
+// ---------- 07 Orte erraten: Punktkarte Europa ----------
+const LON0 = -11, LON1 = 36, LAT0 = 35, LAT1 = 62, KX = Math.cos(48.5 * Math.PI / 180);
+const MW = (LON1 - LON0) * KX, MH = LAT1 - LAT0;
+const proj = ([lon, lat]) => [(lon - LON0) * KX, LAT1 - lat];
+// grobe Küstenlinien [Länge, Breite]; nur für die Punktkarte
+const LAND = [
+  [[-8.9,37],[-9.4,38.7],[-8.8,41],[-8.8,42.2],[-9.3,43],[-8,43.7],[-5.8,43.6],[-3.8,43.4],[-1.8,43.4],[-1.2,44.6],[-1.2,46],[-2.2,47.2],[-4.5,47.9],[-4.7,48.5],[-3,48.8],[-1.6,48.7],[-1.9,49.7],[-1.2,49.4],[0.2,49.5],[1.6,50.3],[1.7,51],[2.5,51.1],[3.6,51.4],[4.2,52],[4.7,52.9],[5.6,53.4],[7,53.6],[8.6,53.9],[8.7,55],[8.1,55.6],[8.2,57],[10.6,57.7],[10.3,56.4],[10.9,56.4],[10,54.8],[10.9,54.4],[12,54.2],[14,54],[16,54.5],[18.5,54.7],[19.9,54.6],[21.1,55.7],[21,56.8],[21.7,57.5],[22.6,57.7],[23.4,57],[24.3,57.2],[24.4,58.4],[23.4,58.6],[23.5,59.3],[25,59.5],[28,59.5],[30.3,59.9],[29,60.2],[28,60.5],[32,62.5],[46,62.5],[46,33],[35.2,33],[35.9,35.2],[36,36.6],[35,36.7],[34,36.3],[32.5,36.1],[30.5,36.5],[29.6,36.2],[28,36.7],[27.3,37.5],[26.4,38.3],[26.7,39],[26.1,39.8],[26.4,40.2],[27.5,40.4],[29,40.4],[29.1,41.2],[31,41.1],[35,42],[38,41],[41.5,41.5],[41.7,42.5],[39,44],[37.5,44.7],[36.5,45.3],[35.4,45.1],[33.5,44.5],[32.5,45.4],[31,46.6],[30,45.8],[29.7,45],[28.6,43.5],[28,42],[28.9,41.2],[27,40.9],[26.2,40.6],[24,40.9],[23,40.6],[22.6,39.5],[23,38.2],[24,38],[23,37.5],[22.9,36.5],[21.7,36.8],[21.1,37.8],[21.4,38.3],[20.7,38.9],[20.2,39.6],[19.4,40.4],[19.5,41.8],[18.5,42.5],[16,43.5],[15,44.4],[14.5,45.3],[13.7,45.7],[12.3,45.4],[12.4,44.2],[13.6,43.6],[14.2,42.5],[16.2,41.9],[17,41.1],[18.5,40.1],[17.2,40.4],[16.6,39],[16.1,38],[15.6,38],[15.8,39.5],[14.9,40.3],[14.2,40.8],[13,41.2],[12.2,41.8],[11,42.4],[10.3,43.5],[8.8,44.4],[7.5,43.8],[6,43.1],[4.5,43.4],[3.2,43.2],[3.2,42],[2.2,41.4],[0.9,41],[-0.3,39.5],[0.2,38.7],[-0.7,37.6],[-2.1,36.7],[-4.4,36.7],[-5.6,36],[-6.3,36.5],[-7.4,37.2]],
+  [[31,70.3],[30.5,61],[28,60.5],[25,60.2],[23,59.9],[21.4,60.6],[21.4,61.7],[21.6,63.1],[23,64],[25.4,65],[24,65.8],[22.2,65.6],[21.3,64.8],[20.3,63.8],[18.5,63],[17.3,62.4],[17.2,61],[17.4,60.6],[18.7,60.2],[18.9,59.5],[18,59],[16.7,58.2],[16.5,57],[16,56.2],[14.7,56.1],[13,55.5],[12.8,56.3],[12.3,57.1],[11.7,57.7],[11.2,58.9],[10.6,59.4],[9.8,59],[8.3,58.2],[7,58],[5.8,58.6],[5.2,59.4],[5,60.4],[4.9,61.4],[5.4,62.2],[6.7,62.6],[8,63.2],[10,63.9],[11,64.9],[12.5,66],[14,67.2],[15.5,68.3],[17,69],[18.9,69.8],[21,70.2],[23.5,70.7],[25.8,71.1],[28.5,70.9]],
+  [[-5.7,50.1],[-3.4,50.6],[-1,50.7],[1.4,51.2],[1.6,52.1],[1.7,52.7],[0.3,53.1],[-0.1,53.6],[-1.3,54.6],[-1.6,55.6],[-2.5,56.6],[-1.8,57.5],[-3.3,57.7],[-4,57.9],[-3.1,58.6],[-5,58.6],[-5.3,57.9],[-5.7,57.2],[-5.6,56.4],[-6,55.5],[-4.9,55.7],[-4.8,54.9],[-3.6,54.9],[-3.3,54.4],[-3,53.4],[-4.6,53.3],[-4.1,52.4],[-5.1,51.8],[-4.2,51.6],[-3.1,51.4],[-4.2,51.2],[-5.1,50.6]],
+  [[-6,52.2],[-6.1,53.4],[-6.2,54],[-5.5,54.6],[-6.1,55.2],[-7.4,55.4],[-8.5,54.9],[-8.4,54.3],[-10,54.2],[-9.9,53.5],[-9.4,52.6],[-10.3,52.1],[-9.8,51.5],[-8.3,51.8],[-7,52.1]],
+  [[-9.8,29.5],[-9.6,31],[-8.5,33.3],[-6.8,34],[-6,35.8],[-5.3,35.9],[-2,35.1],[1,36.5],[5,36.8],[10,37.3],[11.1,36.9],[10.5,36.2],[11,35.2],[10.1,34.3],[10.5,33.5],[15,32.3],[20,32],[20,29]],
+  [[8.6,41.4],[9.4,41.4],[9.5,42.9],[8.6,42.4]],
+  [[8.4,39],[9.6,39.2],[9.8,40.6],[9.2,41.2],[8.2,40.9]],
+  [[12.4,38],[15.6,38.3],[15.1,37.2],[14.5,36.7],[12.6,37.6]],
+  [[11,55.3],[12.6,55.6],[12.4,56.1],[11.5,55.9]],
+  [[32.3,35],[34.6,35.7],[33.9,35.1],[32.9,34.6]],
+];
+const inPoly = (x, y, poly) => {
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+};
+// Landpunkte im Raster `step` (Grad Breite), optional nur im Ausschnitt [x, y, w, h]
+function landDots(step, [x0, y0, w, h] = [0, 0, MW, MH]) {
+  const dots = [];
+  for (let lat = LAT1 - step / 2; lat > LAT0; lat -= step) {
+    for (let lon = LON0 + step / KX / 2; lon < LON1; lon += step / KX) {
+      const [x, y] = proj([lon, lat]);
+      if (x < x0 - step || x > x0 + w + step || y < y0 - step || y > y0 + h + step) continue;
+      if (!LAND.some((p) => inPoly(lon, lat, p))) continue;
+      dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(step * 0.3).toFixed(3)}"/>`);
+    }
+  }
+  return dots.join('');
+}
+function dotMap(svg, step) {
+  svg.setAttribute('viewBox', `0 0 ${MW.toFixed(2)} ${MH}`);
+  svg.innerHTML = `<g class="land coarse">${landDots(step)}</g><g class="land fine"></g><g class="marks"></g>`;
+  return svg.querySelector('.marks');
+}
+const km = ([lo1, la1], [lo2, la2]) => {
+  const r = Math.PI / 180;
+  const a = Math.sin((la2 - la1) * r / 2) ** 2 + Math.cos(la1 * r) * Math.cos(la2 * r) * Math.sin((lo2 - lo1) * r / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(a));
+};
+const geoPts = (d) => Math.round(1000 * Math.exp(-d / 400));
+const TARGET = [13.65, 47.56];
+const PINS = { 1: [13.04, 47.8], 2: [11.39, 47.27], 3: [8.54, 47.37], 4: [14.51, 46.05] };
+const geoTv = dotMap(document.getElementById('geo-tv'), 0.5);
+const geoPhSvg = document.getElementById('geo-ph');
+const geoPh = dotMap(geoPhSvg, 0.75);
+const geoRes = document.getElementById('geo-res');
+const geoCap = document.getElementById('geo-cap');
+let geoTimer = null;
+
+const geoTvSvg = document.getElementById('geo-tv');
+let vb = [0, 0, MW, MH], zoomRaf = 0;
+function zoomMap(to, dur = 1400) {
+  cancelAnimationFrame(zoomRaf);
+  const from = [...vb], t0 = performance.now();
+  const ease = (t) => 1 - Math.pow(1 - t, 4);
+  const frame = (now) => {
+    const k = dur ? ease(Math.min(1, (now - t0) / dur)) : 1;
+    vb = from.map((v, i) => v + (to[i] - v) * k);
+    geoTvSvg.setAttribute('viewBox', vb.map((v) => v.toFixed(3)).join(' '));
+    if (k < 1) zoomRaf = requestAnimationFrame(frame);
+  };
+  zoomRaf = requestAnimationFrame(frame);
+}
+function drawGeo(phase, locked = 4) {
+  const [tx, ty] = proj(TARGET);
+  if (phase === 'guess') {
+    geoTv.innerHTML = '';
+    geoTvSvg.classList.remove('zoomed');
+    zoomMap([0, 0, MW, MH], 0);
+    geoCap.innerHTML = 'Wo ist <span class="hl">das?</span>';
+    geoRes.innerHTML = TEAMS.map((t, i) => `<div class="gr" data-team="${t.id}"><span class="p"></span><span class="tdot"></span><span>${t.name}</span><span class="wait${i < locked ? ' on' : ''}">${i < locked ? 'Pin gesetzt' : 'sucht …'}</span></div>`).join('');
+    return;
+  }
+  const res = TEAMS.map((t) => ({ t, d: km(PINS[t.id], TARGET) })).sort((a, b) => a.d - b.d);
+  // Ausschnitt um Ziel und Pins, im Seitenverhältnis der Karte
+  const pts = [TARGET, ...TEAMS.map((t) => PINS[t.id])].map(proj);
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  let w = Math.max(...xs) - Math.min(...xs) + 6, h = Math.max(...ys) - Math.min(...ys) + 6;
+  if (w / h > MW / MH) h = w * MH / MW; else w = h * MW / MH;
+  w = Math.min(w, MW); h = Math.min(h, MH);
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const to = [Math.max(0, Math.min(MW - w, cx - w / 2)), Math.max(0, Math.min(MH - h, cy - h / 2)), w, h];
+  const z = w / MW;
+  geoTv.innerHTML = TEAMS.map((t) => {
+    const [x, y] = proj(PINS[t.id]);
+    return `<g data-team="${t.id}"><line class="gl" x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" pathLength="1" style="stroke-width:${0.12 * z}"/><circle class="pin" cx="${x}" cy="${y}" r="${0.6 * z}" style="stroke-width:${0.16 * z}"/></g>`;
+  }).join('') + `<circle class="tg-ring" cx="${tx}" cy="${ty}" r="${1.2 * z}" style="stroke-width:${0.12 * z}"/><circle class="tg-dot" cx="${tx}" cy="${ty}" r="${0.6 * z}" style="stroke-width:${0.16 * z}"/>`;
+  geoTvSvg.querySelector('.fine').innerHTML = landDots(0.5 * z, to);
+  geoTvSvg.classList.add('zoomed');
+  zoomMap(to);
+  geoCap.innerHTML = 'Hallstatt · <span class="hl">Österreich</span>';
+  geoRes.innerHTML = res.map(({ t, d }, i) => `<div class="gr fresh" data-team="${t.id}" style="animation-delay:${i * 90}ms"><span class="p">${i + 1}.</span><span class="tdot"></span><span>${t.name}</span><span class="km num">${Math.round(d)} km</span><span class="gp num">+${geoPts(d)}</span></div>`).join('');
+}
+function geoRun() {
+  clearTimeout(geoTimer);
+  let k = 0;
+  const step = () => {
+    if (k <= 4) { drawGeo('guess', k++); geoTimer = setTimeout(step, 900); return; }
+    drawGeo('reveal');
+    geoTimer = setTimeout(geoRun, 7000);
+  };
+  step();
+}
+geoRun();
+
+// Handy: Pin auf die Karte tippen
+let myPin = [...PINS[1]];
+let geoLeft = 30;
+function drawGeoPhone() {
+  const [x, y] = proj(myPin);
+  geoPh.innerHTML = `<g data-team="1"><circle class="pin" cx="${x}" cy="${y}" r="0.55"/></g>`;
+  document.getElementById('geo-ph-km').textContent = '';
+}
+geoPhSvg.addEventListener('click', (e) => {
+  const pt = geoPhSvg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(geoPhSvg.getScreenCTM().inverse());
+  myPin = [LON0 + p.x / KX, LAT1 - p.y];
+  document.getElementById('geo-ph-txt').textContent = 'Dein Pin';
+  drawGeoPhone();
+});
+document.getElementById('geo-go').addEventListener('click', () => {
+  PINS[1] = [...myPin];
+  document.getElementById('geo-ph-txt').textContent = 'Gesetzt';
+  clearTimeout(geoTimer);
+  drawGeo('reveal');
+  document.getElementById('geo-ph-km').textContent = `${Math.round(km(myPin, TARGET))} km`;
+  geoTimer = setTimeout(geoRun, 9000);
+});
+drawGeoPhone();
+setInterval(() => {
+  geoLeft = geoLeft > 0 ? geoLeft - 1 : 30;
+  document.getElementById('geo-left').textContent = geoLeft;
+  document.getElementById('geo-bar').style.setProperty('--w', `${(geoLeft / 30) * 100}%`);
+}, 1000);
+
+// ---------- 08 Quiz ----------
+const QZ = { a: ['Wien', 'Prag', 'Budapest', 'Bratislava'], ok: 1, keys: ['A', 'B', 'C', 'D'] };
+const QZ_AUTO = { 1: [11, 1], 2: [15, 1], 3: [9, 2], 4: [5, 1] }; // [Restsekunden beim Einloggen, Antwort]
+const quiz = document.getElementById('quiz');
+const qAns = document.getElementById('q-answers');
+const qLocks = document.getElementById('q-locks');
+const qp = document.getElementById('qp');
+let qLeft = 20, qPicks = {}, qUser = false, qReveal = false;
+const qPoints = (p) => (p && p.a === QZ.ok ? Math.round((500 + 500 * p.left / 20) / 10) * 10 : 0);
+
+function drawQuiz() {
+  quiz.classList.toggle('reveal', qReveal);
+  qAns.innerHTML = QZ.a.map((txt, i) => `<div class="ans${i === QZ.ok ? ' ok' : ''}"><span class="key">${QZ.keys[i]}</span><span class="txt">${txt}</span><span class="who">${qReveal ? TEAMS.filter((t) => qPicks[t.id]?.a === i).map(mark).join('') : ''}</span></div>`).join('');
+  qLocks.innerHTML = TEAMS.map((t) => {
+    const p = qPicks[t.id], pts = qPoints(p);
+    return `<div class="lock${p ? ' on' : ''}" data-team="${t.id}">${mark(t)}${t.name}<span class="lp num${pts ? ' ok' : ''}">${qReveal ? (pts ? `+${pts}` : '0') : ''}</span></div>`;
+  }).join('');
+  document.getElementById('q-left').textContent = qLeft;
+  document.getElementById('q-arc').style.strokeDashoffset = 100 - (qLeft / 20) * 100;
+  const mineQ = qPicks[1];
+  qp.classList.toggle('locked', !!mineQ);
+  qp.classList.toggle('reveal', qReveal);
+  qp.innerHTML = QZ.a.map((txt, i) => `<button type="button" class="qa-btn${mineQ?.a === i ? ' on' : ''}${i === QZ.ok ? ' ok' : ''}" data-i="${i}"><span class="key">${QZ.keys[i]}</span>${txt}</button>`).join('');
+  document.getElementById('qp-left').textContent = qLeft;
+  document.getElementById('qp-bar').style.setProperty('--w', `${(qLeft / 20) * 100}%`);
+  const pts = qPoints(mineQ);
+  document.getElementById('qp-txt').textContent = qReveal ? (pts ? 'Richtig' : 'Leider falsch') : mineQ ? 'Eingeloggt' : 'Antwort wählen';
+  const ptsEl = document.getElementById('qp-pts');
+  ptsEl.textContent = qReveal ? `+${pts}` : '';
+  ptsEl.classList.toggle('ok', qReveal && pts > 0);
+}
+qp.addEventListener('click', (e) => {
+  const b = e.target.closest('.qa-btn');
+  if (!b || qPicks[1] || qReveal) return;
+  qUser = true;
+  qPicks[1] = { a: Number(b.dataset.i), left: qLeft };
+  drawQuiz();
+});
+function quizTick() {
+  if (qReveal) { qReveal = false; qLeft = 20; qPicks = {}; qUser = false; drawQuiz(); setTimeout(quizTick, 1000); return; }
+  qLeft--;
+  Object.entries(QZ_AUTO).forEach(([id, [at, a]]) => {
+    if (Number(id) === 1 && qUser) return;
+    if (qLeft === at && !qPicks[id]) qPicks[id] = { a, left: at };
+  });
+  if (qLeft <= 0 || TEAMS.every((t) => qPicks[t.id])) { qReveal = true; drawQuiz(); setTimeout(quizTick, 7000); return; }
+  drawQuiz();
+  setTimeout(quizTick, 1000);
+}
+drawQuiz();
+setTimeout(quizTick, 1000);
 
 // ---------- Lando-Bausteine ----------
 initNotches();

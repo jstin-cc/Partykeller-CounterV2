@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz · Probelauf</title>
+<script>document.documentElement.classList.add('js-motion');</script>
+<link rel="stylesheet" href="../../public/css/theme.css">
+<style>
+  /* Probelauf fürs Silvester-Quiz: 15 Wegwerf-Fragen in drei Stufen, um den
+     Schwierigkeitsgrad der echten Fragen festzulegen. Läuft auf Laptop/TV
+     und Handy; Tasten 1–4 bzw. A–D antworten, Enter geht weiter. */
+  body { padding: 32px clamp(16px, 4vw, 64px) 64px; position: relative; min-height: 100vh; }
+  body > .topo { opacity: 0.6; }
+  .pl { position: relative; z-index: 1; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+  .pl-head { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+  .pl-head .wordmark { font-size: var(--fs-24); }
+  [hidden] { display: none !important; }
+
+  .start { display: flex; flex-direction: column; gap: 32px; padding-top: 8vh; }
+  .start .eyebrow { color: var(--accent-text); }
+  .start .t-impact { font-size: clamp(64px, 12vw, 168px); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .start .btn { align-self: flex-start; }
+
+  .play { display: flex; flex-direction: column; gap: 32px; }
+  .meta { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+  .meta .eyebrow { color: var(--accent-text); }
+  .meta .num { font-size: var(--fs-64); line-height: 0.8; letter-spacing: -0.04em; min-width: 2ch; text-align: right; }
+  .dots { display: flex; gap: 4px; }
+  .dots i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); }
+  .dots i.ok { background: var(--gain); }
+  .dots i.no { background: var(--loss); }
+  .dots i.now { background: var(--accent); }
+  .tbar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+  .tbar i { display: block; height: 100%; width: var(--w, 100%); background: var(--accent); border-radius: 4px; transition: width 1s linear; }
+  .q { margin: 0; font-size: var(--fs-48); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; min-height: 2.1em; }
+  .ans { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .a {
+    display: flex; align-items: center; gap: 20px; min-height: 96px; padding: 12px 24px 12px 12px;
+    border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+    font: 700 var(--fs-28)/1.1 var(--font-sans); text-align: left; cursor: pointer;
+    transition: opacity 0.4s, background-color 0.4s, border-color 0.4s;
+  }
+  .a:hover { border-color: var(--line-control); }
+  .a .key { width: 72px; height: 72px; flex: none; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); font-size: var(--fs-32); font-weight: 900; }
+  .ans.shown .a { opacity: 0.32; cursor: default; }
+  .ans.shown .a.ok { opacity: 1; background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .ans.shown .a.ok .key { background: var(--accent-ink); color: var(--accent); }
+  .ans.shown .a.picked:not(.ok) { opacity: 1; border-color: var(--loss); }
+  .ans.shown .a.picked:not(.ok) .key { background: var(--loss); color: var(--bg); }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; }
+  .foot .num { font-size: var(--fs-40); letter-spacing: -0.03em; }
+  .foot .num.ok { color: var(--gain); }
+  .foot .num.no { color: var(--loss); }
+
+  .done { display: flex; flex-direction: column; gap: 40px; }
+  .done .eyebrow { color: var(--accent-text); }
+  .done .t-impact { font-size: clamp(56px, 10vw, 128px); }
+  .levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .lv { padding: 24px 24px 56px; display: flex; flex-direction: column; gap: 16px; }
+  .lv .num { font-size: var(--fs-80); line-height: 0.8; letter-spacing: -0.04em; }
+  .lv .num small { font-size: var(--fs-24); color: var(--ink-faint); letter-spacing: 0; margin-left: 4px; }
+  .lv .bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+  .lv .bar i { display: block; height: 100%; width: var(--w); background: var(--accent); border-radius: 4px; }
+  .lv .notch-tag .hl { color: var(--accent-text); }
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .list li { display: grid; grid-template-columns: 32px 88px 1fr auto 32px; gap: 16px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); font-size: var(--fs-17); }
+  .list .n { color: var(--ink-faint); font-weight: 800; }
+  .list .chip { justify-self: start; }
+  .list .sol { color: var(--ink-2); font-weight: 700; text-align: right; }
+  .list .r { font-weight: 900; font-size: var(--fs-21); text-align: center; }
+  .list .r.ok { color: var(--gain); }
+  .list .r.no { color: var(--loss); }
+  .done .btn { align-self: flex-start; }
+
+  @media (max-width: 760px) {
+    .q { font-size: var(--fs-28); }
+    .ans { grid-template-columns: 1fr; gap: 8px; }
+    .a { min-height: 72px; font-size: var(--fs-21); }
+    .a .key { width: 52px; height: 52px; font-size: var(--fs-24); }
+    .levels { grid-template-columns: 1fr; }
+    .list li { grid-template-columns: 24px 1fr 24px; }
+    .list .chip, .list .sol { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="topo" aria-hidden="true"></div>
+<main class="pl">
+  <header class="pl-head">
+    <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+    <span class="chip">Probelauf</span>
+  </header>
+
+  <section class="start" id="start">
+    <span class="eyebrow">Probelauf</span>
+    <h1 class="t-impact" data-reveal="words">Quiz <span class="t-serif t-accent">Probe</span></h1>
+    <div class="chips">
+      <span class="chip chip--line">15 Fragen</span>
+      <span class="chip chip--line">20 Sekunden</span>
+      <span class="chip chip--line">Leicht · Mittel · Schwer</span>
+    </div>
+    <button class="btn btn--lg" type="button" id="go">Starten <span class="i-arrow"></span></button>
+  </section>
+
+  <section class="play" id="play" hidden>
+    <div class="meta"><span class="eyebrow" id="qn"></span><span class="num" id="left">20</span></div>
+    <div class="dots" id="dots"></div>
+    <div class="tbar"><i id="bar"></i></div>
+    <h2 class="q" id="q"></h2>
+    <div class="ans" id="ans"></div>
+    <div class="foot"><span class="num" id="fb"></span><button class="btn" type="button" id="next" hidden>Weiter <span class="i-arrow"></span></button></div>
+  </section>
+
+  <section class="done" id="done" hidden>
+    <div>
+      <span class="eyebrow">Ergebnis</span>
+      <h2 class="t-impact"><span class="num" id="total">0</span> <span class="t-serif t-accent">Punkte</span></h2>
+    </div>
+    <div class="levels" id="levels"></div>
+    <ol class="list" id="list"></ol>
+    <button class="btn btn--ghost" type="button" id="again">Nochmal</button>
+  </section>
+</main>
+
+<script type="module">
+import { initReveal, initNotches, countUp } from '../../public/js/lando.js';
+
+// Wegwerf-Fragen nur für den Probelauf; die echten Fragen sind andere.
+// [Stufe, Frage, Antworten, Index der richtigen]
+const QS = [
+  [1, 'Wie viele Bundesländer hat Deutschland?', ['14', '15', '16', '17'], 2],
+  [2, 'Wie heißt die Hauptstadt von Australien?', ['Sydney', 'Canberra', 'Melbourne', 'Perth'], 1],
+  [3, 'Wie hoch ist die Zugspitze?', ['2.462 m', '3.262 m', '3.798 m', '2.962 m'], 3],
+  [1, 'Welcher Planet ist der Sonne am nächsten?', ['Merkur', 'Venus', 'Mars', 'Erde'], 0],
+  [2, 'In welchem Jahr fiel die Berliner Mauer?', ['1987', '1990', '1989', '1991'], 2],
+  [3, 'Wie heißt die Hauptstadt der Mongolei?', ['Astana', 'Ulaanbaatar', 'Bischkek', 'Taschkent'], 1],
+  [1, 'In welcher Stadt steht der Schiefe Turm?', ['Florenz', 'Rom', 'Neapel', 'Pisa'], 3],
+  [2, 'Wer malte „Die Sternennacht“?', ['Vincent van Gogh', 'Claude Monet', 'Pablo Picasso', 'Edvard Munch'], 0],
+  [3, 'Wie viele Tasten hat ein normales Klavier?', ['76', '96', '88', '108'], 2],
+  [1, 'Wie lange dauert ein Fußballspiel ohne Nachspielzeit?', ['80 Minuten', '90 Minuten', '100 Minuten', '120 Minuten'], 1],
+  [2, 'Wie viele Knochen hat ein erwachsener Mensch ungefähr?', ['106', '306', '406', '206'], 3],
+  [3, 'Welches Element hat das chemische Zeichen W?', ['Wolfram', 'Wismut', 'Vanadium', 'Wasserstoff'], 0],
+  [1, 'Welches Element hat das chemische Zeichen O?', ['Gold', 'Stickstoff', 'Sauerstoff', 'Osmium'], 2],
+  [2, 'Welcher Komponist wurde in Bonn geboren?', ['Mozart', 'Beethoven', 'Bach', 'Brahms'], 1],
+  [3, 'Wie viele Herzen hat ein Oktopus?', ['1', '2', '4', '3'], 3],
+];
+const LEVELS = ['Leicht', 'Mittel', 'Schwer'];
+const KEYS = ['A', 'B', 'C', 'D'];
+const TIME = 20;
+const $ = (id) => document.getElementById(id);
+
+let i = 0, left = TIME, timer = null, shown = false, log = [];
+const points = (ok, l) => (ok ? Math.round((500 + 500 * l / TIME) / 10) * 10 : 0);
+
+function show(id) { ['start', 'play', 'done'].forEach((s) => { $(s).hidden = s !== id; }); }
+
+function drawDots() {
+  $('dots').innerHTML = QS.map((_, k) => `<i class="${k < log.length ? (log[k].ok ? 'ok' : 'no') : k === i ? 'now' : ''}"></i>`).join('');
+}
+function tick() {
+  $('left').textContent = left;
+  $('bar').style.setProperty('--w', `${(left / TIME) * 100}%`);
+}
+function ask() {
+  const [, q, as] = QS[i];
+  shown = false;
+  left = TIME;
+  $('qn').textContent = `Frage ${i + 1} von ${QS.length}`;
+  $('q').textContent = q;
+  $('ans').className = 'ans';
+  $('ans').innerHTML = as.map((a, k) => `<button type="button" class="a" data-k="${k}"><span class="key">${KEYS[k]}</span>${a}</button>`).join('');
+  $('fb').textContent = '';
+  $('fb').className = 'num';
+  $('next').hidden = true;
+  drawDots();
+  tick();
+  clearInterval(timer);
+  timer = setInterval(() => { left--; tick(); if (left <= 0) answer(-1); }, 1000);
+}
+function answer(k) {
+  if (shown) return;
+  shown = true;
+  clearInterval(timer);
+  const [lv, q, as, ok] = QS[i];
+  const hit = k === ok;
+  const p = points(hit, left);
+  log.push({ lv, q, sol: as[ok], ok: hit, p });
+  $('ans').classList.add('shown');
+  [...$('ans').children].forEach((b, n) => { b.classList.toggle('ok', n === ok); b.classList.toggle('picked', n === k); });
+  $('fb').textContent = hit ? `+${p}` : k < 0 ? 'Zeit um' : 'Falsch';
+  $('fb').className = `num ${hit ? 'ok' : 'no'}`;
+  $('next').hidden = false;
+  $('next').focus();
+  drawDots();
+}
+function next() {
+  if (!shown) return;
+  i++;
+  if (i < QS.length) { ask(); return; }
+  finish();
+}
+function finish() {
+  show('done');
+  const total = log.reduce((s, r) => s + r.p, 0);
+  countUp($('total'), total, { from: 0, dur: 1400 });
+  $('levels').innerHTML = LEVELS.map((name, n) => {
+    const rows = log.filter((r) => r.lv === n + 1), hits = rows.filter((r) => r.ok).length;
+    return `<article class="lv" data-notch="tabW:150;tabH:34;r:14;slant:20" style="--notch-fill: var(--surface)">
+      <span class="eyebrow">${name}</span>
+      <span class="num">${hits}<small>/ ${rows.length}</small></span>
+      <span class="bar"><i style="--w:${(hits / rows.length) * 100}%"></i></span>
+      <span class="notch-tag">${rows.reduce((s, r) => s + r.p, 0)} <span class="hl">Punkte</span></span>
+    </article>`;
+  }).join('');
+  $('list').innerHTML = log.map((r, n) => `<li><span class="n">${n + 1}</span><span class="chip chip--line">${LEVELS[r.lv - 1]}</span><span>${r.q}</span><span class="sol">${r.sol}</span><span class="r ${r.ok ? 'ok' : 'no'}">${r.ok ? '✓' : '✕'}</span></li>`).join('');
+  initNotches();
+}
+function start() { i = 0; log = []; show('play'); ask(); }
+
+$('go').addEventListener('click', start);
+$('again').addEventListener('click', start);
+$('next').addEventListener('click', next);
+$('ans').addEventListener('click', (e) => { const b = e.target.closest('.a'); if (b) answer(Number(b.dataset.k)); });
+document.addEventListener('keydown', (e) => {
+  if ($('play').hidden) return;
+  const k = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase());
+  if (!shown && k >= 0 && e.key.length === 1) answer(k);
+  else if (shown && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); }
+});
+
+initNotches();
+initReveal();
+</script>
+</body>
+</html>
