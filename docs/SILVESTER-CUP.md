@@ -51,7 +51,8 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
   der letzten Frage wird automatisch gewertet (Quizpunkte → Platzierung).
 - TV und alle Handys im Team zeigen Frage und vier Antworten. Die **erste
   Antwort eines Teams zählt**. Richtig gibt 500 Punkte plus bis zu 500
-  Zeitbonus. Haben alle Teams geantwortet, wird sofort aufgelöst.
+  Zeitbonus. Haben alle Teams geantwortet, springt die Uhr auf 1 Sekunde,
+  danach wird aufgelöst.
 - **Die Spielleitung spielt mit** und sieht deshalb weder Fragen noch
   Lösungen, nur Fortschritt, eingeloggte Teams und Punkte.
 - „Pause“ lässt die laufende Frage zu Ende gehen und hält dann bei der

@@ -41,6 +41,10 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-07: **Silvester Cup, schneller auflösen** (D-134) — haben alle
+Teams geantwortet, springt die Quizuhr auf 1 s und löst dann auf (vorher
+sofort). Per Skript getestet.
+
 Seit 2026-12-07: **Silvester Cup, Rückfragen im Knopf** (D-135) — „Wertung
 verwerfen“ ging im eingebetteten Browser nicht, weil `confirm()` dort sofort
 Abbrechen liefert. Alle Rückfragen der Spielleitung (Wertung verwerfen,

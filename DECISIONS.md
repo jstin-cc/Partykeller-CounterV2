@@ -453,7 +453,8 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   20 s, richtig 500 + bis 500 Zeitbonus. Eingebaut ist nur der Probe-Satz,
   echte Sätze liegen geheim in `data/cup-quiz.json` (gitignored). (D-133)
 - **Quiz läuft von selbst:** nach dem Start 5 s Anlauf, je Frage 20 s und
-  8 s Auflösung, nach der letzten Frage automatisch gewertet. Die
+  8 s Auflösung, nach der letzten Frage automatisch gewertet. Haben alle
+  Teams geantwortet, springt die Uhr auf 1 s, dann folgt die Auflösung. Die
   Spielleitung spielt mit und sieht keine Fragen und Lösungen; sie kann nur
   pausieren, weitermachen, eine Frage verwerfen oder vorzeitig werten. (D-134)
 - **Time Stop:** am Handy der aufgerufenen Person nur Ziel und Knopf, keine
