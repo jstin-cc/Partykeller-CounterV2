@@ -172,6 +172,15 @@ html[data-surface="black"] {
   --shot: var(--accent-2);
   --shot-ink: var(--accent-2-ink);
 
+  /* Teamfarben des Silvester Cups (D-133): nur aus der Palette, Schrift
+     darauf jeweils mit eigenem Ink-Token */
+  --t1: var(--accent);     --t1-ink: var(--accent-ink);
+  --t2: var(--accent-2);   --t2-ink: var(--accent-2-ink);
+  --t3: var(--mix-text);   --t3-ink: var(--bg);
+  --t4: var(--record);     --t4-ink: var(--record-ink);
+  --t5: var(--gain);       --t5-ink: var(--pb-ink);
+  --t6: var(--loss);       --t6-ink: var(--bg-deep);
+
   /* Rangfarben (Podest): 1 = Akzent, 2 = Zweitakzent, 3 = Mischen-Ton */
   --rank-1: var(--accent);
   --rank-2: var(--accent-2);

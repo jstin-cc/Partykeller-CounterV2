@@ -15,6 +15,10 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 ## Offen
 
+- [ ] Silvester Cup (D-133, [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)):
+      echte Quizfragen kurz vorher in `data/cup-quiz.json` einbauen (geheim,
+      nie ins Repo); Geschicklichkeitsspiel noch offen; Durchlauf mit echten
+      Handys am TV.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
@@ -26,11 +30,6 @@ Hall of Fame, CSV-Export und Story-Bild.
   - [docs/INSPIRATION-DESIGN.md](docs/INSPIRATION-DESIGN.md): D1, D2, D4–D9
   - [docs/IDEEN.md](docs/IDEEN.md) und [docs/BIERPONG.md](docs/BIERPONG.md):
     Duell-Modus, Abend-Tipprunde, Bierpong
-  - [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md): Minigame-Show mit Teams
-    für Silvester (Mockup `docs/inspiration/silvester-cup.html`); fest sind
-    Biersorten, Orte erraten, Quiz. Offen: Probelauf
-    (`docs/inspiration/quiz-probelauf.html`) spielen und Schwierigkeit
-    festlegen, dann echte Quizfragen
   - Anmeldeseite, Kopf: H3 (Wochentag) gefällt, Feinschliff H3a–H3e in
     [docs/inspiration/anmeldung-kopf-3.html](docs/inspiration/anmeldung-kopf-3.html);
     übrige Ideen H1–H5 in
@@ -41,6 +40,19 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-07: **Silvester Cup umgesetzt** (D-133) — zuschaltbar im
+Admin (Einrichtung), sonst unsichtbar. Eigene Spielleitung `/<bereich>/cup`
+mit TV-Steuerung, Teams und Zuteilung der Konten, Punkte je Platz
+(4 · 3 · 2 · 1, einstellbar) und Spielplan mit Faktor. Startplan: Quiz,
+Orte erraten, Turmbau, Musikquiz, Autorennen, Time Stop, Geschicklichkeit,
+Brezel rausbrechen, Biersorten — alle außer Quiz und Time Stop nur mit
+Ergebniserfassung. Quiz: jedes Handy im Team, erste Antwort zählt, Probe-
+Satz eingebaut, echte Sätze geheim in `data/cup-quiz.json`. Time Stop:
+Zielzeit und Knopf am Handy der Person, laufende Zeit groß auf dem TV.
+TV-Ebene mit Teams, Ansage, Spiel, Zwischenstand und Siegerehrung,
+Team-Karte im Dashboard. Im Browser durchgespielt (Quiz mit Auflösung,
+Ergebnis nach Wert und Platz, Time Stop am Handy, alle TV-Ansichten).
 
 Seit 2026-12-07: **Silvester Cup, Orte außerhalb** — Orte erraten wird
 außerhalb der App gespielt; Ansicht 07 im Mockup ist jetzt die

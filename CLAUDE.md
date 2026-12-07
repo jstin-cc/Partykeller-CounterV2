@@ -12,7 +12,10 @@ unterscheiden sich nur über die Wortmarke (und das SV-Logo, das nur der
 Partykeller zeigt, auf dem TV beide). `/` ist die Auswahlseite
 (`public/start.html`). Dieselben HTML-Dateien bedienen beide Bereiche: der Server setzt beim Ausliefern
 `html[data-area]`, Wortmarke und Titel (`server/index.js` `renderPage`),
-`public/js/area.js` erkennt den Bereich am Pfad. Vollständiger Plan in
+`public/js/area.js` erkennt den Bereich am Pfad. Für Silvester gibt es den im Admin
+zuschaltbaren **Silvester Cup** (Minigame-Show mit Teams, D-133,
+[docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)); echte Quizfragen liegen nur
+in `data/cup-quiz.json` und kommen nie ins Repo. Vollständiger Plan in
 [PLAN.md](PLAN.md), Entscheidungen in [DECISIONS.md](DECISIONS.md), Stand in
 [PROGRESS.md](PROGRESS.md).
 

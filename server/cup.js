@@ -1,0 +1,610 @@
+import { quizSets } from './cup-quiz.js';
+
+// Silvester Cup (D-133): Minigame-Show mit Teams, im Admin zuschaltbar und
+// sonst unsichtbar. Teams, Spiele und Ergebnisse liegen in eigenen Tabellen
+// der Bereichs-Datenbank; laufende Phasen (Frage offen, Time Stop läuft) nur
+// im Speicher. Alles, was gewertet wird (Antworten, Versuche, Ergebnisse),
+// steht sofort in der DB — ein Neustart verliert höchstens eine offene Frage.
+//
+// Nach außen geht ein einziger, für alle gleicher Stand (type 'cup'): die
+// Frage erst, wenn sie auf dem TV steht, die Lösung erst bei der Auflösung,
+// fremde Antworten nur als „eingeloggt".
+
+export const CUP_VIEWS = ['off', 'teams', 'intro', 'game', 'board', 'final'];
+const KINDS = ['result', 'quiz', 'timestop'];
+const SCORINGS = ['place', 'high', 'low'];
+const QUIZ_SECONDS = 20;
+const MAX_TEAMS = 6;
+const MAX_GAMES = 20;
+const DEFAULT_POINTS = [4, 3, 2, 1];
+
+const DEFAULT_TEAMS = ['Korken', 'Konfetti', 'Kater', 'Wunderkerze'];
+// [Name, Art, Wertung, Einheit]
+const DEFAULT_GAMES = [
+  ['Quiz', 'quiz', 'high', 'Punkte'],
+  ['Orte erraten', 'result', 'high', 'Punkte'],
+  ['Turmbau', 'result', 'high', 'cm'],
+  ['Musikquiz', 'result', 'high', 'Punkte'],
+  ['Autorennen', 'result', 'place', ''],
+  ['Time Stop', 'timestop', 'low', 's'],
+  ['Geschicklichkeit', 'result', 'place', ''],
+  ['Brezel rausbrechen', 'result', 'place', ''],
+  ['Biersorten', 'result', 'high', 'richtig'],
+];
+
+const validText = (s, max) => typeof s === 'string' && s.trim().length >= 1 && s.trim().length <= max;
+const isId = (n) => Number.isSafeInteger(n) && n > 0;
+
+// Plätze mit Gleichstand (1, 1, 3): gleicher Wert, gleicher Platz
+export function placesFrom(entries, dir) {
+  const sorted = [...entries].sort((a, b) => (dir === 'low' ? a.value - b.value : b.value - a.value));
+  let place = 0;
+  let prev = null;
+  return sorted.map((e, i) => {
+    if (prev === null || e.value !== prev) place = i + 1;
+    prev = e.value;
+    return { ...e, place };
+  });
+}
+
+export function createCup(area, { sqlite, dataDir }) {
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS cup_teams (
+      id    INTEGER PRIMARY KEY AUTOINCREMENT,
+      name  TEXT NOT NULL,
+      color INTEGER NOT NULL,
+      pos   INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS cup_members (
+      player_id TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+      team_id   INTEGER NOT NULL REFERENCES cup_teams(id) ON DELETE CASCADE
+    );
+    CREATE TABLE IF NOT EXISTS cup_games (
+      id       INTEGER PRIMARY KEY AUTOINCREMENT,
+      pos      INTEGER NOT NULL,
+      name     TEXT NOT NULL,
+      kind     TEXT NOT NULL,
+      scoring  TEXT NOT NULL DEFAULT 'place',
+      unit     TEXT NOT NULL DEFAULT '',
+      mult     INTEGER NOT NULL DEFAULT 1,
+      done_at  INTEGER,
+      quiz_set TEXT NOT NULL DEFAULT 'probe',
+      quiz_pos INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS cup_results (
+      game_id INTEGER NOT NULL REFERENCES cup_games(id) ON DELETE CASCADE,
+      team_id INTEGER NOT NULL REFERENCES cup_teams(id) ON DELETE CASCADE,
+      place   INTEGER NOT NULL,
+      value   REAL,
+      PRIMARY KEY (game_id, team_id)
+    );
+    CREATE TABLE IF NOT EXISTS cup_quiz (
+      game_id INTEGER NOT NULL REFERENCES cup_games(id) ON DELETE CASCADE,
+      idx     INTEGER NOT NULL,
+      team_id INTEGER NOT NULL REFERENCES cup_teams(id) ON DELETE CASCADE,
+      answer  INTEGER NOT NULL,
+      ms      INTEGER NOT NULL,
+      points  INTEGER NOT NULL,
+      PRIMARY KEY (game_id, idx, team_id)
+    );
+    CREATE TABLE IF NOT EXISTS cup_attempts (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      game_id   INTEGER NOT NULL REFERENCES cup_games(id) ON DELETE CASCADE,
+      team_id   INTEGER NOT NULL REFERENCES cup_teams(id) ON DELETE CASCADE,
+      player_id TEXT NOT NULL,
+      name      TEXT NOT NULL,
+      target_ms INTEGER NOT NULL,
+      ms        INTEGER NOT NULL
+    );
+  `);
+
+  const st = {
+    teams: sqlite.prepare('SELECT id, name, color, pos FROM cup_teams ORDER BY pos, id'),
+    team: sqlite.prepare('SELECT * FROM cup_teams WHERE id = ?'),
+    addTeam: sqlite.prepare('INSERT INTO cup_teams (name, color, pos) VALUES (?, ?, ?)'),
+    updTeam: sqlite.prepare('UPDATE cup_teams SET name = ?, color = ? WHERE id = ?'),
+    delTeam: sqlite.prepare('DELETE FROM cup_teams WHERE id = ?'),
+    members: sqlite.prepare(
+      `SELECT m.player_id AS id, m.team_id AS teamId, p.name
+       FROM cup_members m JOIN players p ON p.id = m.player_id
+       ORDER BY p.name COLLATE NOCASE`),
+    memberOf: sqlite.prepare('SELECT team_id FROM cup_members WHERE player_id = ?'),
+    setMember: sqlite.prepare(
+      'INSERT INTO cup_members (player_id, team_id) VALUES (?, ?) ON CONFLICT(player_id) DO UPDATE SET team_id = excluded.team_id'),
+    delMember: sqlite.prepare('DELETE FROM cup_members WHERE player_id = ?'),
+    games: sqlite.prepare('SELECT * FROM cup_games ORDER BY pos, id'),
+    game: sqlite.prepare('SELECT * FROM cup_games WHERE id = ?'),
+    addGame: sqlite.prepare('INSERT INTO cup_games (pos, name, kind, scoring, unit) VALUES (?, ?, ?, ?, ?)'),
+    updGame: sqlite.prepare('UPDATE cup_games SET name = ?, kind = ?, scoring = ?, unit = ?, mult = ?, quiz_set = ? WHERE id = ?'),
+    delGame: sqlite.prepare('DELETE FROM cup_games WHERE id = ?'),
+    setPos: sqlite.prepare('UPDATE cup_games SET pos = ? WHERE id = ?'),
+    setDone: sqlite.prepare('UPDATE cup_games SET done_at = ? WHERE id = ?'),
+    setQuizPos: sqlite.prepare('UPDATE cup_games SET quiz_pos = ? WHERE id = ?'),
+    results: sqlite.prepare('SELECT game_id AS gameId, team_id AS teamId, place, value FROM cup_results'),
+    addResult: sqlite.prepare('INSERT INTO cup_results (game_id, team_id, place, value) VALUES (?, ?, ?, ?)'),
+    clearResults: sqlite.prepare('DELETE FROM cup_results WHERE game_id = ?'),
+    quizAnswer: sqlite.prepare('INSERT OR IGNORE INTO cup_quiz (game_id, idx, team_id, answer, ms, points) VALUES (?, ?, ?, ?, ?, ?)'),
+    quizRows: sqlite.prepare('SELECT idx, team_id AS teamId, answer, points FROM cup_quiz WHERE game_id = ? AND idx = ?'),
+    quizScores: sqlite.prepare('SELECT team_id AS teamId, SUM(points) AS points FROM cup_quiz WHERE game_id = ? GROUP BY team_id'),
+    quizDropIdx: sqlite.prepare('DELETE FROM cup_quiz WHERE game_id = ? AND idx = ?'),
+    quizClear: sqlite.prepare('DELETE FROM cup_quiz WHERE game_id = ?'),
+    attempts: sqlite.prepare(
+      'SELECT id, team_id AS teamId, player_id AS playerId, name, target_ms AS target, ms FROM cup_attempts WHERE game_id = ? ORDER BY id'),
+    addAttempt: sqlite.prepare('INSERT INTO cup_attempts (game_id, team_id, player_id, name, target_ms, ms) VALUES (?, ?, ?, ?, ?, ?)'),
+    delAttempt: sqlite.prepare('DELETE FROM cup_attempts WHERE id = ? AND game_id = ?'),
+    attemptsClear: sqlite.prepare('DELETE FROM cup_attempts WHERE game_id = ?'),
+  };
+
+  const db = area.db;
+  const isOn = () => db.getSetting('cup_on', '0') === '1';
+  const ladder = () => {
+    const raw = db.getSetting('cup_points', DEFAULT_POINTS.join(','));
+    const nums = raw.split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0);
+    return nums.length ? nums : DEFAULT_POINTS;
+  };
+  const currentId = () => Number(db.getSetting('cup_current', '0')) || null;
+
+  // Erstes Einschalten: Teams und Spielplan als Vorlage, alles änderbar
+  function seedIfEmpty() {
+    if (!st.teams.all().length) DEFAULT_TEAMS.forEach((n, i) => st.addTeam.run(n, i + 1, i + 1));
+    if (!st.games.all().length) {
+      DEFAULT_GAMES.forEach(([n, kind, scoring, unit], i) => st.addGame.run(i + 1, n, kind, scoring, unit));
+    }
+  }
+
+  // --- Laufende Phasen (nur im Speicher) ----------------------------------
+  let quiz = null;   // { gameId, idx, phase: 'question'|'reveal', startedAt, endsAt, timer }
+  let ts = null;     // { gameId, phase: 'ready'|'running'|'stopped', playerId, name, teamId, target, startedAt, attemptId }
+
+  const broadcast = () => area.broadcastCup?.();
+
+  function stopQuizTimer() {
+    if (quiz?.timer) clearTimeout(quiz.timer);
+    if (quiz) quiz.timer = null;
+  }
+
+  function quizQuestion(game, idx) {
+    const set = quizSets(dataDir).find((s) => s.id === game.quiz_set) ?? quizSets(dataDir)[0];
+    return { set, question: set.questions[idx] ?? null };
+  }
+
+  // Teams, die überhaupt antworten können (mit mindestens einem Handy)
+  function teamsWithMembers() {
+    return new Set(st.members.all().map((m) => m.teamId));
+  }
+
+  function revealQuiz() {
+    if (!quiz || quiz.phase !== 'question') return;
+    stopQuizTimer();
+    quiz.phase = 'reveal';
+    broadcast();
+  }
+
+  // --- Stand für alle -----------------------------------------------------
+  function snapshot() {
+    if (!isOn()) return { type: 'cup', on: false };
+    const pts = ladder();
+    const teams = st.teams.all();
+    const members = st.members.all();
+    const games = st.games.all();
+    const results = st.results.all();
+    const totals = new Map(teams.map((t) => [t.id, 0]));
+    const gamesOut = games.map((g) => {
+      const rs = results.filter((r) => r.gameId === g.id)
+        .map((r) => ({ ...r, points: (pts[r.place - 1] ?? 0) * g.mult }))
+        .sort((a, b) => a.place - b.place);
+      if (g.done_at) rs.forEach((r) => totals.set(r.teamId, (totals.get(r.teamId) ?? 0) + r.points));
+      return {
+        id: g.id, pos: g.pos, name: g.name, kind: g.kind, scoring: g.scoring, unit: g.unit,
+        mult: g.mult, done: !!g.done_at, doneAt: g.done_at, quizSet: g.quiz_set, quizPos: g.quiz_pos, results: rs,
+      };
+    });
+    const cur = gamesOut.find((g) => g.id === currentId()) ?? null;
+    const sets = quizSets(dataDir);
+    return {
+      type: 'cup',
+      on: true,
+      serverNow: Date.now(),
+      view: db.getSetting('cup_view', 'teams'),
+      points: pts,
+      teams: teams.map((t) => ({
+        ...t,
+        members: members.filter((m) => m.teamId === t.id).map(({ id, name }) => ({ id, name })),
+        total: totals.get(t.id) ?? 0,
+      })),
+      games: gamesOut,
+      current: cur?.id ?? null,
+      quizSets: sets.map((s) => ({ id: s.id, name: s.name, count: s.questions.length })),
+      live: cur ? liveFor(cur) : null,
+    };
+  }
+
+  function liveFor(game) {
+    if (game.kind === 'quiz') {
+      const g = st.game.get(game.id);
+      const { set } = quizQuestion(g, 0);
+      const scores = Object.fromEntries(st.quizScores.all(g.id).map((r) => [r.teamId, r.points]));
+      const out = {
+        kind: 'quiz', gameId: g.id, setName: set.name, count: set.questions.length, asked: g.quiz_pos,
+        seconds: QUIZ_SECONDS, phase: 'idle', scores,
+      };
+      if (quiz && quiz.gameId === g.id) {
+        const { question } = quizQuestion(g, quiz.idx);
+        const rows = st.quizRows.all(g.id, quiz.idx);
+        Object.assign(out, {
+          phase: quiz.phase, idx: quiz.idx, q: question?.q ?? '', a: question?.a ?? [],
+          endsAt: quiz.endsAt, locked: rows.map((r) => r.teamId),
+        });
+        if (quiz.phase === 'reveal') {
+          out.ok = question?.ok ?? null;
+          out.answers = Object.fromEntries(rows.map((r) => [r.teamId, { a: r.answer, points: r.points }]));
+        }
+      }
+      return out;
+    }
+    if (game.kind === 'timestop') {
+      const out = { kind: 'timestop', gameId: game.id, phase: 'idle', attempts: st.attempts.all(game.id) };
+      if (ts && ts.gameId === game.id) {
+        Object.assign(out, {
+          phase: ts.phase, playerId: ts.playerId, name: ts.name, teamId: ts.teamId,
+          target: ts.target, startedAt: ts.startedAt ?? null, attemptId: ts.attemptId ?? null,
+        });
+      }
+      return out;
+    }
+    return { kind: 'result', gameId: game.id };
+  }
+
+  // --- Ergebnisse festschreiben ------------------------------------------
+  const saveResults = sqlite.transaction((gameId, rows) => {
+    st.clearResults.run(gameId);
+    for (const r of rows) st.addResult.run(gameId, r.teamId, r.place, r.value ?? null);
+    st.setDone.run(Date.now(), gameId);
+  });
+
+  function requireGame(id) {
+    const g = isId(id) ? st.game.get(id) : null;
+    if (!g) throw new Error('Spiel nicht gefunden');
+    return g;
+  }
+  function requireTeam(id) {
+    const t = isId(id) ? st.team.get(id) : null;
+    if (!t) throw new Error('Team nicht gefunden');
+    return t;
+  }
+  function requireAdmin(auth) {
+    if (auth?.role !== 'admin') throw new Error('Nur für Admins erlaubt');
+  }
+  function requireOn() {
+    if (!isOn()) throw new Error('Der Cup ist nicht aktiv');
+  }
+  // Jede Cup-Aktion: Stand an alle, aber kein Getränke-State (false)
+  const done = () => { broadcast(); return false; };
+
+  const handlers = {
+    cupSetOn(auth, { on }) {
+      requireAdmin(auth);
+      if (typeof on !== 'boolean') throw new Error('on muss boolean sein');
+      if (on) seedIfEmpty();
+      else { stopQuizTimer(); quiz = null; ts = null; }
+      db.setSetting('cup_on', on ? '1' : '0');
+      return done();
+    },
+
+    cupSetView(auth, { view }) {
+      requireAdmin(auth); requireOn();
+      if (!CUP_VIEWS.includes(view)) throw new Error('Unbekannte Ansicht');
+      db.setSetting('cup_view', view);
+      return done();
+    },
+
+    cupSetPoints(auth, { points }) {
+      requireAdmin(auth); requireOn();
+      if (!Array.isArray(points) || points.length < 1 || points.length > MAX_TEAMS
+        || !points.every((n) => Number.isInteger(n) && n >= 0 && n <= 100)) {
+        throw new Error('Punkte: 1 bis 6 ganze Zahlen von 0 bis 100');
+      }
+      db.setSetting('cup_points', points.join(','));
+      return done();
+    },
+
+    cupTeamAdd(auth) {
+      requireAdmin(auth); requireOn();
+      const teams = st.teams.all();
+      if (teams.length >= MAX_TEAMS) throw new Error(`Höchstens ${MAX_TEAMS} Teams`);
+      const used = new Set(teams.map((t) => t.color));
+      const color = [1, 2, 3, 4, 5, 6].find((c) => !used.has(c)) ?? 1;
+      st.addTeam.run(`Team ${teams.length + 1}`, color, (teams.at(-1)?.pos ?? 0) + 1);
+      return done();
+    },
+
+    cupTeamUpdate(auth, { id, name, color }) {
+      requireAdmin(auth); requireOn();
+      requireTeam(id);
+      if (!validText(name, 16)) throw new Error('Teamname: 1–16 Zeichen');
+      if (!Number.isInteger(color) || color < 1 || color > 6) throw new Error('Ungültige Farbe');
+      st.updTeam.run(name.trim(), color, id);
+      return done();
+    },
+
+    cupTeamDelete(auth, { id }) {
+      requireAdmin(auth); requireOn();
+      requireTeam(id);
+      if (st.teams.all().length <= 2) throw new Error('Mindestens zwei Teams');
+      st.delTeam.run(id);
+      return done();
+    },
+
+    cupSetMember(auth, { playerId, teamId }) {
+      requireAdmin(auth); requireOn();
+      if (typeof playerId !== 'string' || !db.getPlayer(playerId)) throw new Error('Konto nicht gefunden');
+      if (teamId === null) st.delMember.run(playerId);
+      else { requireTeam(teamId); st.setMember.run(playerId, teamId); }
+      return done();
+    },
+
+    cupGameAdd(auth, { name, kind }) {
+      requireAdmin(auth); requireOn();
+      if (!validText(name, 24)) throw new Error('Spielname: 1–24 Zeichen');
+      if (!KINDS.includes(kind)) throw new Error('Unbekannte Spielart');
+      const games = st.games.all();
+      if (games.length >= MAX_GAMES) throw new Error(`Höchstens ${MAX_GAMES} Spiele`);
+      st.addGame.run((games.at(-1)?.pos ?? 0) + 1, name.trim(), kind,
+        kind === 'timestop' ? 'low' : kind === 'quiz' ? 'high' : 'place', kind === 'timestop' ? 's' : '');
+      return done();
+    },
+
+    cupGameUpdate(auth, { id, name, kind, scoring, unit, mult, quizSet }) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(id);
+      if (!validText(name, 24)) throw new Error('Spielname: 1–24 Zeichen');
+      if (!KINDS.includes(kind)) throw new Error('Unbekannte Spielart');
+      if (!SCORINGS.includes(scoring)) throw new Error('Unbekannte Wertung');
+      if (typeof unit !== 'string' || unit.trim().length > 10) throw new Error('Einheit: höchstens 10 Zeichen');
+      if (mult !== 1 && mult !== 2 && mult !== 3) throw new Error('Faktor: 1, 2 oder 3');
+      const set = quizSet ?? g.quiz_set;
+      if (!quizSets(dataDir).some((s) => s.id === set)) throw new Error('Fragensatz nicht gefunden');
+      // Art festgelegt: quiz wertet immer nach Punkten, Time Stop nach Abweichung
+      const sc = kind === 'quiz' ? 'high' : kind === 'timestop' ? 'low' : scoring;
+      st.updGame.run(name.trim(), kind, sc, unit.trim(), mult, set, id);
+      if (set !== g.quiz_set && !g.done_at) st.setQuizPos.run(0, id);
+      return done();
+    },
+
+    cupGameDelete(auth, { id }) {
+      requireAdmin(auth); requireOn();
+      requireGame(id);
+      if (quiz?.gameId === id) { stopQuizTimer(); quiz = null; }
+      if (ts?.gameId === id) ts = null;
+      st.delGame.run(id);
+      return done();
+    },
+
+    cupGameMove(auth, { id, dir }) {
+      requireAdmin(auth); requireOn();
+      requireGame(id);
+      if (dir !== -1 && dir !== 1) throw new Error('Richtung: -1 oder 1');
+      const games = st.games.all();
+      const i = games.findIndex((g) => g.id === id);
+      const j = i + dir;
+      if (j < 0 || j >= games.length) return false;
+      [games[i], games[j]] = [games[j], games[i]];
+      sqlite.transaction(() => games.forEach((g, k) => st.setPos.run(k + 1, g.id)))();
+      return done();
+    },
+
+    cupSetCurrent(auth, { id }) {
+      requireAdmin(auth); requireOn();
+      requireGame(id);
+      db.setSetting('cup_current', String(id));
+      return done();
+    },
+
+    // Spiel außerhalb der App: Platzierung oder Messwerte eintragen
+    cupResultSave(auth, { gameId, results }) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(gameId);
+      if (!Array.isArray(results) || results.length < 1) throw new Error('Kein Ergebnis');
+      const seen = new Set();
+      for (const r of results) {
+        requireTeam(r?.teamId);
+        if (seen.has(r.teamId)) throw new Error('Team doppelt');
+        seen.add(r.teamId);
+      }
+      let rows;
+      if (g.scoring === 'place') {
+        const n = results.length;
+        if (!results.every((r) => Number.isInteger(r.place) && r.place >= 1 && r.place <= n)) throw new Error('Ungültige Platzierung');
+        rows = results.map((r) => ({ teamId: r.teamId, place: r.place, value: null }));
+      } else {
+        if (!results.every((r) => typeof r.value === 'number' && Number.isFinite(r.value) && Math.abs(r.value) < 1e9)) {
+          throw new Error('Ungültiger Wert');
+        }
+        rows = placesFrom(results.map((r) => ({ teamId: r.teamId, value: r.value })), g.scoring);
+      }
+      saveResults(g.id, rows);
+      db.setSetting('cup_current', String(g.id));
+      db.setSetting('cup_view', 'game');
+      return done();
+    },
+
+    // Quiz und Time Stop abschließen: Spielwertung -> Platzierung
+    cupFinish(auth, { gameId }) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(gameId);
+      let entries;
+      if (g.kind === 'quiz') {
+        if (quiz?.gameId === g.id) { stopQuizTimer(); quiz = null; }
+        const scores = new Map(st.quizScores.all(g.id).map((r) => [r.teamId, r.points]));
+        const playing = teamsWithMembers();
+        entries = st.teams.all().filter((t) => playing.has(t.id) || scores.has(t.id))
+          .map((t) => ({ teamId: t.id, value: scores.get(t.id) ?? 0 }));
+      } else if (g.kind === 'timestop') {
+        if (ts?.gameId === g.id) ts = null;
+        const by = new Map();
+        for (const a of st.attempts.all(g.id)) {
+          const list = by.get(a.teamId) ?? [];
+          list.push(Math.abs(a.ms - a.target));
+          by.set(a.teamId, list);
+        }
+        // Mittel der Abweichungen in Sekunden — fair auch bei ungleich vielen Versuchen
+        entries = [...by].map(([teamId, d]) => ({ teamId, value: Math.round(d.reduce((s, x) => s + x, 0) / d.length) / 1000 }));
+      } else {
+        throw new Error('Dieses Spiel wird über „Ergebnis eintragen" gewertet');
+      }
+      if (!entries.length) throw new Error('Noch kein Ergebnis');
+      saveResults(g.id, placesFrom(entries, g.kind === 'timestop' ? 'low' : 'high'));
+      db.setSetting('cup_view', 'game');
+      return done();
+    },
+
+    // Wertung eines Spiels verwerfen (nochmal spielen)
+    cupGameReset(auth, { gameId }) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(gameId);
+      if (quiz?.gameId === g.id) { stopQuizTimer(); quiz = null; }
+      if (ts?.gameId === g.id) ts = null;
+      sqlite.transaction(() => {
+        st.clearResults.run(g.id);
+        st.quizClear.run(g.id);
+        st.attemptsClear.run(g.id);
+        st.setDone.run(null, g.id);
+        st.setQuizPos.run(0, g.id);
+      })();
+      return done();
+    },
+
+    // --- Quiz ---
+    cupQuizNext(auth) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(currentId());
+      if (g.kind !== 'quiz') throw new Error('Aktuelles Spiel ist kein Quiz');
+      if (g.done_at) throw new Error('Quiz ist schon gewertet');
+      if (quiz?.phase === 'question') throw new Error('Die Frage läuft noch');
+      const { question } = quizQuestion(g, g.quiz_pos);
+      if (!question) throw new Error('Keine Fragen mehr im Satz');
+      stopQuizTimer();
+      const now = Date.now();
+      quiz = { gameId: g.id, idx: g.quiz_pos, phase: 'question', startedAt: now, endsAt: now + QUIZ_SECONDS * 1000 };
+      quiz.timer = setTimeout(revealQuiz, QUIZ_SECONDS * 1000 + 300);
+      quiz.timer.unref?.();
+      st.setQuizPos.run(g.quiz_pos + 1, g.id);
+      db.setSetting('cup_view', 'game');
+      return done();
+    },
+
+    cupQuizReveal(auth) {
+      requireAdmin(auth); requireOn();
+      if (quiz?.phase !== 'question') throw new Error('Keine offene Frage');
+      revealQuiz();
+      return false;
+    },
+
+    // Frage verwerfen (bekannt, kaputt): zählt nicht, die nächste kommt aus dem Satz
+    cupQuizSkip(auth) {
+      requireAdmin(auth); requireOn();
+      if (!quiz) throw new Error('Keine Frage offen');
+      stopQuizTimer();
+      st.quizDropIdx.run(quiz.gameId, quiz.idx);
+      quiz = null;
+      return done();
+    },
+
+    cupQuizAnswer(auth, { a }) {
+      requireOn();
+      if (auth?.role !== 'player') throw new Error('Nur Spieler antworten');
+      if (quiz?.phase !== 'question') throw new Error('Gerade ist keine Frage offen');
+      if (!Number.isInteger(a) || a < 0 || a > 3) throw new Error('Ungültige Antwort');
+      const teamId = st.memberOf.get(auth.sub)?.team_id;
+      if (!teamId) throw new Error('Du bist in keinem Team');
+      const now = Date.now();
+      if (now > quiz.endsAt + 500) throw new Error('Zu spät');
+      const g = st.game.get(quiz.gameId);
+      const { question } = quizQuestion(g, quiz.idx);
+      const left = Math.max(0, quiz.endsAt - now) / (QUIZ_SECONDS * 1000);
+      const points = question && a === question.ok ? Math.round((500 + 500 * left) / 10) * 10 : 0;
+      // Erste Antwort des Teams zählt, weitere Handys desselben Teams nicht
+      const res = st.quizAnswer.run(g.id, quiz.idx, teamId, a, now - quiz.startedAt, points);
+      if (!res.changes) throw new Error('Dein Team hat schon geantwortet');
+      const answered = new Set(st.quizRows.all(g.id, quiz.idx).map((r) => r.teamId));
+      if ([...teamsWithMembers()].every((t) => answered.has(t))) revealQuiz();
+      else broadcast();
+      return false;
+    },
+
+    // --- Time Stop ---
+    cupTsCall(auth, { playerId, target }) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(currentId());
+      if (g.kind !== 'timestop') throw new Error('Aktuelles Spiel ist kein Time Stop');
+      if (g.done_at) throw new Error('Time Stop ist schon gewertet');
+      if (ts?.phase === 'running') throw new Error('Es läuft gerade ein Versuch');
+      const p = typeof playerId === 'string' ? db.getPlayer(playerId) : null;
+      if (!p) throw new Error('Konto nicht gefunden');
+      const teamId = st.memberOf.get(p.id)?.team_id;
+      if (!teamId) throw new Error('Person ist in keinem Team');
+      if (!Number.isInteger(target) || target < 1000 || target > 120000) throw new Error('Zielzeit: 1 bis 120 Sekunden');
+      ts = { gameId: g.id, phase: 'ready', playerId: p.id, name: p.name, teamId, target };
+      db.setSetting('cup_view', 'game');
+      return done();
+    },
+
+    cupTsCancel(auth) {
+      requireAdmin(auth); requireOn();
+      ts = null;
+      return done();
+    },
+
+    cupTsStart(auth) {
+      requireOn();
+      if (auth?.role !== 'player' || ts?.playerId !== auth.sub) throw new Error('Du bist gerade nicht dran');
+      if (ts.phase !== 'ready') throw new Error('Läuft schon');
+      ts.phase = 'running';
+      ts.startedAt = Date.now();
+      return done();
+    },
+
+    // Die Dauer misst das Handy selbst (genauer als zwei Netzwege); weicht sie
+    // mehr als 2 s von der Server-Messung ab, gilt die des Servers
+    cupTsStop(auth, { ms }) {
+      requireOn();
+      if (auth?.role !== 'player' || ts?.playerId !== auth.sub) throw new Error('Du bist gerade nicht dran');
+      if (ts.phase !== 'running') throw new Error('Läuft nicht');
+      const server = Date.now() - ts.startedAt;
+      const took = Number.isFinite(ms) && ms >= 0 && Math.abs(ms - server) < 2000 ? Math.round(ms) : server;
+      const r = st.addAttempt.run(ts.gameId, ts.teamId, ts.playerId, ts.name, ts.target, took);
+      ts.phase = 'stopped';
+      ts.attemptId = Number(r.lastInsertRowid);
+      return done();
+    },
+
+    cupTsDelete(auth, { id }) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(currentId());
+      if (!isId(id)) throw new Error('Ungültiger Versuch');
+      st.delAttempt.run(id, g.id);
+      if (ts?.attemptId === id) ts = null;
+      return done();
+    },
+
+    // Alle Wertungen verwerfen, Teams und Spielplan bleiben
+    cupResetAll(auth, { confirm }) {
+      requireAdmin(auth); requireOn();
+      if (confirm !== 'CUP') throw new Error('Zurücksetzen braucht confirm: "CUP"');
+      stopQuizTimer(); quiz = null; ts = null;
+      sqlite.transaction(() => {
+        for (const g of st.games.all()) {
+          st.clearResults.run(g.id);
+          st.quizClear.run(g.id);
+          st.attemptsClear.run(g.id);
+          st.setDone.run(null, g.id);
+          st.setQuizPos.run(0, g.id);
+        }
+      })();
+      db.setSetting('cup_view', 'teams');
+      return done();
+    },
+  };
+
+  return { handlers, snapshot, isOn };
+}

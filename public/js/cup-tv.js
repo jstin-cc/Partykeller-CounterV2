@@ -1,0 +1,346 @@
+import {
+  teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
+  standings, standingsBefore, lastDone, currentGame, syncClock, serverNow,
+} from './cup-ui.js';
+import { initNotches, countUp } from './lando.js';
+import { createSeasonFx } from './seasonfx.js';
+
+// TV-Show des Silvester Cups (D-133): liegt als Vollbild über der Rangliste,
+// solange der Cup läuft und die Spielleitung eine Ansicht gewählt hat.
+// Ansichten: teams, intro (Spielansage), game (Quiz / Time Stop / Ergebnis),
+// board (Zwischenstand), final (Siegerehrung).
+
+const VIEW_GAME_FALLBACK = 'teams';
+
+// Große Titel passend zur Länge (Design-Pixel)
+const titleSize = (name, sizes) => {
+  const n = name.length;
+  return n <= 8 ? sizes[0] : n <= 12 ? sizes[1] : n <= 16 ? sizes[2] : sizes[3];
+};
+
+export function mountCupTv(root) {
+  root.innerHTML = `
+    <div class="cup-stage" id="cup-stage">
+      <div class="topo" aria-hidden="true"></div>
+      <div class="cv-bar">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <div class="cv-bar-r">
+          <div class="cv-round" id="cv-round"></div>
+          <div class="cv-clock" id="cv-clock" hidden><span class="eyebrow" id="cv-clock-l"></span><span class="num" id="cv-clock-n"></span></div>
+        </div>
+      </div>
+      <div class="cv-body" id="cv-body"></div>
+    </div>`;
+  const stage = root.querySelector('#cup-stage');
+  const body = root.querySelector('#cv-body');
+  const $ = (id) => root.querySelector(`#${id}`);
+  const fx = createSeasonFx(stage);
+  let fwTimer = 0;
+
+  const fit = () => {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = `translate(${(innerWidth - 1920 * s) / 2}px, ${(innerHeight - 1080 * s) / 2}px) scale(${s})`;
+  };
+  addEventListener('resize', fit);
+  fit();
+
+  let cup = null;
+  let sig = '';
+  let sceneKey = '';
+  let finalFired = false;
+
+  // --- Kopfzeile: Spiel x von n, Uhr bis Mitternacht ---------------------
+  function drawRound() {
+    const cur = currentGame(cup);
+    const idx = cur ? cup.games.indexOf(cur) + 1 : 0;
+    const label = cup.view === 'final' ? 'Endstand' : cur ? `Spiel ${idx} von ${cup.games.length}` : `${cup.games.length} Spiele`;
+    $('cv-round').innerHTML = `<span class="eyebrow">${label}</span><div class="cv-dots">${cup.games.map((g) =>
+      `<i class="${g.done ? 'done' : g.id === cup.current ? 'now' : ''}"></i>`).join('')}</div>`;
+  }
+  function drawClock() {
+    const now = new Date();
+    const next = new Date(now.getFullYear() + 1, 0, 1);
+    const left = Math.floor((next - now) / 1000);
+    const show = left < 12 * 3600;
+    $('cv-clock').hidden = !show;
+    if (!show) return;
+    $('cv-clock-l').textContent = `bis ${next.getFullYear()}`;
+    const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
+    $('cv-clock-n').innerHTML = `${pad2(h)}:${pad2(m)}:<b>${pad2(s)}</b>`;
+  }
+  setInterval(() => { if (!root.hidden) drawClock(); }, 1000);
+
+  // --- Ansichten ----------------------------------------------------------
+  function vTeams() {
+    const dense = cup.teams.some((t) => t.members.length > 6);
+    return `
+      <div class="cv-teams-head cv-in"><h2 class="t-impact">Die <span class="t-serif t-accent">Teams</span></h2></div>
+      <div class="cv-team-grid cv-in" style="--n:${cup.teams.length}">${cup.teams.map((t) => `
+        <article class="cv-team${dense ? ' dense' : ''}" data-team="${t.color}" data-notch="tabW:150;tabH:36;r:16;slant:20" style="--notch-fill: var(--surface); --hs:${cup.teams.length > 4 ? 40 : 52}px">
+          <div class="tc-top"><span class="t-serif">Team</span>${teamMark(t)}</div>
+          <h3>${esc(t.name)}</h3>
+          <div class="roster">${t.members.map((m) => `<div><span class="avatar">${esc(m.name.slice(0, 1))}</span>${esc(m.name)}</div>`).join('')}</div>
+          <span class="notch-tag">${t.members.length} <span class="hl">Spieler</span></span>
+        </article>`).join('')}</div>
+      <div class="cv-band cv-in"><div class="cv-band-track">${[0, 1].map(() => `<span>${cup.games.map((g, i) =>
+        `<b>${pad2(i + 1)}</b>${esc(g.name)}<b>·</b>`).join('')}</span>`).join('')}</div></div>`;
+  }
+
+  function chips(g) {
+    const c = [KIND_LABEL[g.kind]];
+    if (g.kind === 'result') c.push(SCORING_LABEL[g.scoring]);
+    if (g.kind === 'quiz' && cup.live?.kind === 'quiz') c.push(`${cup.live.count} Fragen`);
+    if (g.kind === 'timestop') c.push('Blind stoppen');
+    return c.map((x) => `<span class="chip chip--line">${esc(x)}</span>`).join('')
+      + (g.mult > 1 ? `<span class="chip chip--accent">×${g.mult}</span>` : '');
+  }
+
+  function vIntro() {
+    const g = currentGame(cup);
+    if (!g) return vTeams();
+    const idx = pad2(cup.games.indexOf(g) + 1);
+    const n = Math.min(cup.teams.length, cup.points.length);
+    const max = Math.max(1, ...cup.points.slice(0, n));
+    return `
+      <div class="cv-intro">
+        <div class="cv-bignum cv-in"><span class="eyebrow">Spiel</span><div class="digits">${idx[0]}<span>${idx[1]}</span></div></div>
+        <div class="cv-intro-r">
+          <h2 class="t-impact cv-in" style="--ts:${titleSize(g.name, [200, 150, 120, 96])}px">${esc(g.name)}</h2>
+          <div class="cv-chips cv-in">${chips(g)}</div>
+          <div class="cv-ladder cv-in" style="--n:${n}">${cup.points.slice(0, n).map((p, i) => `
+            <div class="cv-rung" style="--h:${Math.max(36, (p / max) * 100)}%"><span class="eyebrow">${i + 1}. Platz</span><span class="num">${p * g.mult}<small>P</small></span></div>`).join('')}</div>
+        </div>
+      </div>`;
+  }
+
+  function vResult(g) {
+    const team = (id) => cup.teams.find((t) => t.id === id);
+    const rows = g.results.filter((r) => team(r.teamId));
+    const rh = rows.length > 5 ? 104 : rows.length > 4 ? 120 : 140;
+    return `
+      <div class="cv-res">
+        <div class="cv-res-l cv-in">
+          <span class="eyebrow">Ergebnis · Spiel ${cup.games.indexOf(g) + 1}</span>
+          <h2 class="t-impact" style="--ts:${titleSize(g.name, [160, 120, 96, 80])}px">${esc(g.name)}</h2>
+        </div>
+        <div class="cv-rows">${rows.map((r, i) => {
+          const t = team(r.teamId);
+          const val = g.scoring === 'place' ? '' : g.kind === 'timestop'
+            ? `${fmtNum(r.value)}<small>s daneben</small>` : `${fmtNum(r.value)}${g.unit ? `<small>${esc(g.unit)}</small>` : ''}`;
+          return `<div class="cv-rr cv-in${r.place === 1 ? ' lead' : ''}" data-team="${t.color}" style="--rh:${rh}px">
+            <span class="pos num">${r.place}</span><span class="strip"></span>
+            <span class="name">${esc(t.name)}</span>
+            <span class="val num">${val}</span>
+            <span class="cupp num${r.points ? '' : ' zero'}">+${r.points}</span>
+          </div>`;
+        }).join('')}</div>
+      </div>`;
+  }
+
+  function vQuiz(g) {
+    const L = cup.live;
+    if (!L || L.kind !== 'quiz' || L.phase === 'idle') {
+      const scores = cup.teams.map((t) => ({ t, p: L?.scores?.[t.id] ?? 0 })).sort((a, b) => b.p - a.p);
+      const max = Math.max(1, ...scores.map((s) => s.p));
+      return `
+        <div class="cv-qidle">
+          <div class="cv-bignum cv-in"><span class="eyebrow">${L?.asked ? `${L.asked} von ${L.count} Fragen` : `${L?.count ?? 0} Fragen`}</span>
+            <h2 class="t-impact" style="font-size:200px">${esc(g.name)}</h2></div>
+          <div class="cv-bars cv-in">${scores.map(({ t, p }) => `
+            <div class="cv-bar-row" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="track"><i style="--w:${(p / max) * 100}%"></i></span><span class="num">${fmtNum(p)}</span></div>`).join('')}</div>
+        </div>`;
+    }
+    const reveal = L.phase === 'reveal';
+    const keys = ['A', 'B', 'C', 'D'];
+    const qs = L.q.length > 70 ? 64 : L.q.length > 45 ? 76 : 88;
+    return `
+      <div class="cv-quiz${reveal ? ' reveal' : ''}">
+        <div class="cv-qtop cv-in">
+          <div>
+            <div class="cv-qmeta"><span class="eyebrow">Frage ${L.idx + 1} von ${L.count}</span>${g.mult > 1 ? `<span class="chip chip--accent">×${g.mult}</span>` : ''}</div>
+            <h2 class="cv-qtext" style="--qs:${qs}px">${esc(L.q)}</h2>
+          </div>
+          <div class="cv-timer"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="cv-arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"/></svg><span class="num" id="cv-left"></span></div>
+        </div>
+        <div class="cv-answers cv-in">${L.a.map((txt, i) => `
+          <div class="cv-ans${reveal && i === L.ok ? ' ok' : ''}"><span class="key">${keys[i]}</span><span class="txt">${esc(txt)}</span>
+            <span class="who">${reveal ? cup.teams.filter((t) => L.answers?.[t.id]?.a === i).map((t) => teamMark(t)).join('') : ''}</span></div>`).join('')}</div>
+        <div class="cv-locks cv-in" style="--n:${cup.teams.length}">${cup.teams.map((t) => {
+          const on = L.locked?.includes(t.id);
+          const pts = reveal ? L.answers?.[t.id]?.points ?? 0 : null;
+          return `<div class="cv-lock${on ? ' on' : ''}" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="lp num${pts ? ' ok' : ''}">${reveal ? (pts ? `+${pts}` : '0') : ''}</span></div>`;
+        }).join('')}</div>
+      </div>`;
+  }
+
+  function vTimestop(g) {
+    const L = cup.live?.kind === 'timestop' ? cup.live : { phase: 'idle', attempts: [] };
+    const team = (id) => cup.teams.find((t) => t.id === id);
+    const caller = L.phase !== 'idle' ? team(L.teamId) : null;
+    const atts = [...L.attempts].map((a) => ({ ...a, d: Math.abs(a.ms - a.target) })).sort((a, b) => a.d - b.d).slice(0, 8);
+    const last = L.phase === 'stopped' ? L.attempts.find((a) => a.id === L.attemptId) : null;
+    const diff = last ? last.ms - last.target : null;
+    return `
+      <div class="cv-ts">
+        <div class="cv-ts-l">
+          <h2 class="t-impact cv-in">Time <span class="t-serif t-accent">Stop</span></h2>
+          ${caller ? `<div class="cv-ts-who cv-in" data-team="${caller.color}">${teamMark(caller)}<div><span class="eyebrow">${esc(caller.name)}</span><b>${esc(L.name)}</b></div></div>` : ''}
+          <div class="cv-ts-list">${atts.map((a, i) => {
+            const t = team(a.teamId);
+            return t ? `<div class="cv-ts-att${a.id === L.attemptId ? ' fresh' : ''}" data-team="${t.color}"><span class="p">${i + 1}.</span><span class="tdot"></span><span>${esc(a.name)}</span><span class="num">${fmtSec(a.ms)}</span><span class="num d">±${fmtSec(a.d)}</span></div>` : '';
+          }).join('')}</div>
+        </div>
+        <div class="cv-ts-main">
+          ${L.phase !== 'idle' ? `<div class="cv-ts-target cv-in"><span class="eyebrow">Ziel</span><span class="num">${fmtTarget(L.target)} s</span></div>` : ''}
+          <div class="cv-ts-clock num ${L.phase === 'running' ? '' : L.phase === 'stopped' ? 'stopped' : 'idle'}" id="cv-ts-clock">${last ? fmtSec(last.ms) : '0,00'}</div>
+          <div class="cv-ts-diff">${diff !== null ? `<span class="chip chip--accent num">${diff >= 0 ? '+' : '−'}${fmtSec(Math.abs(diff))} s</span>` : ''}</div>
+        </div>
+      </div>`;
+  }
+
+  function vGame() {
+    const g = currentGame(cup);
+    if (!g) return vTeams();
+    if (g.done) return vResult(g);
+    if (g.kind === 'quiz') return vQuiz(g);
+    if (g.kind === 'timestop') return vTimestop(g);
+    return vIntro();
+  }
+
+  function vBoard() {
+    const now = standings(cup);
+    const before = standingsBefore(cup);
+    const last = lastDone(cup);
+    const gain = new Map((last?.results ?? []).map((r) => [r.teamId, r.points]));
+    const max = Math.max(1, ...now.map((t) => t.total));
+    const rh = now.length > 5 ? 112 : now.length > 4 ? 130 : 150;
+    const idx = cup.games.indexOf(last);
+    const next = cup.games.find((g) => !g.done && g.id !== last?.id && cup.games.indexOf(g) > idx) ?? cup.games.find((g) => !g.done);
+    const team = (id) => cup.teams.find((t) => t.id === id);
+    return `
+      <div class="cv-board">
+        <div class="cv-board-l">
+          <h2 class="t-impact cv-in">Zwischen<span class="t-serif t-accent">stand</span></h2>
+          <div class="cv-tower">${now.map((t, i) => {
+            const was = before ? before.findIndex((b) => b.id === t.id) : i;
+            const shift = was - i;
+            const g = gain.get(t.id);
+            return `<div class="cv-trow${t.place === 1 ? ' lead' : ''}" data-team="${t.color}" data-id="${t.id}" style="--p:${before ? was : i}; --rh:${rh}px">
+              <span class="pos num">${t.place}</span><span class="strip"></span>
+              <div class="who"><div class="who-top"><span class="name">${esc(t.name)}</span>${g ? `<span class="cv-delta num">+${g}</span>` : ''}${shift ? `<span class="cv-move${shift < 0 ? ' down' : ''}">${shift > 0 ? '▲' : '▼'} ${Math.abs(shift)}</span>` : ''}</div>
+                <div class="bar"><i style="--w:${(t.total / max) * 100}%"></i></div></div>
+              <span class="pts num" data-to="${t.total}" data-from="${t.total - (g ?? 0)}">${t.total - (g ?? 0)}</span>
+            </div>`;
+          }).join('')}</div>
+        </div>
+        <div class="cv-board-r">
+          ${last ? `<article class="cv-card cv-in" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--surface)">
+            <span class="eyebrow">Spiel ${idx + 1}</span><div class="t-h3">${esc(last.name)}</div>
+            <div>${last.results.map((r) => { const t = team(r.teamId); return t ? `<div class="cv-last-row" data-team="${t.color}"><span class="p">${r.place}.</span><span class="tdot"></span><span>${esc(t.name)}</span><span class="num">+${r.points}</span></div>` : ''; }).join('')}</div>
+            <span class="notch-tag">Gewertet</span></article>` : ''}
+          ${next ? `<article class="cv-card cv-next cv-in" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--accent)">
+            <span class="eyebrow">Als Nächstes · Spiel ${cup.games.indexOf(next) + 1}</span>
+            <div class="t-impact" style="--ts:${titleSize(next.name, [72, 60, 48, 40])}px">${esc(next.name)}</div>
+            <span class="notch-tag">${esc(KIND_LABEL[next.kind])}</span></article>` : ''}
+        </div>
+      </div>`;
+  }
+
+  function vFinal() {
+    const s = standings(cup);
+    const champ = s[0];
+    if (!champ) return vTeams();
+    const now = new Date();
+    return `
+      <div class="cv-final">
+        <div class="cv-final-year num cv-in"><span class="t-serif">${now.getMonth() === 0 ? 'Frohes neues' : 'Silvester Cup'}</span>${now.getFullYear()}</div>
+        <div class="cv-champ cv-in" data-team="${champ.color}" data-notch="tabW:320;tabH:40;r:16;slant:22" style="--notch-fill: var(--surface)">
+          <div class="laurel">${teamMark(champ)}</div>
+          <div class="cv-champ-txt"><span class="eyebrow">Sieger Silvester Cup</span><b>${esc(champ.name)}</b></div>
+          <span class="cv-champ-pts num">${champ.total}</span>
+          <span class="notch-tag">${esc(champ.members.map((m) => m.name).join(' · ')) || 'Team'}</span>
+        </div>
+        <div class="cv-final-rest cv-in">${s.slice(1).map((t) => `<span data-team="${t.color}"><span class="tdot"></span>${t.place}. ${esc(t.name)} <span class="num">${t.total}</span></span>`).join('')}</div>
+      </div>`;
+  }
+
+  const VIEWS = { teams: vTeams, intro: vIntro, game: vGame, board: vBoard, final: vFinal };
+
+  // --- Laufende Anzeigen (Quiz-Timer, Time-Stop-Uhr) ------------------------
+  let raf = 0;
+  function tick() {
+    raf = 0;
+    if (!cup || root.hidden) return;
+    const L = cup.live;
+    if (L?.kind === 'quiz' && L.phase === 'question') {
+      const left = Math.max(0, (L.endsAt - serverNow()) / 1000);
+      const el = $('cv-left'), arc = $('cv-arc');
+      if (el) el.textContent = Math.ceil(left);
+      if (arc) arc.style.strokeDashoffset = String(100 - (left / L.seconds) * 100);
+      raf = requestAnimationFrame(tick);
+    } else if (L?.kind === 'timestop' && L.phase === 'running' && L.startedAt) {
+      const el = $('cv-ts-clock');
+      if (el) el.textContent = fmtSec(Math.max(0, serverNow() - L.startedAt));
+      raf = requestAnimationFrame(tick);
+    } else if (L?.kind === 'quiz' && L.phase === 'reveal') {
+      const el = $('cv-left'), arc = $('cv-arc');
+      if (el) el.textContent = '';
+      if (arc) arc.style.strokeDashoffset = '100';
+    }
+  }
+
+  function afterRender(view, entered) {
+    initNotches(body);
+    if (view === 'board' && entered) {
+      // Erst alter Stand, dann rücken die Zeilen an ihren neuen Platz und zählen hoch
+      const rows = [...body.querySelectorAll('.cv-trow')];
+      setTimeout(() => {
+        rows.forEach((r, i) => {
+          r.style.setProperty('--p', i);
+          const pts = r.querySelector('.pts');
+          countUp(pts, Number(pts.dataset.to), { from: Number(pts.dataset.from), dur: 1400 });
+        });
+      }, 900);
+    } else if (view === 'board') {
+      body.querySelectorAll('.cv-trow').forEach((r, i) => {
+        r.style.setProperty('--p', i);
+        const pts = r.querySelector('.pts');
+        pts.textContent = Number(pts.dataset.to).toLocaleString('de-DE');
+      });
+    }
+    if (view === 'final' && entered && !finalFired) {
+      finalFired = true;
+      fx.fireworks(14, 260);
+      fwTimer = setTimeout(() => fx.fireworks(10, 200), 3400);
+    }
+    // Feuerwerk gehört nur zur Siegerehrung
+    if (view !== 'final' && finalFired) { finalFired = false; clearTimeout(fwTimer); fx.clear(); }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+
+  return {
+    update(next) {
+      cup = next;
+      syncClock(cup);
+      const show = !!(cup.on && cup.view && cup.view !== 'off');
+      root.hidden = !show;
+      document.documentElement.classList.toggle('cup-show', show);
+      if (!show) { sig = ''; sceneKey = ''; finalFired = false; clearTimeout(fwTimer); fx.clear(); return; }
+      const view = VIEWS[cup.view] ? cup.view : VIEW_GAME_FALLBACK;
+      drawRound();
+      drawClock();
+      const s = JSON.stringify({ ...cup, serverNow: 0 });
+      if (s === sig) return;
+      sig = s;
+      // Neue Szene (Ansicht, Spiel, Frage, Phase) bekommt die Einblendung,
+      // Nachträge innerhalb der Szene (Team eingeloggt) nicht
+      const L = cup.live;
+      const key = [view, cup.current, L?.phase, L?.idx, L?.playerId, L?.attemptId, currentGame(cup)?.done].join('|');
+      const entered = key !== sceneKey;
+      sceneKey = key;
+      body.classList.toggle('enter', entered);
+      body.innerHTML = VIEWS[view]();
+      afterRender(view, entered);
+    },
+  };
+}

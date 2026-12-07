@@ -6,10 +6,11 @@ import { AREA } from './area.js';
 // `ref`, kommt dazu genau eine Antwort: onAck(ref) bei Erfolg oder
 // onError(text, { code, ref }) — code 'auth' heißt neu anmelden (D-101).
 // onOpen/onClose melden Verbindung und Abriss (Tipp-Warteschlange, D-120),
-// onBuild nach jedem Verbinden den Stand des Frontends (D-122). `kind`
+// onBuild nach jedem Verbinden den Stand des Frontends (D-122), onCup den
+// Stand des Silvester Cups (D-133). `kind`
 // ('tv', 'admin') meldet die Art des Geräts für den Server-Status (D-123).
 // Verbindet sich mit dem WS-Endpunkt des eigenen Bereichs (D-019).
-export function connectState({ onState, onFact, onDemo, onError, onAck, onOpen, onClose, onBuild, kind } = {}) {
+export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, onOpen, onClose, onBuild, kind } = {}) {
   let ws = null;
   let retryMs = 500;
   let closed = false;
@@ -27,6 +28,7 @@ export function connectState({ onState, onFact, onDemo, onError, onAck, onOpen, 
       if (msg.type === 'state') onState?.(msg);
       if (msg.type === 'fact') onFact?.(msg);
       if (msg.type === 'demo') onDemo?.(msg);
+      if (msg.type === 'cup') onCup?.(msg);
       if (msg.type === 'ack') onAck?.(msg.ref);
       if (msg.type === 'error') onError?.(msg.message, { code: msg.code, ref: msg.ref });
     };

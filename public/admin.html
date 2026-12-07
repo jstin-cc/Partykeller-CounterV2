@@ -948,6 +948,13 @@ try {
                 </label>
               </div>
               <div class="set-row">
+                <label class="switch-row" for="cup-toggle">
+                  <span class="lbl">Silvester Cup</span>
+                  <input id="cup-toggle" class="switch" type="checkbox">
+                </label>
+                <a id="cup-open" class="btn btn--quiet btn--block" href="cup" hidden>Spielleitung öffnen <span class="i-arrow"></span></a>
+              </div>
+              <div class="set-row">
                 <div class="lbl">Sicherung</div>
                 <button id="backup-save" type="button" class="btn btn--quiet btn--block">Backup herunterladen <span class="i-arrow i-down"></span></button>
                 <div id="backup-hint" class="hint"></div>
@@ -1249,6 +1256,7 @@ function enterDashboard() {
   }
   ws = connectState({
     kind: 'admin',
+    onCup: updateCup,
     onOpen() { loadStatus(); },   // zählt sich dann selbst schon mit
     onState(state) {
       players = state.players;
@@ -1633,6 +1641,12 @@ function updateSeasonal(on) {
 $('seasonal-toggle').addEventListener('change', (e) => send({ type: 'setSeasonal', on: e.target.checked }));
 // Schnitt-Vergleich im Dashboard (D-075)
 $('pace-toggle').addEventListener('change', (e) => send({ type: 'setPaceCompare', on: e.target.checked }));
+// Silvester Cup (D-133): an/aus, die Spielleitung hat eine eigene Seite
+$('cup-toggle').addEventListener('change', (e) => send({ type: 'cupSetOn', on: e.target.checked }));
+function updateCup(cup) {
+  $('cup-toggle').checked = !!cup.on;
+  $('cup-open').hidden = !cup.on;
+}
 
 // Effekt-Demo (D-099): der Server reicht den Effekt an die Fernseher weiter
 for (const b of document.querySelectorAll('[data-demo]')) {

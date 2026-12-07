@@ -1256,6 +1256,8 @@ export function createDb(dbPath) {
   }
 
   return {
+    // Roh-Handle für Zusatzmodule mit eigenen Tabellen (Silvester Cup, D-133)
+    sqlite: db,
     getSetting, setSetting,
     createPlayer, getPlayer, getPlayerByName, countPlayers,
     logDrink, renamePlayer, setHidden,

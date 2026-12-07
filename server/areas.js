@@ -2,6 +2,7 @@ import { config } from './config.js';
 import path from 'node:path';
 import { createDb } from './db.js';
 import { createAutoBackup } from './autobackup.js';
+import { createCup } from './cup.js';
 
 // Bereiche der App (D-019). Seit D-110 wieder zwei: Partykeller und
 // Youngstars, im gleichen Design (D-080), nur mit eigener Wortmarke, eigener
@@ -39,4 +40,6 @@ export const areas = [
 for (const area of areas) {
   const dbPath = area.id === 'youngstars' ? config.youngstarsDbPath : config.dbPath;
   area.backups = createAutoBackup(area, path.join(path.dirname(dbPath), 'backups'));
+  // Silvester Cup (D-133): eigene Tabellen, im Admin zuschaltbar
+  area.cup = createCup(area, { sqlite: area.db.sqlite, dataDir: path.dirname(dbPath) });
 }

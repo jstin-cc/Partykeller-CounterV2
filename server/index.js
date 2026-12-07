@@ -331,7 +331,7 @@ for (const area of areas) {
     sendPage(area, 'index.html')(req, res);
   });
   app.get(`${area.base}/index.html`, sendPage(area, 'index.html'));
-  for (const page of ['dashboard', 'onboarding', 'tv', 'admin', 'abende']) {
+  for (const page of ['dashboard', 'onboarding', 'tv', 'admin', 'abende', 'cup']) {
     app.get(`${area.base}/${page}`, sendPage(area, `${page}.html`));
   }
   const mf = JSON.stringify(manifest(area));
