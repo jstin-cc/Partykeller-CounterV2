@@ -30,8 +30,7 @@ Hall of Fame, CSV-Export und Story-Bild.
     für Silvester (Mockup `docs/inspiration/silvester-cup.html`); fest sind
     Biersorten, Orte erraten, Quiz. Offen: Probelauf
     (`docs/inspiration/quiz-probelauf.html`) spielen und Schwierigkeit
-    festlegen, dann echte Quizfragen; Orte weltweit mit Alltagsszenen:
-    Weltkarte (Natural Earth) und Fotos herunterladen (Okay nötig)
+    festlegen, dann echte Quizfragen
   - Anmeldeseite, Kopf: H3 (Wochentag) gefällt, Feinschliff H3a–H3e in
     [docs/inspiration/anmeldung-kopf-3.html](docs/inspiration/anmeldung-kopf-3.html);
     übrige Ideen H1–H5 in
@@ -42,6 +41,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-07: **Silvester Cup, Orte außerhalb** — Orte erraten wird
+außerhalb der App gespielt; Ansicht 07 im Mockup ist jetzt die
+Ergebniserfassung (Spielleitung trägt Punkte je Team ein, TV zeigt
+Rangfolge und Cup-Punkte). Europa-Punktkarte entfernt.
 
 Seit 2026-12-07: **Silvester Cup, Absprachen** — Biersorten: Lösung kennt
 vorher niemand (Becher unten beschriftet und gemischt oder Eltern schenken

@@ -33,9 +33,9 @@ am Handy. Mockup mit allen Ansichten:
 
 ## Feste Spiele
 
-Alle drei werden über ein **Team-Handy** gespielt (eins pro Team, z. B. das
-des Kapitäns). Die App wertet selbst aus; aus der Spielwertung ergibt sich
-die Platzierung und daraus die Cup-Punkte 10 · 6 · 3 · 1.
+Biersorten und Quiz werden über ein **Team-Handy** gespielt (eins pro Team,
+z. B. das des Kapitäns), Orte erraten läuft außerhalb. Aus der Spielwertung
+ergibt sich die Platzierung und daraus die Cup-Punkte 10 · 6 · 3 · 1.
 
 ### Biersorten
 
@@ -51,21 +51,13 @@ die Platzierung und daraus die Cup-Punkte 10 · 6 · 3 · 1.
 
 ### Orte erraten
 
-- **Weltweit und eher schwer**: keine Sehenswürdigkeiten, sondern
-  Alltagsszenen (Landstraße, Ortsdurchfahrt, Feldweg). Erraten wird über
-  landestypische Merkmale wie Straßenmarkierung, Leitpfosten, Schilder,
-  Strommasten, Kennzeichen, Häuser, Vegetation und Licht.
-- Der TV zeigt das Foto; jedes Team setzt am Handy einen Pin auf eine
-  Weltkarte (mit Zoom per zwei Finger). 45 Sekunden.
-- Auflösung: Karte zoomt auf Ziel und Pins, Linien zum Ziel, Entfernung in
-  km. Pro Foto bis zu 1000 Punkte, `1000 · e^(−km/1500)`; Summe über alle
-  Fotos ergibt die Spielwertung.
-- Weltkarte aus Natural Earth (gemeinfrei), Fotos frei lizenziert (z. B.
-  Wikimedia Commons). Beides wird lokal abgelegt, damit es offline läuft;
-  Fotos und Lösungen nur in `data/`, nicht im Repo. Das Herunterladen
-  braucht vorher ein Okay.
-- Das Mockup zeigt noch die Europa-Karte mit eigenen Küstenlinien als
-  Platzhalter.
+- Läuft **außerhalb der App** (weltweit, Alltagsszenen statt
+  Sehenswürdigkeiten). Die App erfasst nur das Ergebnis.
+- Ergebnis eintragen: Die Spielleitung tippt pro Team die Punkte aus dem
+  Spiel ein, das Handy zeigt dabei schon die Rangfolge. „Ergebnis zeigen“
+  bringt sie auf den TV, mit Cup-Punkten 10 · 6 · 3 · 1 je Platz.
+- Dieselbe Erfassung taugt für jedes Spiel, das außerhalb gespielt und mit
+  Punkten gewertet wird; ohne Punkte bleibt „Platzierung“ (Ansicht 03).
 
 ### Quiz
 
@@ -91,7 +83,7 @@ die Platzierung und daraus die Cup-Punkte 10 · 6 · 3 · 1.
 | 04 | TV | Countdown und Siegerehrung um Mitternacht |
 | 05 | Handy | Gast: eigenes Team, Platz, Punkte, „du bist dran“, Tabelle |
 | 06 | TV + Handy | Biersorten: Auflösung Becher für Becher, Team ordnet am Handy zu |
-| 07 | TV + Handy | Orte erraten: Foto, Karte zoomt auf Pins, Entfernung und Punkte; Pin am Handy setzen |
+| 07 | TV + Handy | Orte erraten, Ergebnis: Spielleitung trägt Punkte je Team ein, TV zeigt Rangfolge und Cup-Punkte |
 | 08 | TV + Handy | Quiz: Frage mit Ring-Timer, eingeloggte Teams, Auflösung mit Zeitbonus |
 
 ## Umsetzungsskizze
