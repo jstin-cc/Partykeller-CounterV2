@@ -466,6 +466,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   zweiter binnen 4 s führt aus. Kein `confirm()`/`prompt()` — eingebettete
   Browser zeigen sie nicht und antworten sofort mit Abbrechen. Den Cup
   ausschalten geht ohne Rückfrage (umkehrbar, Daten bleiben). (D-135)
+- **Übergänge der TV-Show per View Transition:** Ein Wechsel der Szene
+  (Ansicht, Spiel, gewertet) lässt den alten Inhalt nach oben weggleiten,
+  der neue steigt ein. Ein Schritt in der Szene (Phase, Frage, aufgerufene
+  Person, Versuch) baut nicht mehr alles neu ein: Teile mit `--vtn` gleiten
+  an ihren neuen Platz, neue fahren ein, wegfallende blenden aus. Ohne
+  `startViewTransition`, im Hintergrund oder bei reduzierter Bewegung gilt
+  die alte Einblendung. Am Handy fährt die Einblendung herein und sinkt beim
+  Schließen weg. (D-136)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 
@@ -609,3 +617,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-133 | 2026-12-07 | Silvester Cup als abschaltbares Zusatzmodul mit eigener Spielleitung |
 | D-134 | 2026-12-07 | Cup: Quiz läuft automatisch ohne Fragen in der Spielleitung, Time Stop ganze Sekunden, kein Faktor |
 | D-135 | 2026-12-07 | Cup-Spielleitung: Rückfragen im Knopf statt confirm()/prompt() |
+| D-136 | 2026-12-08 | Cup-TV: weiche Übergänge per View Transition statt hartem Neuaufbau |

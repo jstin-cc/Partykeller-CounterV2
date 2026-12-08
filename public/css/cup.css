@@ -43,12 +43,41 @@
 .cv-clock[hidden] { display: none; }
 
 .cv-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.cv-body.enter .cv-in { animation: cup-rise 0.9s var(--ease) both; }
-.cv-body.enter .cv-in:nth-child(2) { animation-delay: 0.08s; }
-.cv-body.enter .cv-in:nth-child(3) { animation-delay: 0.16s; }
-.cv-body.enter .cv-in:nth-child(4) { animation-delay: 0.24s; }
-.cv-body.enter .cv-in:nth-child(5) { animation-delay: 0.32s; }
-.cv-body.enter .cv-in:nth-child(6) { animation-delay: 0.4s; }
+.cv-body.enter .cv-in { animation: cup-rise 0.9s var(--ease) calc(var(--vt-d, 0s) + var(--in-d, 0s)) both; }
+.cv-body.enter .cv-in:nth-child(2) { --in-d: 0.08s; }
+.cv-body.enter .cv-in:nth-child(3) { --in-d: 0.16s; }
+.cv-body.enter .cv-in:nth-child(4) { --in-d: 0.24s; }
+.cv-body.enter .cv-in:nth-child(5) { --in-d: 0.32s; }
+.cv-body.enter .cv-in:nth-child(6) { --in-d: 0.4s; }
+/* Nach einem Szenenwechsel per View Transition steigt der neue Inhalt erst
+   ein, wenn der alte schon fast weg ist */
+.cv-body.enter.vt { --vt-d: 0.22s; }
+
+/* View Transitions der TV-Show (cup-tv.js morph): Kopfleiste steht, nur
+   der Inhalt wechselt. Szene: alter Inhalt gleitet nach oben weg. Schritt:
+   benannte Teile (--vtn) gleiten an ihren neuen Platz, neue fahren ein,
+   wegfallende blenden aus. */
+@keyframes cup-vt-in { from { opacity: 0; transform: translateY(36px); } }
+@keyframes cup-vt-out { to { opacity: 0; transform: translateY(-20px); } }
+@keyframes cup-vt-in-l { from { opacity: 0; transform: translateX(-64px); } }
+@keyframes cup-vt-out-l { to { opacity: 0; transform: translateX(-40px); } }
+@media (prefers-reduced-motion: no-preference) {
+  html.cup-vt::view-transition-old(root), html.cup-vt::view-transition-new(root) { animation: none; }
+  html.cup-vt .cv-body { view-transition-name: cv-body; }
+  html.cup-vt:not(.cup-vt-scene) .cv-body .vtn { view-transition-name: var(--vtn); }
+  html.cup-vt::view-transition-group(*) { animation-duration: 0.7s; animation-timing-function: var(--ease); }
+  html.cup-vt::view-transition-old(*), html.cup-vt::view-transition-new(*) { animation-duration: 0.45s; }
+  html.cup-vt::view-transition-new(*):only-child { animation: cup-vt-in 0.75s var(--ease) both; }
+  html.cup-vt::view-transition-old(*):only-child { animation: cup-vt-out 0.35s var(--ease-out) both; }
+  /* Aufgerufene Person kommt von links, die vorige geht nach links */
+  html.cup-vt::view-transition-new(*.ts-who):only-child { animation-name: cup-vt-in-l; }
+  html.cup-vt::view-transition-old(*.ts-who):only-child { animation-name: cup-vt-out-l; }
+  html.cup-vt::view-transition-new(ts-target):only-child { animation-delay: 0.08s; }
+  html.cup-vt::view-transition-new(ts-state):only-child { animation-delay: 0.16s; }
+  html.cup-vt::view-transition-new(ts-scale):only-child, html.cup-vt::view-transition-new(ts-mark):only-child { animation-delay: 0.2s; }
+  html.cup-vt-scene::view-transition-old(cv-body) { animation: cup-vt-out 0.4s var(--ease-out) both; mix-blend-mode: normal; }
+  html.cup-vt-scene::view-transition-new(cv-body) { animation: none; mix-blend-mode: normal; }
+}
 
 /* --- Teams --- */
 .cv-teams-head { display: flex; justify-content: space-between; align-items: end; margin: 16px 0 32px; }
@@ -132,7 +161,8 @@
 .cv-lock .lp { margin-left: auto; font-size: 40px; letter-spacing: -0.03em; text-transform: none; }
 .cv-lock .lp.ok { color: var(--gain); }
 .cv-lock.on { color: var(--ink); border-color: var(--tc); }
-.cv-lock.on .tmark { opacity: 1; animation: cup-pop 0.5s var(--ease-spring) both; }
+.cv-lock.on .tmark { opacity: 1; }
+.cv-lock.new .tmark { animation: cup-pop 0.5s var(--ease-spring) both; }
 .cv-qidle { flex: 1; display: grid; grid-template-columns: 760px 1fr; gap: 64px; align-items: center; }
 .cv-bars { display: flex; flex-direction: column; gap: 20px; }
 .cv-bar-row { display: grid; grid-template-columns: 56px 260px 1fr 160px; gap: 24px; align-items: center; font-size: 28px; font-weight: 800; text-transform: uppercase; }
@@ -145,7 +175,7 @@
 .cv-ts { flex: 1; display: grid; grid-template-columns: 500px 1fr; gap: 80px; min-height: 0; margin-top: 24px; }
 .cv-ts-l { display: flex; flex-direction: column; gap: 28px; min-height: 0; }
 .cv-ts-l .t-impact { font-size: 140px; line-height: 0.82; }
-.cv-ts-who { display: flex; align-items: center; gap: 20px; }
+.cv-ts-who { display: flex; align-items: center; gap: 20px; view-transition-class: ts-who; }
 .cv-ts-who .tmark { --s: 80px; }
 .cv-ts-who b { display: block; font-size: 56px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; overflow-wrap: anywhere; }
 .cv-ts-who span.eyebrow { font-size: 17px; }
@@ -155,7 +185,8 @@
 .cv-ts-att .p { color: var(--ink-faint); font-weight: 800; }
 .cv-ts-att .num { text-align: right; }
 .cv-ts-att .d { color: var(--accent-text); }
-.cv-ts-att.fresh { animation: cup-rise 0.6s var(--ease) both; box-shadow: inset 0 0 0 2px var(--tc); }
+.cv-ts-att.fresh { box-shadow: inset 0 0 0 2px var(--tc); }
+.cv-body:not(.vt) .cv-ts-att.fresh { animation: cup-rise 0.6s var(--ease) both; }
 
 .cv-ts-main { display: flex; flex-direction: column; justify-content: center; gap: 40px; min-width: 0; }
 .cv-ts-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; min-height: 120px; }
@@ -280,6 +311,21 @@ html.cup-sheet-open, html.cup-sheet-open body { overflow: hidden; }
   overflow-y: auto;
 }
 .cup-sheet[hidden] { display: none; }
+/* Blatt kommt von unten, geht leicht absinkend; neuer Inhalt steigt ein */
+@keyframes sh-in { from { opacity: 0; translate: 0 48px; } }
+@keyframes sh-rise { from { opacity: 0; translate: 0 20px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cup-sheet.sh-enter { animation: sh-in 0.5s var(--ease) both; }
+  .cup-sheet.is-leaving { animation: leave-sink 0.35s var(--ease-out) both; }
+  .cup-sheet.sh-swap > :not(.sh-head) { animation: sh-rise 0.5s var(--ease) both; }
+  .cup-sheet.sh-swap > :nth-child(3) { animation-delay: 0.05s; }
+  .cup-sheet.sh-swap > :nth-child(4) { animation-delay: 0.1s; }
+  .cup-sheet.sh-swap > :nth-child(5) { animation-delay: 0.15s; }
+  .cup-sheet.sh-swap > :nth-child(n+6) { animation-delay: 0.2s; }
+  .ts-btn:not(.stop) { animation: cup-pop 0.55s var(--ease-spring) 0.1s both; }
+  .ts-result, #ts-done { animation: sh-rise 0.5s var(--ease) both; }
+  #ts-done { animation-delay: 0.12s; }
+}
 .cup-sheet .sh-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
 .cup-sheet .sh-head .chip { display: inline-flex; align-items: center; gap: 8px; }
 .cup-sheet .sh-title { margin: 0; }

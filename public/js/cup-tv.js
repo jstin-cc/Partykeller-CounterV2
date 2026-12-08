@@ -48,6 +48,29 @@ export function mountCupTv(root) {
   let sig = '';
   let sceneKey = '';
   let finalFired = false;
+  let stepKey = '';
+  let curView = VIEW_GAME_FALLBACK;
+  let vt = null;
+  const lockSeen = new Set();
+  const canMorph = () => 'startViewTransition' in document && !document.hidden
+    && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Szenenwechsel (Ansicht, Spiel, gewertet): alter Inhalt gleitet weg, der
+  // neue steigt ein. Schritt in der Szene (Phase, Frage, Spieler, Versuch):
+  // bleibende Teile gleiten an ihren neuen Platz, neue fahren ein, weg-
+  // fallende blenden aus (View Transitions, Namen über --vtn).
+  function morph(paint, scene) {
+    const de = document.documentElement;
+    vt?.skipTransition();
+    de.classList.add('cup-vt');
+    de.classList.toggle('cup-vt-scene', scene);
+    const t = vt = document.startViewTransition(() => paint(true));
+    t.finished.finally(() => {
+      if (vt !== t) return;
+      vt = null;
+      de.classList.remove('cup-vt', 'cup-vt-scene');
+    });
+  }
 
   // --- Kopfzeile: Spiel x von n, Uhr bis Mitternacht ---------------------
   function drawRound() {
@@ -139,12 +162,13 @@ export function mountCupTv(root) {
   function vQuiz(g) {
     const L = cup.live;
     if (!L || L.kind !== 'quiz' || L.phase === 'idle') {
+      lockSeen.clear();
       const scores = cup.teams.map((t) => ({ t, p: L?.scores?.[t.id] ?? 0 })).sort((a, b) => b.p - a.p);
       const max = Math.max(1, ...scores.map((s) => s.p));
       return `
         <div class="cv-qidle">
           <div class="cv-bignum cv-in"><span class="eyebrow">${L?.asked ? `${L.asked} von ${L.count} Fragen` : `${L?.count ?? 0} Fragen`}</span>
-            <h2 class="t-impact" style="font-size:200px">${esc(g.name)}</h2></div>
+            <h2 class="t-impact vtn" style="font-size:200px; --vtn:q-title">${esc(g.name)}</h2></div>
           <div class="cv-bars cv-in">${scores.map(({ t, p }) => `
             <div class="cv-bar-row" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="track"><i style="--w:${(p / max) * 100}%"></i></span><span class="num">${fmtNum(p)}</span></div>`).join('')}</div>
         </div>`;
@@ -153,8 +177,8 @@ export function mountCupTv(root) {
       return `
         <div class="cv-cd">
           <span class="eyebrow cv-in">${L.idx ? `Weiter mit Frage ${L.idx + 1}` : `${L.count} Fragen · je ${L.seconds} Sekunden`}</span>
-          <div class="cv-cd-n num" id="cv-cd"></div>
-          <h2 class="t-impact cv-in">${esc(g.name)}</h2>
+          <div class="cv-cd-n num vtn" id="cv-cd" style="--vtn:q-cd"></div>
+          <h2 class="t-impact cv-in vtn" style="--vtn:q-title">${esc(g.name)}</h2>
         </div>`;
     }
     const reveal = L.phase === 'reveal';
@@ -163,19 +187,23 @@ export function mountCupTv(root) {
     return `
       <div class="cv-quiz${reveal ? ' reveal' : ''}">
         <div class="cv-qtop cv-in">
-          <div>
+          <div class="vtn" style="--vtn:q-text-${L.idx}">
             <div class="cv-qmeta"><span class="eyebrow">Frage ${L.idx + 1} von ${L.count}</span></div>
             <h2 class="cv-qtext" style="--qs:${qs}px">${esc(L.q)}</h2>
           </div>
-          <div class="cv-timer${reveal ? ' next' : ''}"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="cv-arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"/></svg><span class="num" id="cv-left"></span>${reveal ? `<span class="eyebrow cv-next-l">${L.hold ? 'Pause' : L.idx + 1 >= L.count ? 'Wertung' : 'Nächste'}</span>` : ''}</div>
+          <div class="cv-timer${reveal ? ' next' : ''} vtn" style="--vtn:q-timer"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="cv-arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"/></svg><span class="num" id="cv-left"></span>${reveal ? `<span class="eyebrow cv-next-l">${L.hold ? 'Pause' : L.idx + 1 >= L.count ? 'Wertung' : 'Nächste'}</span>` : ''}</div>
         </div>
         <div class="cv-answers cv-in">${L.a.map((txt, i) => `
-          <div class="cv-ans${reveal && i === L.ok ? ' ok' : ''}"><span class="key">${keys[i]}</span><span class="txt">${esc(txt)}</span>
+          <div class="cv-ans${reveal && i === L.ok ? ' ok' : ''} vtn" style="--vtn:q-ans-${L.idx}-${i}"><span class="key">${keys[i]}</span><span class="txt">${esc(txt)}</span>
             <span class="who">${reveal ? cup.teams.filter((t) => L.answers?.[t.id]?.a === i).map((t) => teamMark(t)).join('') : ''}</span></div>`).join('')}</div>
         <div class="cv-locks cv-in" style="--n:${cup.teams.length}">${cup.teams.map((t) => {
           const on = L.locked?.includes(t.id);
+          // Nur frisch eingeloggte Teams poppen, nicht bei jedem Nachtrag alle
+          const key = `${L.idx}:${t.id}`;
+          const fresh = on && !lockSeen.has(key);
+          if (on) lockSeen.add(key);
           const pts = reveal ? L.answers?.[t.id]?.points ?? 0 : null;
-          return `<div class="cv-lock${on ? ' on' : ''}" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="lp num${pts ? ' ok' : ''}">${reveal ? (pts ? `+${pts}` : '0') : ''}</span></div>`;
+          return `<div class="cv-lock${on ? ' on' : ''}${fresh ? ' new' : ''} vtn" style="--vtn:q-lock-${t.id}" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="lp num${pts ? ' ok' : ''}">${reveal ? (pts ? `+${pts}` : '0') : ''}</span></div>`;
         }).join('')}</div>
       </div>`;
   }
@@ -204,7 +232,7 @@ export function mountCupTv(root) {
     if (last) {
       const ad = Math.abs(diff);
       verdict = `
-        <div class="cv-ts-verdict cv-in${ad <= 50 ? ' bull' : ''}">
+        <div class="cv-ts-verdict cv-in${ad <= 50 ? ' bull' : ''} vtn" style="--vtn:ts-verdict-${last.id}">
           <span class="dv num">${diff >= 0 ? '+' : '−'}${fmtSec(ad)}<small>s</small></span>
           <span class="dl"><span class="eyebrow">${ad <= 50 ? 'Volltreffer' : diff > 0 ? 'Zu spät' : 'Zu früh'}</span><b>Platz ${rank} von ${ranked.length}</b></span>
         </div>`;
@@ -213,21 +241,21 @@ export function mountCupTv(root) {
       <div class="cv-ts ${L.phase}">
         <div class="cv-ts-l">
           <h2 class="t-impact cv-in">Time <span class="t-serif t-accent">Stop</span></h2>
-          ${caller ? `<div class="cv-ts-who cv-in" data-team="${caller.color}">${teamMark(caller)}<div><span class="eyebrow">${esc(caller.name)}</span><b>${esc(L.name)}</b></div></div>` : ''}
+          ${caller ? `<div class="cv-ts-who cv-in vtn" style="--vtn:ts-who-${L.playerId}" data-team="${caller.color}">${teamMark(caller)}<div><span class="eyebrow">${esc(caller.name)}</span><b>${esc(L.name)}</b></div></div>` : ''}
           <div class="cv-ts-list">${ranked.slice(0, 7).map((a, i) => {
             const t = team(a.teamId);
-            return t ? `<div class="cv-ts-att${a.id === L.attemptId ? ' fresh' : ''}" data-team="${t.color}"><span class="p">${i + 1}.</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num">${fmtSec(a.ms)}</span><span class="num d">±${fmtSec(a.d)}</span></div>` : '';
+            return t ? `<div class="cv-ts-att${a.id === L.attemptId ? ' fresh' : ''} vtn" style="--vtn:ts-att-${a.id}" data-team="${t.color}"><span class="p">${i + 1}.</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num">${fmtSec(a.ms)}</span><span class="num d">±${fmtSec(a.d)}</span></div>` : '';
           }).join('')}</div>
         </div>
         <div class="cv-ts-main">
           <div class="cv-ts-head cv-in">
-            ${L.phase !== 'idle' ? `<div class="cv-ts-target"><span class="eyebrow">Ziel</span><span class="num">${fmtTarget(L.target)}<small>s</small></span></div>` : ''}
-            ${state ? `<span class="cv-ts-state">${state}</span>` : ''}
+            ${L.phase !== 'idle' ? `<div class="cv-ts-target vtn" style="--vtn:ts-target"><span class="eyebrow">Ziel</span><span class="num">${fmtTarget(L.target)}<small>s</small></span></div>` : ''}
+            ${state ? `<span class="cv-ts-state vtn" style="--vtn:ts-state">${state}</span>` : ''}
           </div>
-          <div class="cv-ts-clock num" id="cv-ts-clock">${clockHtml(last ? last.ms : L.phase === 'running' && L.startedAt ? serverNow() - L.startedAt : 0)}</div>
-          ${scale ? `<div class="cv-ts-scale" style="--n:${scale / 1000}; --tgt:${(L.target / scale) * 100}%">
+          <div class="cv-ts-clock num vtn" style="--vtn:ts-clock" id="cv-ts-clock">${clockHtml(last ? last.ms : L.phase === 'running' && L.startedAt ? serverNow() - L.startedAt : 0)}</div>
+          ${scale ? `<div class="cv-ts-scale vtn" style="--vtn:ts-scale; --n:${scale / 1000}; --tgt:${(L.target / scale) * 100}%">
             <div class="trk"><i id="cv-ts-fill" style="--w:${last ? Math.min(100, (last.ms / scale) * 100) : 0}%"></i></div>
-            <span class="mark"><span class="eyebrow">Ziel</span></span>
+            <span class="mark vtn" style="--vtn:ts-mark"><span class="eyebrow">Ziel</span></span>
             <span class="lo num">0</span><span class="hi num">${scale / 1000}</span>
           </div>` : ''}
           ${verdict}
@@ -369,24 +397,33 @@ export function mountCupTv(root) {
       cup = next;
       syncClock(cup);
       const show = !!(cup.on && cup.view && cup.view !== 'off');
+      const wasShown = !root.hidden;
       root.hidden = !show;
       document.documentElement.classList.toggle('cup-show', show);
-      if (!show) { sig = ''; sceneKey = ''; finalFired = false; clearTimeout(fwTimer); fx.clear(); return; }
+      if (!show) { sig = ''; sceneKey = ''; stepKey = ''; finalFired = false; clearTimeout(fwTimer); fx.clear(); return; }
       const view = VIEWS[cup.view] ? cup.view : VIEW_GAME_FALLBACK;
       drawRound();
       drawClock();
       const s = JSON.stringify({ ...cup, serverNow: 0 });
       if (s === sig) return;
       sig = s;
-      // Neue Szene (Ansicht, Spiel, Frage, Phase) bekommt die Einblendung,
-      // Nachträge innerhalb der Szene (Team eingeloggt) nicht
+      curView = view;
+      // Nachträge innerhalb eines Schritts (Team eingeloggt) ohne Animation
       const L = cup.live;
-      const key = [view, cup.current, L?.phase, L?.idx, L?.playerId, L?.attemptId, currentGame(cup)?.done].join('|');
-      const entered = key !== sceneKey;
-      sceneKey = key;
-      body.classList.toggle('enter', entered);
-      body.innerHTML = VIEWS[view]();
-      afterRender(view, entered);
+      const scene = [view, cup.current, currentGame(cup)?.done].join('|');
+      const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId].join('|');
+      const newScene = scene !== sceneKey;
+      const newStep = step !== stepKey;
+      sceneKey = scene;
+      stepKey = step;
+      const paint = (morphed) => {
+        body.classList.toggle('vt', morphed);
+        body.classList.toggle('enter', newScene || (newStep && !morphed));
+        body.innerHTML = VIEWS[curView]();
+        afterRender(curView, newScene);
+      };
+      if ((newScene || newStep) && wasShown && canMorph()) morph(paint, newScene);
+      else paint(false);
     },
   };
 }
