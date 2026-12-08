@@ -145,7 +145,14 @@ export function createCup(area, { sqlite, dataDir }) {
     const nums = raw.split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0);
     return nums.length ? nums : DEFAULT_POINTS;
   };
-  const currentId = () => Number(db.getSetting('cup_current', '0')) || null;
+  // Aktuelles Spiel; ohne (gültige) Wahl das erste offene, damit die
+  // Spielleitung immer bei einem Spiel startet
+  const currentId = () => {
+    const id = Number(db.getSetting('cup_current', '0')) || null;
+    const games = st.games.all();
+    if (games.some((g) => g.id === id)) return id;
+    return (games.find((g) => !g.done_at) ?? games[0])?.id ?? null;
+  };
 
   // Erstes Einschalten: Teams und Spielplan als Vorlage, alles änderbar
   function seedIfEmpty() {

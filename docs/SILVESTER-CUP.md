@@ -15,14 +15,20 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
 - Die Spielleitung nutzt das Admin-Token aus der `sessionStorage`; ohne
   Token fragt sie das Admin-Passwort ab.
 - Drei Reiter:
-  - **Spiel:** alle Spiele als Raster (gewertete mit ✓), darunter die Karte
-    des aktuellen Spiels (Wertung eintragen bzw. Quiz und Time Stop
-    steuern; gewertete Ergebnis-Spiele zeigen erst das Ergebnis, „Ändern“
-    öffnet die Eingabe), dann „Fernseher zeigt“ (Aus, Teams, Ansage, Spiel,
-    Stand, Sieger) und der Gesamtstand. Unten klebt ein Knopf für den
-    **nächsten Schritt**: „Auf dem TV ansagen“ → (Spiel spielen und werten)
-    → „Zwischenstand zeigen“ → „Weiter: nächstes Spiel“ → am Ende
-    „Siegerehrung“. Während Quiz oder Time Stop laufen, ist er weg.
+  - **Spiel:** eine Karte für das aktuelle Spiel. Oben „Spiel 3 von 9“ mit
+    Pfeilen zum Blättern (gesperrt, solange Quiz oder Time Stop laufen;
+    der TV sagt das Spiel dann an bzw. zeigt sein Ergebnis, außer er ist
+    aus). Darunter die TV-Stufen des Spiels, **Ansage · Spiel · Stand**
+    (gewertete mit ✓), Antippen schaltet den TV. Dann die Steuerung
+    (Wertung eintragen bzw. Quiz und Time Stop; gewertete Ergebnis-Spiele
+    zeigen erst das Ergebnis, „Ändern“ öffnet die Eingabe), der
+    Gesamtstand und eingeklappt „Fernseher“ für Aus, Teams und Sieger.
+    Unten klebt ein Knopf für den **nächsten Schritt**, der TV läuft mit:
+    („Teams zeigen“, nur vor dem ersten Spiel bei TV aus) → „Spiel
+    ansagen“ → „Spiel starten“ bzw. „Quiz starten“ → (spielen, werten;
+    der TV zeigt das Ergebnis) → „Zwischenstand zeigen“ → „Weiter:
+    nächstes Spiel“ → am Ende „Siegerehrung“. Während Quiz oder Time Stop
+    laufen, ist er weg. Ohne gewähltes Spiel gilt das erste offene.
   - **Teams:** Name und Farbe (2 bis 6 Teams); Zuteilung der Gäste-Konten
     per Tipp auf das Team-Zeichen neben dem Namen (nochmal tippen nimmt
     raus), Namen ohne Team sind orange.
@@ -78,7 +84,9 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
 - Eine Person je Team kommt nach vorn und steht mit dem Rücken zum TV.
   Die Spielleitung gibt eine Zielzeit in ganzen Sekunden ein (oder
   „Zufall“, 5 bis 25 s) und
-  tippt die Person an.
+  tippt die Person an. Oben schlägt ein großer Knopf vor, wer dran ist
+  (Team mit den wenigsten Versuchen, reihum, darin die Person mit den
+  wenigsten); auch direkt nach einem Stopp ruft er die nächste Person auf.
 - Am **Handy der Person** stehen nur Zielzeit und ein großer Knopf
   Start/Stopp, keine laufende Uhr. Gemessen wird am Handy; weicht die
   Messung mehr als 2 s von der des Servers ab, gilt die des Servers.

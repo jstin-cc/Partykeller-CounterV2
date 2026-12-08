@@ -55,26 +55,35 @@
   .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius); }
   @media (min-width: 620px) { .seg { grid-template-columns: repeat(6, 1fr); } }
   .seg button {
-    min-height: 40px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted);
+    min-height: 44px; border: none; border-radius: var(--radius-sm); background: transparent; color: var(--ink-muted);
     font: 700 var(--fs-12)/1 var(--font-sans); text-transform: uppercase; letter-spacing: 0.03em;
   }
   .seg button.on { background: var(--accent); color: var(--accent-ink); }
 
-  /* Spielauswahl als Raster: alle Spiele auf einen Blick, nichts versteckt sich seitlich */
-  .games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  @media (min-width: 620px) { .games { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-  .g-pick {
-    min-width: 0; min-height: 64px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
-    padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
-    font-family: var(--font-sans); text-align: left;
+  /* Spielkarte führt durch den Ablauf: Spiel blättern, darunter die
+     TV-Stufen des Spiels (Ansage · Spiel · Stand), Antippen schaltet den TV */
+  .gp-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
+  .gp-t { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; text-align: center; }
+  .gp-t h2 { margin: 0; font-size: var(--fs-32); line-height: 1; overflow-wrap: anywhere; }
+  .gp-nav .btn:disabled { opacity: 0.3; }
+  .i-arrow--fwd { transform: rotate(45deg); }
+  .seg.stages { grid-template-columns: repeat(3, 1fr); }
+  .seg button.done::after { content: ' ✓'; color: var(--gain); }
+  .seg button.on.done::after { color: inherit; }
+
+  /* Weitere TV-Ansichten (Teams, Sieger, Aus) eingeklappt */
+  .tv-more summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px;
+    cursor: pointer; list-style: none;
   }
-  .g-pick .n { font-size: var(--fs-11); font-weight: 800; color: var(--ink-muted); letter-spacing: 0.06em; }
-  .g-pick .t { max-width: 100%; font-size: var(--fs-13); font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .g-pick.done { background: transparent; border-color: var(--line); }
-  .g-pick.done .t { color: var(--ink-muted); }
-  .g-pick.done .n::after { content: ' ✓'; color: var(--gain); }
-  .g-pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--surface); }
-  .g-pick.on .t { color: var(--ink); }
+  .tv-more summary::-webkit-details-marker { display: none; }
+  .tv-more summary::after { content: '+'; font-weight: 700; color: var(--ink-muted); transition: transform 0.3s var(--ease); }
+  .tv-more[open] summary::after { transform: rotate(45deg); }
+  #tv-now { color: var(--accent-text); margin-left: auto; }
+  .tv-more .seg { margin-top: 4px; }
+
+  /* Time Stop: Vorschlag, wer als Nächstes dran ist */
+  .ts-next .chip { margin-left: 4px; }
 
   /* Nächster Schritt: klebt unten, führt durch Ansage → Spiel → Stand → nächstes Spiel */
   .next-bar {
@@ -85,8 +94,6 @@
 
   /* Spiel-Karte */
   .gp { padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
-  .gp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .gp-head h2 { margin: 0 8px 0 0; font-size: var(--fs-32); line-height: 1; }
   .rows { display: flex; flex-direction: column; gap: 8px; }
   .trow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 48px; }
   .trow .tmark { --s: 28px; }
@@ -233,19 +240,15 @@
         </div>
 
         <div class="pane" data-pane="spiel" style="margin-top:16px">
-          <section class="blk">
-            <span class="eyebrow">Spiele</span>
-            <div id="games" class="games"></div>
-          </section>
           <section id="game" class="gp card" data-notch="tabW:170;tabH:34;r:16;slant:20"></section>
-          <section class="blk">
-            <span class="eyebrow">Fernseher zeigt</span>
-            <div id="views" class="seg"></div>
-          </section>
           <section class="blk">
             <span class="eyebrow">Gesamtstand</span>
             <div id="totals" class="rows"></div>
           </section>
+          <details id="tv" class="tv-more">
+            <summary><span class="eyebrow">Fernseher</span><span id="tv-now" class="eyebrow"></span></summary>
+            <div id="views" class="seg"></div>
+          </details>
           <div id="next" class="next-bar" hidden></div>
         </div>
 
@@ -382,6 +385,7 @@ $('tabs').addEventListener('click', (e) => {
 
 // --- Spiel-Tab -------------------------------------------------------------
 function drawViews() {
+  $('tv-now').textContent = VIEWS.find(([v]) => v === cup.view)?.[1] ?? '';
   paint($('views'), cup.view, VIEWS.map(([v, l]) => `<button type="button" data-view="${v}" class="${cup.view === v ? 'on' : ''}">${l}</button>`).join(''));
 }
 $('views').addEventListener('click', (e) => {
@@ -389,28 +393,33 @@ $('views').addEventListener('click', (e) => {
   if (b) send({ type: 'cupSetView', view: b.dataset.view });
 });
 
-function drawGames() {
-  const sig = JSON.stringify([cup.current, cup.games.map((g) => [g.id, g.name, g.done])]);
-  paint($('games'), sig, cup.games.map((g, i) => `
-    <button type="button" class="g-pick${g.id === cup.current ? ' on' : ''}${g.done ? ' done' : ''}" data-game="${g.id}">
-      <span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(g.name)}</span>
-    </button>`).join(''));
-}
-$('games').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-game]');
-  if (b) send({ type: 'cupSetCurrent', id: Number(b.dataset.game) });
-});
-
-// Was als Nächstes dran ist: Ansage → (Spiel) → Zwischenstand → nächstes
-// Spiel → Siegerehrung. Während Quiz oder Time Stop laufen, steuert die Karte.
+// Ablauf, ein Knopf je Schritt, der TV läuft mit: (Teams) → Ansage → Spiel
+// starten → [Wertung] → Zwischenstand → nächstes Spiel … → Siegerehrung.
+// Während Quiz oder Time Stop laufen, steuert die Karte.
+const liveBusy = () => {
+  const L = cup.live;
+  return (L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle';
+};
 function nextStep() {
   const g = currentGame(cup);
   if (!g) return null;
   const L = cup.live;
-  if ((L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle') return null;
+  if (liveBusy()) return null;
   if (!g.done) {
-    return cup.view === 'intro' || cup.view === 'game' ? null
-      : { key: 'intro', label: 'Auf dem TV ansagen', msgs: [{ type: 'cupSetView', view: 'intro' }] };
+    if (cup.view === 'off' && !cup.games.some((x) => x.done)) {
+      return { key: 'teams', label: 'Teams zeigen', msgs: [{ type: 'cupSetView', view: 'teams' }] };
+    }
+    if (cup.view !== 'intro' && cup.view !== 'game') {
+      return { key: 'intro', label: 'Spiel ansagen', msgs: [{ type: 'cupSetView', view: 'intro' }] };
+    }
+    if (cup.view === 'intro') {
+      const quiz = g.kind === 'quiz' && L?.kind === 'quiz' && !L.asked;
+      return {
+        key: 'go', label: quiz ? 'Quiz starten' : 'Spiel starten',
+        msgs: [{ type: 'cupSetView', view: 'game' }, ...(quiz ? [{ type: 'cupQuizStart' }] : [])],
+      };
+    }
+    return null;
   }
   if (cup.view !== 'board' && cup.view !== 'final') {
     return { key: 'board', label: 'Zwischenstand zeigen', msgs: [{ type: 'cupSetView', view: 'board' }] };
@@ -501,11 +510,28 @@ function quizPanel(g) {
     <div class="acts">
       ${running
         ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizPause">Pause</button>'
-        : `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>`}
+        : L.asked || cup.view === 'game' ? `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>` : ''}
       ${L.phase === 'question' ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizSkip">Frage verwerfen</button>' : ''}
     </div>
     <div class="rows">${scores}</div>
     ${!running && L.asked ? '<div class="acts"><button type="button" class="btn btn--dark" data-act="cupFinish">Quiz jetzt werten</button></div>' : ''}`;
+}
+
+// Wer als Nächstes dran ist: Team mit den wenigsten Versuchen (bei Gleichstand
+// reihum nach dem zuletzt aufgerufenen), darin die Person mit den wenigsten
+function nextCaller(L) {
+  const teams = cup.teams.filter((t) => t.members.length);
+  if (!teams.length) return null;
+  const perTeam = new Map(), perPlayer = new Map();
+  for (const a of L.attempts) {
+    perTeam.set(a.teamId, (perTeam.get(a.teamId) ?? 0) + 1);
+    perPlayer.set(a.playerId, (perPlayer.get(a.playerId) ?? 0) + 1);
+  }
+  const li = teams.findIndex((t) => t.id === L.attempts.at(-1)?.teamId);
+  const t = teams.map((x, k) => ({ x, k: (k - li - 1 + teams.length) % teams.length }))
+    .sort((a, b) => (perTeam.get(a.x.id) ?? 0) - (perTeam.get(b.x.id) ?? 0) || a.k - b.k)[0].x;
+  const m = [...t.members].sort((a, b) => (perPlayer.get(a.id) ?? 0) - (perPlayer.get(b.id) ?? 0))[0];
+  return { t, m };
 }
 
 function tsPanel(g) {
@@ -523,9 +549,12 @@ function tsPanel(g) {
       <div class="live-top"><span class="eyebrow">${status}</span>${t ? `<span class="chip" data-team="${t.color}"><span class="tdot"></span>${esc(t.name)}</span>` : ''}</div>
       <div class="live-top"><span class="big">${esc(L.name)}</span><span class="big num">${fmtTarget(L.target)} s</span></div>
       ${last ? `<div class="live-top"><span class="num">${fmtSec(last.ms)} s</span><span class="chip chip--accent num">${last.ms >= last.target ? '+' : '−'}${fmtSec(Math.abs(last.ms - last.target))} s</span></div>` : ''}
-      <div class="acts"><button type="button" class="btn btn--ghost" data-act="cupTsCancel">${L.phase === 'stopped' ? 'Weiter' : 'Abbrechen'}</button></div>
+      <div class="acts"><button type="button" class="btn btn--ghost" data-act="cupTsCancel">${L.phase === 'stopped' ? 'Ausblenden' : 'Abbrechen'}</button></div>
     </div>`;
   }
+  const sug = busy ? null : nextCaller(L);
+  const sugBtn = sug ? `<button type="button" class="btn btn--lg btn--block ts-next" data-call="${esc(sug.m.id)}">${esc(sug.m.name)} aufrufen
+    <span class="chip" data-team="${sug.t.color}"><span class="tdot"></span>${esc(sug.t.name)}</span></button>` : '';
   const who = cup.teams.filter((t) => t.members.length).map((t) => `
     <div class="who-team">${teamMark(t)}${t.members.map((m) => `<button type="button" class="btn btn--sm btn--quiet who-p" data-call="${esc(m.id)}"${busy ? ' disabled' : ''}>${esc(m.name)}${tries.get(m.id) ? `<span class="c num">${tries.get(m.id)}</span>` : ''}</button>`).join('')}</div>`).join('');
   const atts = [...L.attempts].reverse().map((a) => {
@@ -536,6 +565,7 @@ function tsPanel(g) {
       <button type="button" class="btn btn--icon btn--sm btn--ghost" data-del="${a.id}" aria-label="Versuch löschen">×</button></div>`;
   }).join('');
   return `${live}
+    ${sugBtn}
     <div class="ts-set">
       <label><span class="lbl">Zielzeit in Sekunden</span><input id="ts-target" class="field field--sm num" inputmode="numeric" value="${target / 1000}"></label>
       <button type="button" class="btn btn--quiet" id="ts-rand">Zufall</button>
@@ -550,7 +580,7 @@ function drawGame() {
   const el = $('game');
   if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
   const live = cup.live;
-  const sig = JSON.stringify([g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
+  const sig = JSON.stringify([cup.view, cup.games.indexOf(g), cup.games.length, g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
     g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id)]);
   let body;
   if (g.done && g.kind !== 'result') body = resultList(g);
@@ -565,17 +595,36 @@ function drawGame() {
     doneActs = `<div class="acts">${g.kind === 'result' ? '<button type="button" class="btn btn--ghost" id="rf-edit">Ändern</button>' : ''}
       <button type="button" class="btn btn--danger" data-act="cupGameReset">Wertung verwerfen</button></div>`;
   }
+  const i = cup.games.indexOf(g);
+  const busy = liveBusy();
+  const stages = [['intro', 'Ansage'], ['game', g.done ? 'Ergebnis' : 'Spiel'], ['board', 'Stand']];
   paint(el, sig, `
-    <div class="gp-head"><h2 class="t-impact">${esc(g.name)}</h2></div>
+    <div class="gp-nav">
+      <button type="button" class="btn btn--icon btn--ghost" data-nav="-1" aria-label="Vorheriges Spiel"${i === 0 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--back"></span></button>
+      <div class="gp-t"><span class="eyebrow">Spiel ${i + 1} von ${cup.games.length}</span><h2 class="t-impact">${esc(g.name)}</h2></div>
+      <button type="button" class="btn btn--icon btn--ghost" data-nav="1" aria-label="Nächstes Spiel"${i === cup.games.length - 1 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--fwd"></span></button>
+    </div>
+    <div class="seg stages">${stages.map(([v, l]) => `<button type="button" data-view="${v}" class="${cup.view === v ? 'on' : ''}${g.done && v !== 'board' ? ' done' : ''}">${l}</button>`).join('')}</div>
     ${body}
     ${doneActs}
-    <span class="notch-tag">${g.done ? 'Gewertet' : `Spiel <span class="hl">${cup.games.indexOf(g) + 1}</span>`}</span>`,
+    <span class="notch-tag">${g.done ? 'Gewertet' : 'Silvester <span class="hl">Cup</span>'}</span>`,
   () => initNotches(el.parentElement));
 }
 
 $('game').addEventListener('click', (e) => {
   const g = currentGame(cup);
   if (!g) return;
+  // Blättern: der TV sagt das Spiel an bzw. zeigt sein Ergebnis (außer er ist aus)
+  const nav = e.target.closest('[data-nav]');
+  if (nav) {
+    const to = cup.games[cup.games.indexOf(g) + Number(nav.dataset.nav)];
+    if (!to || liveBusy()) return;
+    send({ type: 'cupSetCurrent', id: to.id });
+    if (cup.view !== 'off') send({ type: 'cupSetView', view: to.done ? 'game' : 'intro' });
+    return;
+  }
+  const stage = e.target.closest('[data-view]');
+  if (stage) { send({ type: 'cupSetView', view: stage.dataset.view }); return; }
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'cupFinish' || act === 'cupGameReset') {
     if (act === 'cupGameReset' && !armed(e.target.closest('[data-act]'), 'Wirklich verwerfen?')) return;
@@ -786,7 +835,6 @@ function render() {
   $('main').hidden = !cup.on;
   if (!cup.on) { initNotches($('off').parentElement); return; }
   drawViews();
-  drawGames();
   drawGame();
   drawTotals();
   drawNext();
