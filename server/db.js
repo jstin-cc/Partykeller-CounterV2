@@ -472,9 +472,14 @@ export function createDb(dbPath) {
 
   // Sieger je Party-Tag: meiste Getränke, bei Gleichstand wer zuerst auf dem
   // Stand war (D-020 gilt auch hier). Map day -> { playerId, n }
-  function getDayWinners() {
+  // Abendsieger gibt es erst, wenn der Abend vorbei ist (Party-Tag endet um
+  // 06:00, D-138): der laufende Abend fehlt, außer `includeOpen` (nur das
+  // Archiv, das dort „führt“ statt „Abendsieger“ zeigt).
+  function getDayWinners({ includeOpen = false } = {}) {
+    const today = includeOpen ? null : partyDayString();
     const byDay = new Map();
     for (const row of rowsDayPlayerTotals()) {
+      if (row.day === today) continue;
       const cur = byDay.get(row.day);
       if (!cur || row.n > cur.n || (row.n === cur.n && row.last_ts < cur.last_ts)) {
         byDay.set(row.day, { playerId: row.player_id, n: row.n, last_ts: row.last_ts });
@@ -545,7 +550,10 @@ export function createDb(dbPath) {
     }
 
     const names = new Map(stmts.listPlayers.all().map((p) => [p.id, p.name]));
-    const winners = getDayWinners();   // Tagessieger inkl. Uhrzeit-Tiebreak (D-020)
+    // Tagessieger inkl. Uhrzeit-Tiebreak (D-020); beim laufenden Abend ist es
+    // nur der aktuell Führende (`live`), kein Abendsieger (D-138)
+    const winners = getDayWinners({ includeOpen: true });
+    const today = partyDayString();
     const nightNames = listNightNames();
     const timelines = buildTimelines();
     return [...days.values()]
@@ -553,6 +561,7 @@ export function createDb(dbPath) {
         const w = winners.get(d.day);
         return {
           day: d.day,
+          live: d.day === today,
           name: nightNames.get(d.day) ?? '',
           timeline: timelines.get(d.day) ?? null,
           beers: d.beers,
@@ -704,7 +713,7 @@ export function createDb(dbPath) {
   //  - midnightBeer:  ein Bier zwischen 00:00 und 00:59 geloggt
   //  - threeInHour:   drei Getränke innerhalb von 60 Minuten
   //  - mixMaster:     mindestens 3 Mischgetränke an einem Abend
-  //  - dayWinner:     Gesamt-Tagessieger des Abends (heute: führt aktuell)
+  //  - dayWinner:     Gesamt-Tagessieger des Abends, erst nach dessen Ende (D-138)
   function getPlayerStats(id) {
     const rows = stmts.playerDays.all(id);
     let best = null;
@@ -852,11 +861,13 @@ export function createDb(dbPath) {
 
     // Stempelkarte (L34): alle Party-Abende des Jahres — dabei = Stempel,
     // gewonnen = gefüllter Stempel
+    // (der laufende Abend bekommt seinen Stempel, gewonnen ist er erst danach)
     const stamps = [];
     let wins = 0;
-    for (const [day, w] of getDayWinners()) {
+    const today = partyDayString();
+    for (const [day, w] of getDayWinners({ includeOpen: true })) {
       if (!day.startsWith(`${y}-`)) continue;
-      const win = w.playerId === id;
+      const win = day !== today && w.playerId === id;
       if (win) wins += 1;
       stamps.push({ day, on: perDay.has(day), win });
     }
@@ -1028,6 +1039,7 @@ export function createDb(dbPath) {
     if (boardMode === 'archive' && validDayString(boardDay)) {
       state.boardDay = boardDay;
       state.boardName = getNightName(boardDay);
+      state.boardLive = boardDay === partyDayString();   // läuft noch: kein Abendsieger (D-138)
       state.archivePlayers = getArchiveDay(boardDay).players.filter((p) => p.total > 0);
     }
     return state;

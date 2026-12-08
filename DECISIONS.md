@@ -153,7 +153,9 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Wiederverbinden (auch nach Neuladen) geht alles raus, mit dem Alter `ago`,
   damit der Tipp zu seiner Tippzeit zählt (höchstens 12 h zurück). Eine schon
   bekannte Kennung wird nur quittiert, nicht noch einmal gezählt. Nachgereichte
-  Tipps warten an der Drossel, statt zu verfallen. (D-120)
+  Tipps warten an der Drossel, statt zu verfallen. Kommt das Handy aus dem
+  Standby oder das WLAN zurück, verbindet der WebSocket sofort neu, statt die
+  Wartezeit (bis 10 s) abzusitzen. (D-120, D-139)
 - **Bewusst offen:** `/api/state` ist öffentlich (TV), Klartext-HTTP im WLAN,
   4-stellige PINs. (D-017)
 - **Anmeldeliste** kommt aus `GET /api/players` (nur id, Name, ausgeblendet,
@@ -187,7 +189,12 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Archiv-Sieger und Tagessieger. (D-020, D-022)
 - **Tagessieger:** wer an einem Party-Tag die meisten Getränke hat (Tiebreak
   wie oben). Das Wort ist überall „Tagessieger“, im Archiv „Abendsieger“ für
-  den Sieger eines Abends. (D-023, D-070)
+  den Sieger eines Abends. Vergeben wird der Sieg erst, wenn der Abend vorbei
+  ist (Party-Tag endet um 06:00): Abzeichen, Lorbeer und Chip im Profil,
+  Abendsiege im Jahresrückblick (Stempel des laufenden Abends ungefüllt),
+  „meiste Tagessiege“ im Fun-Fact-Band und die Hall of Fame zählen den
+  laufenden Abend nicht. Im Archiv und als TV-Plakat heißt es dort „Führt
+  gerade“, der Kopf nennt ihn „Heute“. (D-023, D-070, D-138)
 - **Rekordkurs:** der laufende Abend gegen den bisherigen Abend mit den meisten
   Getränken (aller Personen), jeweils ab dem ersten Getränk gerechnet; Pille
   ab 30 min, wenn der Abend vorn liegt: „🔥 Auf Rekordkurs! 73 : 32 nach 3 h ·
@@ -218,14 +225,16 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   man selbst). Darunter „Dein Jahr“, der All-Time-Stapel („Gesamt“, darunter
   der Stand nach den letzten Abenden), Abende, bester Abend, Ø pro Abend,
   Mischung, Anteil am Haus und die Abzeichen. Unten die Fußkarte mit
-  Unterschrift. (D-030, D-033, D-040, D-054, D-095, D-102, D-113)
+  Unterschrift, die mit Namen grüßt („Prost, Lena, bis zum nächsten Mal.“).
+  (D-030, D-033, D-040, D-054, D-095, D-102, D-113, D-139)
 - **Abzeichen** als Umriss-Kerbenkarten mit eigenen Strich-Icons, gezählt über
   alle Abende: Tagessieger, Erster Trinker, Mitternachtsbier (Bier 00–01 Uhr),
   Drei in einer Stunde, Mischmeister (3 Mischen), dazu das Treue-Abzeichen
   nach Abenden (10 Stammgast, 20 Dauergast, 50 Kellerlegende, 100
   Ehrenmitglied, 200 Urgestein; nur die höchste Stufe, unter 10 keins).
-  Grau = nie, Akzent-Linie = schon erreicht, gefüllt = heute. (D-015, D-023,
-  D-031, D-093)
+  Grau = nie, Akzent-Linie = schon erreicht, gefüllt = heute (Tagessieger nie,
+  er zählt erst nach dem Abend; daher „n von 4 heute“). (D-015, D-023,
+  D-031, D-093, D-138)
 - **Jahresrückblick** („Dein Jahr“): Story-Seiten im Vollbild aus
   `GET /api/players/:id/review` (Summe, Lieblingsgetränk, bester Abend,
   Stempelkarte der Abende ab zwei Abenden, stärkste Stunde, Rivale, Abschluss);
@@ -242,7 +251,10 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
 - **Onboarding** nach dem Anlegen eines Kontos (nicht beim Anmelden): drei
   Seiten (Zählen, TV-Rangliste, Profil) mit Schaubildern im Look der echten
   Oberfläche, „Überspringen“ jederzeit, `location.replace` ins Dashboard.
-  (D-052, D-054, D-102)
+  Die Schaubilder sind persönlich: eigener Name in der Begrüßung und auf
+  Platz 1, die übrigen Plätze, das Fun-Fact-Band und der Nachbar im Profil
+  zeigen echte Gäste des Bereichs (vorne in der Rangliste; erst ab vier,
+  sonst Beispielnamen). (D-052, D-054, D-102, D-139)
 
 ## 7. TV-Scoreboard
 
@@ -629,3 +641,5 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-135 | 2026-12-07 | Cup-Spielleitung: Rückfragen im Knopf statt confirm()/prompt() |
 | D-136 | 2026-12-08 | Cup-TV: weiche Übergänge per View Transition statt hartem Neuaufbau |
 | D-137 | 2026-12-08 | Cup-Spielleitung als geführter Ablauf mit Blättern und TV-Stufen |
+| D-138 | 2026-12-08 | Abendsieger erst nach Ende des Abends, laufender Abend „führt gerade“ |
+| D-139 | 2026-12-08 | Persönlicher und reibungsloser: echte Namen im Onboarding, Gruß mit Namen, sofort neu verbinden |

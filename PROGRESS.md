@@ -41,6 +41,17 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-08: **Persönlicher und reibungsloser** (D-139) — Onboarding
+zeigt auf Podest, Rangliste, Fun-Fact-Band und beim Nachbarn echte Gäste
+statt Beispielnamen; die Fußkarte im Profil grüßt mit Namen; nach Standby
+oder WLAN-Rückkehr verbindet das Handy sofort neu. Im Testserver (Kopie der
+Datenbank) bei 375 px geprüft.
+
+Seit 2026-12-08: **Abendsieger erst nach dem Abend** (D-138) — Abzeichen,
+Lorbeer/Chip, Jahresrückblick, Fun-Fact „meiste Tagessiege“ und Hall of
+Fame zählen den laufenden Abend nicht mehr; Archiv und TV-Plakat sagen dort
+„Führt gerade“. Per API und im Archiv geprüft.
+
 Seit 2026-12-08: **Silvester Cup, Quiz-Auflösung deutlicher** — richtig
 grün mit Haken, getippte falsche Antworten rot mit Kreuz (TV und Handy),
 Team-Leiste am TV mit Haken/Kreuz, am Handy großes Banner Richtig/Falsch.

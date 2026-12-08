@@ -658,7 +658,7 @@ try {
           <div class="hf-card" data-reveal="up" data-delay="560">
             <a class="last-card" id="last-card" href="#chronik" hidden>
               <span class="lc-when">
-                <span class="eyebrow">Letzter Abend</span>
+                <span class="eyebrow" id="last-label">Letzter Abend</span>
                 <span class="num last-day" id="last-day">–</span>
                 <span class="last-date" id="last-date"></span>
               </span>
@@ -990,7 +990,7 @@ function buildCard(night) {
     crest.setAttribute('aria-hidden', 'true');
     crest.append(h('span', 'avatar', initial(night.winner.name)));
     const who = h('span', 'who');
-    who.append(h('span', 'eyebrow', 'Abendsieger'), h('span', 'name', night.winner.name));
+    who.append(h('span', 'eyebrow', night.live ? 'Führt gerade' : 'Abendsieger'), h('span', 'name', night.winner.name));
     winner.append(crest, who, h('span', 'count', `${night.winner.total} Getränke`));
   } else {
     winner.classList.add('none');
@@ -1303,7 +1303,8 @@ const HOF_NOTCH = { tabW: 112, tabH: 30, r: 14, slant: 18 };
 const hofSeen = new Set();
 
 function renderHof() {
-  const withWinner = nights.filter((n) => n.winner);
+  // Der laufende Abend hat noch keinen Sieger (D-138)
+  const withWinner = nights.filter((n) => n.winner && !n.live);
   $('hof').hidden = withWinner.length === 0;
   const grid = $('hof-grid');
   grid.textContent = '';
@@ -1376,7 +1377,8 @@ function renderHero() {
     $('last-day').textContent = weekday.slice(0, 2);
     $('last-date').textContent = short;
     $('last-winner').textContent = last.winner ? `${last.winner.name} · ${last.winner.total}` : `${last.total} Getränke`;
-    $('last-winner-label').textContent = last.winner ? 'Abendsieger' : 'Gesamt';
+    $('last-label').textContent = last.live ? 'Heute' : 'Letzter Abend';
+    $('last-winner-label').textContent = last.winner ? (last.live ? 'Führt gerade' : 'Abendsieger') : 'Gesamt';
   }
 
   // Zeilenweise Einblendung erst, wenn die Zahlen da sind

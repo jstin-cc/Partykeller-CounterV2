@@ -1418,7 +1418,7 @@ function checkMoments(state, mode, switched) {
     }
     if (mode === 'archive' && switched && state.archivePlayers?.length) {
       const w = state.archivePlayers[0];
-      posterMoment({ name: w.name, total: w.total, label: 'Abendsieger', kicker: `${weekdayOf(state.boardDay)} · ${fmtDay(state.boardDay)}` });
+      posterMoment({ name: w.name, total: w.total, label: state.boardLive ? 'Führt gerade' : 'Abendsieger', kicker: `${weekdayOf(state.boardDay)} · ${fmtDay(state.boardDay)}` });
     } else if (mode !== 'archive' && leader && leader.total >= 3 && leader.id !== leaderToday?.id
       && Date.now() - lastLeaderPoster > 3 * 60 * 1000) {
       lastLeaderPoster = Date.now();
