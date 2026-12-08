@@ -441,18 +441,18 @@ try {
           <span class="topo topo--abs" aria-hidden="true"></span>
           <div class="tv-head"><span class="eyebrow tv-live">Live im Keller</span><span class="eyebrow">Heute</span></div>
           <div class="pod">
-            <div class="pod-card p2" style="--rank:var(--rank-2);--rank-ink:var(--accent-2-ink);" data-notch="tabW:30;tabH:20;r:10;slant:8"><span class="pod-name">Lena</span><span class="num pod-val" data-count="41">41</span><span class="notch-tag num">02</span></div>
+            <div class="pod-card p2" style="--rank:var(--rank-2);--rank-ink:var(--accent-2-ink);" data-notch="tabW:30;tabH:20;r:10;slant:8"><span class="pod-name" data-guest="0">Lena</span><span class="num pod-val" data-count="41">41</span><span class="notch-tag num">02</span></div>
             <div class="pod-card p1" style="--rank:var(--rank-1);--rank-ink:var(--accent-ink);" data-notch="tabW:30;tabH:20;r:10;slant:8"><span class="pod-name" id="pod-me">Du</span><span class="num pod-val" data-count="58">58</span><span class="notch-tag num">01</span></div>
-            <div class="pod-card p3" style="--rank:var(--rank-3);--rank-ink:var(--mixc-ink);" data-notch="tabW:30;tabH:20;r:10;slant:8"><span class="pod-name">Tim</span><span class="num pod-val" data-count="33">33</span><span class="notch-tag num">03</span></div>
+            <div class="pod-card p3" style="--rank:var(--rank-3);--rank-ink:var(--mixc-ink);" data-notch="tabW:30;tabH:20;r:10;slant:8"><span class="pod-name" data-guest="1">Tim</span><span class="num pod-val" data-count="33">33</span><span class="notch-tag num">03</span></div>
           </div>
           <ol class="tv-rows">
-            <li><span class="num rank">04</span><span class="who">Marie</span><span class="num total" data-count="29">29</span></li>
-            <li><span class="num rank">05</span><span class="who">Jonas</span><span class="num total" data-count="24">24</span></li>
+            <li><span class="num rank">04</span><span class="who" data-guest="2">Marie</span><span class="num total" data-count="29">29</span></li>
+            <li><span class="num rank">05</span><span class="who" data-guest="3">Jonas</span><span class="num total" data-count="24">24</span></li>
           </ol>
           <div class="band">
             <span class="band-tag">Fun Fact</span>
             <div class="marquee" data-marquee>
-              <div class="marquee-track"><span>Heute sind zwölf Leute dabei.</span><span>Lena knackt ihren Tagesbestwert.</span><span>Comeback nach drei Wochen: Jonas.</span></div>
+              <div class="marquee-track"><span>Heute sind zwölf Leute dabei.</span><span>Tagesbestwert für <span data-guest="0">Lena</span>.</span><span>Comeback nach drei Wochen: <span data-guest="3">Jonas</span>.</span></div>
             </div>
           </div>
         </div>
@@ -487,7 +487,7 @@ try {
               <span class="eyebrow">Getränke</span>
             </div>
           </div>
-          <div class="rival"><span class="icon">▼</span><span class="who">Hinter dir: Lena</span><span class="gap">1 Getränk Rückstand</span></div>
+          <div class="rival"><span class="icon">▼</span><span class="who">Hinter dir: <span data-guest="0">Lena</span></span><span class="gap">1 Getränk Rückstand</span></div>
           <span class="notch-tag">Ganze Rangliste ansehen <span class="i-arrow"></span></span>
         </div>
         <div class="prof-stats" data-reveal="up" data-delay="420">
@@ -503,7 +503,7 @@ try {
               <span class="badge-name">Stammgast</span>
               <span class="notch-tag badge-count num">×13</span>
             </div>
-            <div class="badge is-won is-today" data-notch="tabW:58;tabH:28;r:12;slant:14;stroke">
+            <div class="badge is-won" data-notch="tabW:58;tabH:28;r:12;slant:14;stroke">
               <svg class="badge-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 24 6.5 9 12 15 16 7l4 8 5.5-6L27 24Z"/><path d="M5 28.5h22"/></svg>
               <span class="badge-name">Tagessieger</span>
               <span class="notch-tag badge-count num">×3</span>
@@ -596,6 +596,8 @@ document.querySelectorAll('.drink-demo').forEach((card) => card.addEventListener
 
 // Name des frisch angelegten Kontos: in der Begrüßung und auf dem Podest des
 // Schaubilds. Klappt der Abruf nicht, bleiben „Willkommen“ und „Du“ stehen.
+// Die übrigen Plätze, das Fun-Fact-Band und der Nachbar im Profil zeigen echte
+// Gäste aus diesem Bereich (vorne in der Rangliste), solange es genug gibt.
 const { playerId } = getSession();
 fetchPlayers()
   .then(({ players }) => {
@@ -607,6 +609,10 @@ fetchPlayers()
     nm.textContent = me.name;
     $('welcome').replaceChildren('Willkommen, ', nm);
     $('pod-me').textContent = me.name;
+    const guests = players.filter((p) => !p.hidden && p.id !== me.id).map((p) => p.name);
+    if (guests.length >= 4) {
+      document.querySelectorAll('[data-guest]').forEach((el) => { el.textContent = guests[Number(el.dataset.guest)]; });
+    }
   })
   .catch(() => {});
 

@@ -13,12 +13,14 @@ import { AREA } from './area.js';
 export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, onOpen, onClose, onBuild, kind } = {}) {
   let ws = null;
   let retryMs = 500;
+  let retryTimer = null;
   let closed = false;
 
   function open() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     ws = new WebSocket(`${proto}//${location.host}${AREA.base}/ws${kind ? `?kind=${kind}` : ''}`);
 
+    retryTimer = null;
     ws.onopen = () => { retryMs = 500; onOpen?.(); };
 
     ws.onmessage = (event) => {
@@ -36,10 +38,24 @@ export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, o
     ws.onclose = () => {
       if (closed) return;
       onClose?.();
-      setTimeout(open, retryMs);
+      retryTimer = setTimeout(open, retryMs);
       retryMs = Math.min(retryMs * 2, 10000);
     };
   }
+
+  // Handy aus der Tasche, WLAN wieder da (D-139): nicht bis zu 10 s auf den
+  // nächsten Versuch warten, sondern sofort neu verbinden. Eine Verbindung,
+  // die nach dem Standby nur noch scheinbar offen ist, fällt über ws.onclose
+  // ohnehin in diesen Pfad.
+  function reconnectNow() {
+    if (closed || document.hidden || !retryTimer) return;
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    retryMs = 500;
+    open();
+  }
+  document.addEventListener('visibilitychange', reconnectNow);
+  addEventListener('online', reconnectNow);
 
   open();
 
