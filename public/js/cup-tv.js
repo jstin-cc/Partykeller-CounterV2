@@ -107,7 +107,7 @@ export function mountCupTv(root) {
           <h2 class="t-impact cv-in" style="--ts:${titleSize(g.name, [200, 150, 120, 96])}px">${esc(g.name)}</h2>
           <div class="cv-chips cv-in">${chips(g)}</div>
           <div class="cv-ladder cv-in" style="--n:${n}">${cup.points.slice(0, n).map((p, i) => `
-            <div class="cv-rung" style="--h:${Math.max(36, (p / max) * 100)}%"><span class="eyebrow">${i + 1}. Platz</span><span class="num">${p}<small>P</small></span></div>`).join('')}</div>
+            <div class="cv-rung" style="--r:${p / max}"><span class="eyebrow">${i + 1}. Platz</span><span class="num">${p}<small>P</small></span></div>`).join('')}</div>
         </div>
       </div>`;
   }

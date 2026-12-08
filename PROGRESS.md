@@ -41,6 +41,10 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-08: **Silvester Cup, Treppchen der Ansage** — bei flacher
+Punkteverteilung (z. B. 5 · 3 · 2 · 1) ragten die Zahlen aus den kleinen
+Kästen. Jetzt 128 px Grundhöhe, gestaffelt wird nur der Rest.
+
 Seit 2026-12-07: **Silvester Cup, schneller auflösen** (D-134) — haben alle
 Teams geantwortet, springt die Quizuhr auf 1 s und löst dann auf (vorher
 sofort). Per Skript getestet.
