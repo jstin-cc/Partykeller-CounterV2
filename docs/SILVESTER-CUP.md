@@ -78,6 +78,10 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
   (Frage bis 200, Antworten bis 60 Zeichen, `ok` 0–3). Die Datei wird bei
   jedem Zugriff neu gelesen. Frage und Antworten gehen erst beim Stellen an
   die Geräte, die Lösung erst bei der Auflösung.
+- **Auflösung:** richtige Antwort grün mit Haken, von Teams getippte falsche
+  rot mit Kreuz, der Rest blass. Auf dem TV zeigt die Team-Leiste je Team
+  Haken und Punkte, Kreuz oder Strich (keine Antwort); am Handy steht unten
+  ein großes Banner „Richtig +Punkte“, „Falsch“ oder „Keine Antwort“.
 
 ### Time Stop
 

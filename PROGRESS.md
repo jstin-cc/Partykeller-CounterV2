@@ -41,6 +41,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-08: **Silvester Cup, Quiz-Auflösung deutlicher** — richtig
+grün mit Haken, getippte falsche Antworten rot mit Kreuz (TV und Handy),
+Team-Leiste am TV mit Haken/Kreuz, am Handy großes Banner Richtig/Falsch.
+Im Testserver mit richtiger, falscher und fehlender Antwort geprüft.
+
 Seit 2026-12-08: **Silvester Cup, Spielleitung als geführter Ablauf**
 (D-137) — Spiele per Pfeil statt Raster, TV-Stufen Ansage · Spiel · Stand
 direkt in der Spielkarte, Ablaufknopf schaltet den TV mit (Spiel ansagen →

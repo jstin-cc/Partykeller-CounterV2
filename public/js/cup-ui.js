@@ -17,6 +17,10 @@ export function teamMark(team, cls = '') {
   return `<span class="tmark ${cls}" data-team="${team.color}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[team.color] ?? ICONS[1]}</svg></span>`;
 }
 
+// Haken und Kreuz für die Quiz-Auflösung (Strichstärke über CSS .vk)
+export const ICON_OK = '<svg class="vk" viewBox="0 0 24 24" aria-label="Richtig"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+export const ICON_BAD = '<svg class="vk" viewBox="0 0 24 24" aria-label="Falsch"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+
 export const KIND_LABEL = { result: 'Ergebnis', quiz: 'Quiz', timestop: 'Time Stop' };
 export const SCORING_LABEL = { place: 'Platzierung', high: 'Höher gewinnt', low: 'Weniger gewinnt' };
 
