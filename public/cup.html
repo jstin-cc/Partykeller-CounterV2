@@ -552,7 +552,6 @@ function drawGame() {
   const live = cup.live;
   const sig = JSON.stringify([g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
     g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id)]);
-  const chips = `${g.name !== KIND_LABEL[g.kind] ? `<span class="chip">${KIND_LABEL[g.kind]}</span>` : ''}${g.kind === 'result' ? `<span class="chip">${SCORING_LABEL[g.scoring]}</span>` : ''}`;
   let body;
   if (g.done && g.kind !== 'result') body = resultList(g);
   else if (g.kind === 'quiz') body = quizPanel(g);
@@ -567,7 +566,7 @@ function drawGame() {
       <button type="button" class="btn btn--danger" data-act="cupGameReset">Wertung verwerfen</button></div>`;
   }
   paint(el, sig, `
-    <div class="gp-head"><h2 class="t-impact">${esc(g.name)}</h2>${chips}</div>
+    <div class="gp-head"><h2 class="t-impact">${esc(g.name)}</h2></div>
     ${body}
     ${doneActs}
     <span class="notch-tag">${g.done ? 'Gewertet' : `Spiel <span class="hl">${cup.games.indexOf(g) + 1}</span>`}</span>`,
