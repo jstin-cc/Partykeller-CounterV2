@@ -15,11 +15,17 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
 - Die Spielleitung nutzt das Admin-Token aus der `sessionStorage`; ohne
   Token fragt sie das Admin-Passwort ab.
 - Drei Reiter:
-  - **Spiel:** TV-Ansicht (Aus, Teams, Ansage, Spiel, Stand, Sieger),
-    aktuelles Spiel wählen, Wertung eintragen bzw. Quiz und Time Stop
-    steuern, Gesamtstand.
-  - **Teams:** Name und Farbe (2 bis 6 Teams), Zuteilung der Gäste-Konten
-    per Auswahl.
+  - **Spiel:** alle Spiele als Raster (gewertete mit ✓), darunter die Karte
+    des aktuellen Spiels (Wertung eintragen bzw. Quiz und Time Stop
+    steuern; gewertete Ergebnis-Spiele zeigen erst das Ergebnis, „Ändern“
+    öffnet die Eingabe), dann „Fernseher zeigt“ (Aus, Teams, Ansage, Spiel,
+    Stand, Sieger) und der Gesamtstand. Unten klebt ein Knopf für den
+    **nächsten Schritt**: „Auf dem TV ansagen“ → (Spiel spielen und werten)
+    → „Zwischenstand zeigen“ → „Weiter: nächstes Spiel“ → am Ende
+    „Siegerehrung“. Während Quiz oder Time Stop laufen, ist er weg.
+  - **Teams:** Name und Farbe (2 bis 6 Teams); Zuteilung der Gäste-Konten
+    per Tipp auf das Team-Zeichen neben dem Namen (nochmal tippen nimmt
+    raus), Namen ohne Team sind orange.
   - **Plan:** Punkte je Platz (Standard 4 · 3 · 2 · 1), Spielplan mit Art,
     Wertung, Einheit und beim Quiz dem Fragensatz;
     „Alle Wertungen löschen“ (Teams und Plan bleiben).

@@ -41,6 +41,12 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-08: **Silvester Cup, Spielleitung am Handy** — kompakter Kopf,
+Spiele als Raster statt Seitwärts-Leiste, Knopf „nächster Schritt“ unten
+(Ansagen → Zwischenstand → Weiter → Siegerehrung), gewertete
+Ergebnis-Spiele erst als Ergebnis mit „Ändern“, Team-Zuteilung per Tipp
+aufs Team-Zeichen statt Auswahlliste. Bei 375 px im Browser durchgeklickt.
+
 Seit 2026-12-08: **Silvester Cup, Treppchen der Ansage** — bei flacher
 Punkteverteilung (z. B. 5 · 3 · 2 · 1) ragten die Zahlen aus den kleinen
 Kästen. Jetzt 128 px Grundhöhe, gestaffelt wird nur der Rest.

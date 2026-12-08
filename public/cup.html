@@ -27,9 +27,9 @@
   }
   .back:hover { color: var(--accent-text); }
 
-  .cb-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-top: 8px; }
-  .cb-title { font-size: clamp(44px, 11vw, 80px); line-height: 0.86; margin: 0; }
-  .cb-sw { display: flex; align-items: center; gap: 12px; }
+  .cb-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; }
+  .cb-title { font-size: clamp(32px, 9vw, 56px); line-height: 0.9; margin: 0; }
+  .cb-sw { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
   .switch {
     appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
     width: 46px; height: 26px; border-radius: 999px; position: relative;
@@ -60,17 +60,28 @@
   }
   .seg button.on { background: var(--accent); color: var(--accent-ink); }
 
-  /* Spielauswahl */
-  .games { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+  /* Spielauswahl als Raster: alle Spiele auf einen Blick, nichts versteckt sich seitlich */
+  .games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 620px) { .games { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
   .g-pick {
-    flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 112px;
-    padding: 12px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
+    min-width: 0; min-height: 64px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px;
+    padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink);
     font-family: var(--font-sans); text-align: left;
   }
   .g-pick .n { font-size: var(--fs-11); font-weight: 800; color: var(--ink-muted); letter-spacing: 0.06em; }
-  .g-pick .t { font-size: var(--fs-13); font-weight: 700; line-height: 1.2; }
-  .g-pick.done .n::after { content: ' · gewertet'; color: var(--gain); }
-  .g-pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .g-pick .t { max-width: 100%; font-size: var(--fs-13); font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-pick.done { background: transparent; border-color: var(--line); }
+  .g-pick.done .t { color: var(--ink-muted); }
+  .g-pick.done .n::after { content: ' ✓'; color: var(--gain); }
+  .g-pick.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--surface); }
+  .g-pick.on .t { color: var(--ink); }
+
+  /* Nächster Schritt: klebt unten, führt durch Ansage → Spiel → Stand → nächstes Spiel */
+  .next-bar {
+    position: sticky; bottom: 0; z-index: 5; padding: 24px 0 max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, transparent, var(--bg) 24px);
+  }
+  .next-bar[hidden] { display: none; }
 
   /* Spiel-Karte */
   .gp { padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 16px; }
@@ -143,9 +154,15 @@
   .swatches button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; background: var(--tc); padding: 0; }
   .swatches button.on { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--bg); }
   .members { display: flex; flex-wrap: wrap; gap: 6px; }
-  .assign { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .assign { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
   .assign:first-child { border-top: none; }
   .assign .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .assign.free .nm { color: var(--accent-text); }
+  /* Zuteilung: Tipp aufs Team-Zeichen, 44-px-Trefferfläche */
+  .tpicks { display: flex; }
+  .tpick { width: 44px; height: 44px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tpick .tmark { --s: 32px; opacity: 0.2; transition: opacity 0.2s, box-shadow 0.2s; }
+  .tpick.on .tmark { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--tc); }
 
   /* Plan */
   .ladder { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
@@ -197,7 +214,7 @@
 
     <div id="board" hidden>
       <section class="cb-hero">
-        <h1 class="t-impact cb-title">Spiel<br><span class="t-serif t-accent">leitung</span></h1>
+        <h1 class="t-impact cb-title">Spiel<span class="t-serif t-accent">leitung</span></h1>
         <label class="cb-sw"><span class="lbl">Cup aktiv</span><input id="on" class="switch" type="checkbox"></label>
       </section>
 
@@ -217,18 +234,19 @@
 
         <div class="pane" data-pane="spiel" style="margin-top:16px">
           <section class="blk">
-            <span class="eyebrow">Fernseher</span>
-            <div id="views" class="seg"></div>
-          </section>
-          <section class="blk">
             <span class="eyebrow">Spiele</span>
             <div id="games" class="games"></div>
           </section>
           <section id="game" class="gp card" data-notch="tabW:170;tabH:34;r:16;slant:20"></section>
           <section class="blk">
+            <span class="eyebrow">Fernseher zeigt</span>
+            <div id="views" class="seg"></div>
+          </section>
+          <section class="blk">
             <span class="eyebrow">Gesamtstand</span>
             <div id="totals" class="rows"></div>
           </section>
+          <div id="next" class="next-bar" hidden></div>
         </div>
 
         <div class="pane" data-pane="teams" style="margin-top:16px" hidden>
@@ -359,6 +377,7 @@ $('tabs').addEventListener('click', (e) => {
   btns.forEach((x) => x.classList.toggle('active', x === b));
   $('tabs').dataset.pos = btns.indexOf(b);
   document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+  if (cup?.on) drawNext();
 });
 
 // --- Spiel-Tab -------------------------------------------------------------
@@ -375,14 +394,51 @@ function drawGames() {
   paint($('games'), sig, cup.games.map((g, i) => `
     <button type="button" class="g-pick${g.id === cup.current ? ' on' : ''}${g.done ? ' done' : ''}" data-game="${g.id}">
       <span class="n">${String(i + 1).padStart(2, '0')}</span><span class="t">${esc(g.name)}</span>
-    </button>`).join(''), () => $('games').querySelector('.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    </button>`).join(''));
 }
 $('games').addEventListener('click', (e) => {
   const b = e.target.closest('[data-game]');
   if (b) send({ type: 'cupSetCurrent', id: Number(b.dataset.game) });
 });
 
+// Was als Nächstes dran ist: Ansage → (Spiel) → Zwischenstand → nächstes
+// Spiel → Siegerehrung. Während Quiz oder Time Stop laufen, steuert die Karte.
+function nextStep() {
+  const g = currentGame(cup);
+  if (!g) return null;
+  const L = cup.live;
+  if ((L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle') return null;
+  if (!g.done) {
+    return cup.view === 'intro' || cup.view === 'game' ? null
+      : { key: 'intro', label: 'Auf dem TV ansagen', msgs: [{ type: 'cupSetView', view: 'intro' }] };
+  }
+  if (cup.view !== 'board' && cup.view !== 'final') {
+    return { key: 'board', label: 'Zwischenstand zeigen', msgs: [{ type: 'cupSetView', view: 'board' }] };
+  }
+  const i = cup.games.indexOf(g);
+  const next = cup.games.slice(i + 1).find((x) => !x.done) ?? cup.games.find((x) => !x.done);
+  if (next) {
+    return {
+      key: `next${next.id}`, label: `Weiter: ${esc(next.name)}`,
+      msgs: [{ type: 'cupSetCurrent', id: next.id }, { type: 'cupSetView', view: 'intro' }],
+    };
+  }
+  return cup.view === 'final' ? null : { key: 'final', label: 'Siegerehrung', msgs: [{ type: 'cupSetView', view: 'final' }] };
+}
+let step = null;
+function drawNext() {
+  step = tab === 'spiel' ? nextStep() : null;
+  $('next').hidden = !step;
+  if (step) paint($('next'), step.key, `<button type="button" class="btn btn--lg btn--block">${step.label} <span class="i-arrow"></span></button>`);
+}
+$('next').addEventListener('click', (e) => {
+  if (!step || !e.target.closest('button')) return;
+  for (const m of step.msgs) send(m);
+  scrollTo({ top: 0, behavior: 'smooth' });
+});
+
 const teamById = (id) => cup.teams.find((t) => t.id === id);
+const editing = new Set();    // gewertete Ergebnis-Spiele, deren Wertung gerade geändert wird
 
 function resultList(g) {
   return `<div class="rows">${g.results.map((r) => {
@@ -495,17 +551,25 @@ function drawGame() {
   if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
   const live = cup.live;
   const sig = JSON.stringify([g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
-    g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null]);
+    g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id)]);
   const chips = `${g.name !== KIND_LABEL[g.kind] ? `<span class="chip">${KIND_LABEL[g.kind]}</span>` : ''}${g.kind === 'result' ? `<span class="chip">${SCORING_LABEL[g.scoring]}</span>` : ''}`;
   let body;
   if (g.done && g.kind !== 'result') body = resultList(g);
   else if (g.kind === 'quiz') body = quizPanel(g);
   else if (g.kind === 'timestop') body = tsPanel(g);
-  else body = (g.done ? resultList(g) : '') + resultForm(g);
+  else if (g.done && !editing.has(g.id)) body = resultList(g);
+  else body = resultForm(g);
+  let doneActs = '';
+  if (g.done && g.kind === 'result' && editing.has(g.id)) {
+    doneActs = '<div class="acts"><button type="button" class="btn btn--ghost" id="rf-cancel">Abbrechen</button></div>';
+  } else if (g.done) {
+    doneActs = `<div class="acts">${g.kind === 'result' ? '<button type="button" class="btn btn--ghost" id="rf-edit">Ändern</button>' : ''}
+      <button type="button" class="btn btn--danger" data-act="cupGameReset">Wertung verwerfen</button></div>`;
+  }
   paint(el, sig, `
     <div class="gp-head"><h2 class="t-impact">${esc(g.name)}</h2>${chips}</div>
     ${body}
-    ${g.done ? '<div class="acts"><button type="button" class="btn btn--danger" data-act="cupGameReset">Wertung verwerfen</button></div>' : ''}
+    ${doneActs}
     <span class="notch-tag">${g.done ? 'Gewertet' : `Spiel <span class="hl">${cup.games.indexOf(g) + 1}</span>`}</span>`,
   () => initNotches(el.parentElement));
 }
@@ -521,6 +585,8 @@ $('game').addEventListener('click', (e) => {
     return;
   }
   if (act) { send({ type: act }); return; }
+  if (e.target.closest('#rf-edit')) { editing.add(g.id); render(); return; }
+  if (e.target.closest('#rf-cancel')) { editing.delete(g.id); drafts.delete(g.id); render(); return; }
 
   const pl = e.target.closest('[data-place]');
   if (pl) {
@@ -622,17 +688,19 @@ function drawAssign() {
   const list = players.filter((p) => !p.hidden || of.has(p.id)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const free = list.filter((p) => !of.has(p.id)).length;
   $('unassigned').textContent = free ? `${free} ohne Team` : '';
-  const opts = cup.teams.map((t) => [t.id, t.name]);
-  const sig = JSON.stringify([list.map((p) => [p.id, p.name, of.get(p.id)]), opts]);
-  paint($('assign'), sig, list.map((p) => `
-    <div class="assign"><span class="nm">${esc(p.name)}</span>
-      <select class="field field--sm" data-pid="${esc(p.id)}">
-        <option value="">—</option>${opts.map(([id, n]) => `<option value="${id}"${of.get(p.id) === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}
-      </select></div>`).join(''));
+  const sig = JSON.stringify([list.map((p) => [p.id, p.name, of.get(p.id)]), cup.teams.map((t) => [t.id, t.name, t.color])]);
+  paint($('assign'), sig, list.map((p) => {
+    const picks = cup.teams.map((t) => {
+      const on = of.get(p.id) === t.id;
+      return `<button type="button" class="tpick${on ? ' on' : ''}" data-pid="${esc(p.id)}" data-tid="${t.id}" aria-pressed="${on}" aria-label="${esc(p.name)} zu ${esc(t.name)}">${teamMark(t)}</button>`;
+    }).join('');
+    return `<div class="assign${of.has(p.id) ? '' : ' free'}"><span class="nm">${esc(p.name)}</span><div class="tpicks">${picks}</div></div>`;
+  }).join(''));
 }
-$('assign').addEventListener('change', (e) => {
-  const s = e.target.closest('[data-pid]');
-  if (s) { send({ type: 'cupSetMember', playerId: s.dataset.pid, teamId: s.value ? Number(s.value) : null }); s.blur(); }
+// Tipp aufs Team-Zeichen teilt zu, nochmal tippen nimmt wieder raus
+$('assign').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-pid]');
+  if (b) send({ type: 'cupSetMember', playerId: b.dataset.pid, teamId: b.classList.contains('on') ? null : Number(b.dataset.tid) });
 });
 
 // --- Plan-Tab --------------------------------------------------------------
@@ -722,6 +790,7 @@ function render() {
   drawGames();
   drawGame();
   drawTotals();
+  drawNext();
   drawTeams();
   drawAssign();
   drawLadder();
@@ -737,7 +806,7 @@ function start() {
       // gewertete Ergebnis-Spiele: Entwurf neu aus dem Stand
       for (const g of msg.games ?? []) {
         const old = cup?.games?.find((x) => x.id === g.id);
-        if (old && (old.done !== g.done || old.doneAt !== g.doneAt)) drafts.delete(g.id);
+        if (old && (old.done !== g.done || old.doneAt !== g.doneAt)) { drafts.delete(g.id); editing.delete(g.id); }
       }
       cup = msg;
       syncClock(cup);
