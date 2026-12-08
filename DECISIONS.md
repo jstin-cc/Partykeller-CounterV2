@@ -474,6 +474,16 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   `startViewTransition`, im Hintergrund oder bei reduzierter Bewegung gilt
   die alte Einblendung. Am Handy fährt die Einblendung herein und sinkt beim
   Schließen weg. (D-136)
+- **Spielleitung als geführter Ablauf:** Statt Spiele-Raster und eigener
+  TV-Leiste blättert die Spielkarte mit Pfeilen durch die Spiele und zeigt
+  die TV-Stufen des Spiels (Ansage · Spiel · Stand) zum Antippen; der Knopf
+  „nächster Schritt“ schaltet den TV mit (Ansage → Spiel starten bzw. Quiz
+  starten → Zwischenstand → nächstes Spiel). Blättern stellt den TV auf die
+  Ansage bzw. das Ergebnis. Aus, Teams und Sieger liegen eingeklappt
+  darunter. Time Stop schlägt vor, wer als Nächstes dran ist (Team mit den
+  wenigsten Versuchen, reihum, darin die Person mit den wenigsten). Ohne
+  gewähltes Spiel gilt das erste offene. Ziel: Auch jemand ohne
+  Einweisung kann die Show leiten. (D-137)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 
@@ -618,3 +628,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-134 | 2026-12-07 | Cup: Quiz läuft automatisch ohne Fragen in der Spielleitung, Time Stop ganze Sekunden, kein Faktor |
 | D-135 | 2026-12-07 | Cup-Spielleitung: Rückfragen im Knopf statt confirm()/prompt() |
 | D-136 | 2026-12-08 | Cup-TV: weiche Übergänge per View Transition statt hartem Neuaufbau |
+| D-137 | 2026-12-08 | Cup-Spielleitung als geführter Ablauf mit Blättern und TV-Stufen |

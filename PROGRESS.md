@@ -41,6 +41,14 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-08: **Silvester Cup, Spielleitung als geführter Ablauf**
+(D-137) — Spiele per Pfeil statt Raster, TV-Stufen Ansage · Spiel · Stand
+direkt in der Spielkarte, Ablaufknopf schaltet den TV mit (Spiel ansagen →
+Spiel/Quiz starten → Zwischenstand → Weiter), weitere TV-Ansichten
+eingeklappt. Time Stop schlägt die nächste Person vor. Server nimmt ohne
+Wahl das erste offene Spiel. Bei 375 px durchgeklickt (Ergebnis-Spiel,
+Quiz-Start, Blättern).
+
 Seit 2026-12-08: **Silvester Cup, weiche Übergänge** (D-136) — TV-Show per
 View Transition: Szenenwechsel gleiten, innerhalb eines Spiels gleiten
 bleibende Teile an ihren Platz (Time Stop: Person von links, Ziel-Markierung
