@@ -1,5 +1,5 @@
 import { teamMark, esc, fmtSec, fmtTarget, standings, currentGame, myTeam, syncClock, serverNow } from './cup-ui.js';
-import { initNotches } from './lando.js';
+import { initNotches, enter, leave, replay } from './lando.js';
 
 // Silvester Cup am Handy (D-133): Team-Karte im Dashboard und zwei
 // Vollbild-Einblendungen — Quiz-Antworten für jedes Handy im Team und der
@@ -25,6 +25,8 @@ export function mountCupPhone({ slot, playerId, send }) {
   let cup = null;
   let cardSig = '';
   let sheetSig = '';
+  let sheetStep = '';
+  let swapTimer = 0;
   let picked = null;        // { idx, a } eigene Quiz-Antwort
   let tsStart = null;       // performance.now() beim Start-Tipp
   let tsSent = false;
@@ -59,17 +61,32 @@ export function mountCupPhone({ slot, playerId, send }) {
   }
 
   // --- Einblendungen ------------------------------------------------------
+  // Blatt fährt ein und sinkt beim Schließen weg; ein neuer Schritt (Anlauf →
+  // Frage → nächste Frage) lässt den Inhalt neu einsteigen, Nachträge im
+  // selben Schritt (eingeloggt, Auflösung) nicht
   function hideSheet() {
-    sheet.hidden = true;
     sheetSig = '';
-    document.documentElement.classList.remove('cup-sheet-open');
+    sheetStep = '';
+    if (sheet.hidden) return;
+    leave(sheet, () => {
+      sheet.hidden = true;
+      document.documentElement.classList.remove('cup-sheet-open');
+    });
   }
-  function showSheet(html, sig) {
-    sheet.hidden = false;
+  function showSheet(html, sig, step = sig) {
+    const was = !sheet.hidden && !sheet.classList.contains('is-leaving');
+    enter(sheet);
     document.documentElement.classList.add('cup-sheet-open');
+    if (!was) replay(sheet, 'sh-enter');
     if (sig === sheetSig) return false;
     sheetSig = sig;
     sheet.innerHTML = html;
+    if (was && step !== sheetStep) {
+      clearTimeout(swapTimer);
+      replay(sheet, 'sh-swap');
+      swapTimer = setTimeout(() => sheet.classList.remove('sh-swap'), 800);
+    }
+    sheetStep = step;
     return true;
   }
 
@@ -97,7 +114,7 @@ export function mountCupPhone({ slot, playerId, send }) {
       <h2 class="sh-q">${esc(L.q)}</h2>
       <div class="sh-answers${locked || reveal ? ' locked' : ''}${reveal ? ' reveal' : ''}" data-team="${team.color}">${L.a.map((txt, i) => `
         <button type="button" class="sh-ans${chosen === i ? ' on' : ''}${reveal && i === L.ok ? ' ok' : ''}" data-a="${i}"><span class="key">${KEYS[i]}</span>${esc(txt)}</button>`).join('')}</div>
-      <div class="sh-status"><span class="eyebrow">${status}</span><span class="num${pts ? ' ok' : ''}">${reveal ? `+${pts}` : ''}</span></div>`, sig);
+      <div class="sh-status"><span class="eyebrow">${status}</span><span class="num${pts ? ' ok' : ''}">${reveal ? `+${pts}` : ''}</span></div>`, sig, `q:${L.idx}`);
     if (changed) {
       sheet.querySelector('.sh-answers').addEventListener('click', (e) => {
         const b = e.target.closest('.sh-ans');
@@ -114,7 +131,7 @@ export function mountCupPhone({ slot, playerId, send }) {
     const L = cup.live;
     showSheet(`
       ${head(team, L.idx ? `Quiz · weiter mit Frage ${L.idx + 1}` : 'Quiz')}
-      <div class="sh-cd"><span class="eyebrow">Gleich geht es los</span><span class="num" id="sh-cd"></span></div>`, JSON.stringify(['cd', L.idx, L.endsAt]));
+      <div class="sh-cd"><span class="eyebrow">Gleich geht es los</span><span class="num" id="sh-cd"></span></div>`, JSON.stringify(['cd', L.idx, L.endsAt]), `cd:${L.idx}`);
   }
 
   function drawTimestop(team) {
@@ -130,7 +147,7 @@ export function mountCupPhone({ slot, playerId, send }) {
       ${btn}
       ${last ? `<div class="ts-result"><span class="eyebrow">Gestoppt</span><div class="num">${fmtSec(last.ms)} s</div>
         <span class="chip chip--accent num">${diff >= 0 ? '+' : '−'}${fmtSec(Math.abs(diff))} s</span></div>
-        <button type="button" class="btn btn--lg btn--block" id="ts-done" style="margin-top:auto">Fertig</button>` : ''}`, sig);
+        <button type="button" class="btn btn--lg btn--block" id="ts-done" style="margin-top:auto">Fertig</button>` : ''}`, sig, `ts:${L.playerId}`);
     if (!changed) return;
     tsSent = false;
     const b = sheet.querySelector('#ts-btn');

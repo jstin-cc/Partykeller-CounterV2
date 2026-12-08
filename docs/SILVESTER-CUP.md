@@ -96,6 +96,10 @@ Teams mit Aufstellung · Ansage (Spielnummer, Name, Punkte je Platz) ·
 Spiel (Ergebnis, Quiz, Time Stop) · Zwischenstand mit Zuwachs und
 Platzwechseln · Sieger mit Lorbeer und Feuerwerk. Der Cup liegt als eigene
 Ebene über der Rangliste; „Aus“ zeigt wieder die normale Rangliste.
+Wechsel laufen weich (D-136): Wer bei Time Stop aufgerufen wird, gleitet
+von links herein, Ziel und Skala folgen, die Ziel-Markierung wandert, neue
+Versuche sortieren sich ein; beim Quiz bleiben Timer und Teams stehen,
+während Fragen und Antworten wechseln.
 
 ## Technik
 

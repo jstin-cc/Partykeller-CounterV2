@@ -41,6 +41,13 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-08: **Silvester Cup, weiche Übergänge** (D-136) — TV-Show per
+View Transition: Szenenwechsel gleiten, innerhalb eines Spiels gleiten
+bleibende Teile an ihren Platz (Time Stop: Person von links, Ziel-Markierung
+wandert, Versuche sortieren sich ein; Quiz: Timer und Teams bleiben stehen,
+nur frisch eingeloggte Teams poppen). Handy-Einblendung fährt herein und
+sinkt weg. Im Testserver geprüft, Rückfall ohne View Transition ebenfalls.
+
 Seit 2026-12-08: **Silvester Cup, Spielleitung am Handy** — kompakter Kopf,
 Spiele als Raster statt Seitwärts-Leiste, Knopf „nächster Schritt“ unten
 (Ansagen → Zwischenstand → Weiter → Siegerehrung), gewertete
