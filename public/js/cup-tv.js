@@ -1,5 +1,5 @@
 import {
-  teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
+  teamMark, esc, ICON_OK, ICON_BAD, KIND_LABEL, SCORING_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
   standings, standingsBefore, lastDone, currentGame, syncClock, serverNow,
 } from './cup-ui.js';
 import { initNotches, countUp } from './lando.js';
@@ -193,17 +193,25 @@ export function mountCupTv(root) {
           </div>
           <div class="cv-timer${reveal ? ' next' : ''} vtn" style="--vtn:q-timer"><svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="54"/><circle class="arc" id="cv-arc" cx="60" cy="60" r="54" pathLength="100" stroke-dasharray="100"/></svg><span class="num" id="cv-left"></span>${reveal ? `<span class="eyebrow cv-next-l">${L.hold ? 'Pause' : L.idx + 1 >= L.count ? 'Wertung' : 'Nächste'}</span>` : ''}</div>
         </div>
-        <div class="cv-answers cv-in">${L.a.map((txt, i) => `
-          <div class="cv-ans${reveal && i === L.ok ? ' ok' : ''} vtn" style="--vtn:q-ans-${L.idx}-${i}"><span class="key">${keys[i]}</span><span class="txt">${esc(txt)}</span>
-            <span class="who">${reveal ? cup.teams.filter((t) => L.answers?.[t.id]?.a === i).map((t) => teamMark(t)).join('') : ''}</span></div>`).join('')}</div>
+        <div class="cv-answers cv-in">${L.a.map((txt, i) => {
+          // Auflösung: richtige Antwort grün mit Haken, getippte falsche rot mit Kreuz
+          const by = reveal ? cup.teams.filter((t) => L.answers?.[t.id]?.a === i) : [];
+          const ok = reveal && i === L.ok;
+          const bad = !ok && by.length > 0;
+          return `
+          <div class="cv-ans${ok ? ' ok' : ''}${bad ? ' bad' : ''} vtn" style="--vtn:q-ans-${L.idx}-${i}"><span class="key">${ok ? ICON_OK : bad ? ICON_BAD : keys[i]}</span><span class="txt">${esc(txt)}</span>
+            <span class="who">${by.map((t) => teamMark(t)).join('')}</span></div>`;
+        }).join('')}</div>
         <div class="cv-locks cv-in" style="--n:${cup.teams.length}">${cup.teams.map((t) => {
           const on = L.locked?.includes(t.id);
           // Nur frisch eingeloggte Teams poppen, nicht bei jedem Nachtrag alle
           const key = `${L.idx}:${t.id}`;
           const fresh = on && !lockSeen.has(key);
           if (on) lockSeen.add(key);
-          const pts = reveal ? L.answers?.[t.id]?.points ?? 0 : null;
-          return `<div class="cv-lock${on ? ' on' : ''}${fresh ? ' new' : ''} vtn" style="--vtn:q-lock-${t.id}" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="lp num${pts ? ' ok' : ''}">${reveal ? (pts ? `+${pts}` : '0') : ''}</span></div>`;
+          const ans = reveal ? L.answers?.[t.id] : null;
+          const pts = ans?.points ?? 0;
+          const res = !reveal ? '' : !ans ? ' none' : ans.a === L.ok ? ' right' : ' wrong';
+          return `<div class="cv-lock${on ? ' on' : ''}${fresh ? ' new' : ''}${res} vtn" style="--vtn:q-lock-${t.id}" data-team="${t.color}">${teamMark(t)}<span>${esc(t.name)}</span><span class="lp num">${!reveal ? '' : res === ' right' ? `${ICON_OK}+${pts}` : res === ' wrong' ? ICON_BAD : '–'}</span></div>`;
         }).join('')}</div>
       </div>`;
   }

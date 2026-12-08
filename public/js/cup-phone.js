@@ -1,4 +1,4 @@
-import { teamMark, esc, fmtSec, fmtTarget, standings, currentGame, myTeam, syncClock, serverNow } from './cup-ui.js';
+import { teamMark, esc, ICON_OK, ICON_BAD, fmtSec, fmtTarget, standings, currentGame, myTeam, syncClock, serverNow } from './cup-ui.js';
 import { initNotches, enter, leave, replay } from './lando.js';
 
 // Silvester Cup am Handy (D-133): Team-Karte im Dashboard und zwei
@@ -105,16 +105,19 @@ export function mountCupPhone({ slot, playerId, send }) {
     const teamAnswer = reveal ? L.answers?.[team.id] : null;
     const chosen = teamAnswer ? teamAnswer.a : mine;
     const pts = teamAnswer?.points ?? 0;
-    const status = reveal ? (teamAnswer ? (pts ? 'Richtig' : 'Leider falsch') : 'Keine Antwort')
-      : locked ? (mine !== null ? 'Eingeloggt' : 'Dein Team hat geantwortet') : 'Antwort wählen';
+    const status = locked ? (mine !== null ? 'Eingeloggt' : 'Dein Team hat geantwortet') : 'Antwort wählen';
+    const right = teamAnswer && teamAnswer.a === L.ok;
+    const verdict = !reveal ? '' : `<div class="sh-verdict ${right ? 'right' : teamAnswer ? 'wrong' : 'none'}">
+      <span class="vt-l">${right ? ICON_OK : teamAnswer ? ICON_BAD : ''}${right ? 'Richtig' : teamAnswer ? 'Falsch' : 'Keine Antwort'}</span>
+      <span class="num">${right ? `+${pts}` : ''}</span></div>`;
     const sig = JSON.stringify(['q', L.idx, L.phase, locked, chosen, pts]);
     const changed = showSheet(`
       ${head(team, `Quiz · Frage ${L.idx + 1} von ${L.count}`)}
       <div class="sh-timer"><span class="bar"><i id="sh-bar"></i></span><span class="num" id="sh-left"></span></div>
       <h2 class="sh-q">${esc(L.q)}</h2>
       <div class="sh-answers${locked || reveal ? ' locked' : ''}${reveal ? ' reveal' : ''}" data-team="${team.color}">${L.a.map((txt, i) => `
-        <button type="button" class="sh-ans${chosen === i ? ' on' : ''}${reveal && i === L.ok ? ' ok' : ''}" data-a="${i}"><span class="key">${KEYS[i]}</span>${esc(txt)}</button>`).join('')}</div>
-      <div class="sh-status"><span class="eyebrow">${status}</span><span class="num${pts ? ' ok' : ''}">${reveal ? `+${pts}` : ''}</span></div>`, sig, `q:${L.idx}`);
+        <button type="button" class="sh-ans${chosen === i ? ' on' : ''}${reveal && i === L.ok ? ' ok' : ''}${reveal && chosen === i && i !== L.ok ? ' bad' : ''}" data-a="${i}"><span class="key">${reveal && i === L.ok ? ICON_OK : reveal && chosen === i ? ICON_BAD : KEYS[i]}</span>${esc(txt)}</button>`).join('')}</div>
+      ${verdict || `<div class="sh-status"><span class="eyebrow">${status}</span></div>`}`, sig, `q:${L.idx}`);
     if (changed) {
       sheet.querySelector('.sh-answers').addEventListener('click', (e) => {
         const b = e.target.closest('.sh-ans');
