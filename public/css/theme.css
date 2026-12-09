@@ -74,6 +74,16 @@
   --fs-80: 80px;
   /* Abstände (D-131): 4-px-Raster (2, 4, 6, 8, 12, 16, 20, 24, 28, 32, 40,
      48, 56, 64 …); 2 und 6 nur für Feinheiten, 1 px für optische Korrekturen. */
+  /* Laufweite (D-141): kleine Versalien weiter, große Schrift enger, fette
+     Schrift enger als dünne. Auf dem TV zählt die halbe Bühnengröße
+     (22 px dort ≈ 11 px am Handy). Wo es eng wird: eine Stufe enger. */
+  --track-caps: 0.06em;        /* Versal bis 12 px, Gewicht bis 650 */
+  --track-caps-bold: 0.04em;   /* Versal bis 12 px, ab 700 */
+  --track-btn: 0.02em;         /* Versal 13–15 px (Knöpfe) */
+  --track-tight: -0.02em;      /* Versal 17–24 px */
+  --track-display: -0.03em;    /* Versal 28–64 px */
+  --track-num: -0.05em;        /* Zahlen ab 56 px */
+  --track-serif: -0.01em;      /* Instrument Serif */
 
   /* Radien: Lando ist kantig-weich — Knöpfe 7–8 px, Karten 12–14 px */
   --radius-sm: 7px;
@@ -297,7 +307,7 @@ a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offs
   font-family: var(--font-serif);
   font-size: var(--fs-21);
   line-height: 1.08;
-  letter-spacing: 0.01em;
+  letter-spacing: var(--track-serif);
   color: var(--ink-2);
 }
 .t-quote b, .t-quote strong { color: var(--ink); font-weight: 400; font-style: italic; }
@@ -311,7 +321,7 @@ a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offs
   line-height: 1.1;
   color: var(--ink-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-caps);
 }
 
 /* Zahlen: Mona Sans, schwer, mit den normalen (proportionalen) Ziffern wie
@@ -348,7 +358,7 @@ a.wordmark:hover { color: var(--ink); }
   -webkit-mask: url('../assets/laurel.svg') center / contain no-repeat;
   mask: url('../assets/laurel.svg') center / contain no-repeat;
 }
-.emblem .eyebrow { font-size: var(--fs-11); letter-spacing: 0.08em; }
+.emblem .eyebrow { font-size: var(--fs-11); letter-spacing: var(--track-caps); }
 
 /* ==========================================================================
    Höhenlinien-Hintergrund (statisches SVG als Maske — Farbe über --topo-line)
@@ -431,7 +441,7 @@ button { cursor: pointer; }
   font-family: var(--font-sans);
   font-weight: 700;
   font-size: var(--fs-13);
-  letter-spacing: 0.02em;
+  letter-spacing: var(--track-btn);
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
@@ -457,12 +467,12 @@ button { cursor: pointer; }
    gleich. Seiten-eigene kleine Knöpfe hängen sich mit derselben Formel an. */
 @media (pointer: coarse) {
   .btn--sm, .wordmark { position: relative; }
-  .btn--sm::after, .tab-btn::after, .wordmark::after {
+  .btn--sm::after, .tab-btn::after, .wordmark::after, button.notch-tag::after {
     content: ''; position: absolute;
     top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px));
   }
 }
-.btn--sm { min-height: 34px; font-size: var(--fs-11); padding: 0 12px; gap: 6px; }
+.btn--sm { min-height: 34px; font-size: var(--fs-11); letter-spacing: var(--track-caps-bold); padding: 0 12px; gap: 6px; }
 /* Quadratischer Icon-Knopf (Menü, Schließen) */
 .btn--icon { width: 44px; padding: 0; }
 .btn--icon.btn--sm { width: 34px; }
@@ -534,7 +544,7 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
   height: var(--notch-h, 30px);
   display: flex; align-items: center; justify-content: flex-end; gap: 8px;
   padding: 0 4px 0 16px;
-  font-size: var(--fs-11); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+  font-size: var(--fs-11); font-weight: 600; text-transform: uppercase; letter-spacing: var(--track-caps-bold); /* feste Etikett-Breite: eine Stufe enger */
   color: var(--notch-tag-ink, var(--ink-2));
   white-space: nowrap;
 }
@@ -559,6 +569,13 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
   text-transform: uppercase;
   color: var(--accent-text);
 }
+/* Optische Mitte (D-141): Instrument Serif hat viel Unterlänge eingebaut,
+   auf die Zeile zentriert sitzt die Initiale 1 px zu hoch. Mit text-box wird
+   die Zeile auf Versalhöhe bis Grundlinie zugeschnitten und das zentriert.
+   Ohne text-box (Firefox) bleibt die Zeilen-Mitte. */
+@supports (text-box: trim-both cap alphabetic) {
+  .avatar { display: block; align-content: center; text-align: center; text-box: trim-both cap alphabetic; }
+}
 
 .card-title {
   font-family: var(--font-sans);
@@ -575,7 +592,7 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
   font-weight: 700;
   font-size: var(--fs-11);
   text-transform: uppercase;
-  letter-spacing: 0.07em;
+  letter-spacing: var(--track-caps-bold);
   color: var(--ink);
   white-space: nowrap;
 }
@@ -594,12 +611,14 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
   display: flex; gap: 4px; padding: 4px; position: relative;
   background: var(--surface-alt); border: 1px solid var(--line);
   border-radius: var(--radius);
+  /* Innen = außen − Rand 1 − Abstand 4 (D-141) */
+  --radius-in: calc(var(--radius) - 5px);
 }
 .tab-btn {
-  flex: 1; min-height: 40px; padding: 8px 8px; border: none; border-radius: var(--radius-sm); cursor: pointer;
+  flex: 1; min-height: 40px; padding: 8px 8px; border: none; border-radius: var(--radius-in, var(--radius-sm)); cursor: pointer;
   background: transparent; color: var(--ink-muted);
   font-family: var(--font-sans); font-weight: 700; font-size: var(--fs-12);
-  text-transform: uppercase; letter-spacing: 0.03em;
+  text-transform: uppercase; letter-spacing: var(--track-caps-bold);
   transition: color 0.3s var(--ease);
   position: relative; z-index: 1;
   -webkit-tap-highlight-color: transparent;
@@ -609,7 +628,7 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
 .tab-indicator {
   position: absolute; top: 4px; bottom: 4px; left: 4px;
   width: calc((100% - 8px - (var(--tabs, 2) - 1) * 4px) / var(--tabs, 2));
-  background: var(--accent); border-radius: var(--radius-sm);
+  background: var(--accent); border-radius: var(--radius-in, var(--radius-sm));
   transition: transform 0.55s var(--ease);
   pointer-events: none;
 }
@@ -628,7 +647,7 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
   font-weight: 600;
   color: var(--ink-muted);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--track-caps);
 }
 .cell .label--plain { text-transform: none; letter-spacing: 0; font-size: var(--fs-12); font-weight: 500; }
 
@@ -636,7 +655,7 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 4px 8px; border-radius: 6px;
-  font-size: var(--fs-11); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+  font-size: var(--fs-11); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-caps-bold);
   background: var(--surface-2); color: var(--ink-2);
   white-space: nowrap;
 }
@@ -662,7 +681,7 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
 }
 .badge-name {
   font-size: var(--fs-11); font-weight: 800; line-height: 1.2;
-  text-transform: uppercase; letter-spacing: 0.06em;
+  text-transform: uppercase; letter-spacing: var(--track-caps-bold);
 }
 .badge .badge-count {
   padding: 0 2px 0 8px;
@@ -890,6 +909,8 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
 .farewell-topo { -webkit-mask-image: url('../assets/topo.svg'); mask-image: url('../assets/topo.svg'); }
 .farewell-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .farewell-top > .eyebrow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Unter 360 px passen beide Zeilen nicht nebeneinander: untereinander statt abschneiden */
+@media (max-width: 359px) { .farewell-top { flex-direction: column; gap: 4px; } }
 .farewell-title { font-size: clamp(38px, 11.5vw, 64px); line-height: 0.88; }
 /* Die Umlaut-Punkte der Instrument Serif stehen ~0,9 em über der Grundlinie –
    höher als der enge Zeilenabstand. Etwas Luft über der Serif-Zeile, damit

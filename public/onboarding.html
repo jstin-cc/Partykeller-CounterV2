@@ -92,7 +92,7 @@ try {
     color: var(--ink-muted);
     font-size: var(--fs-11);
     font-weight: 650;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--track-caps);
     text-transform: uppercase;
     -webkit-tap-highlight-color: transparent;
     transition: color 0.3s ease;
@@ -270,7 +270,7 @@ try {
   .pod-card.p2 { height: 110px; }
   .pod-card.p3 { height: 94px; }
   .pod-name {
-    font-size: var(--fs-11); font-weight: 800; text-transform: uppercase; letter-spacing: 0.01em;
+    font-size: var(--fs-11); font-weight: 800; text-transform: uppercase; letter-spacing: var(--track-caps-bold);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   /* Schmale Kerbe (tabW 30) und etwas kleinere Zahlen, damit die Ziffern
@@ -281,14 +281,14 @@ try {
   .tv-rows { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--line); }
   .tv-rows li { display: flex; align-items: center; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: var(--fs-13); }
   .tv-rows .rank { width: 22px; color: var(--ink-faint); font-size: var(--fs-12); }
-  .tv-rows .who { flex: 1; font-weight: 700; text-transform: uppercase; letter-spacing: 0.01em; }
+  .tv-rows .who { flex: 1; font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-caps-bold); }
   .tv-rows .total { font-size: var(--fs-17); }
   .band { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
   .band-tag {
     flex: none;
     padding: 4px 6px; border-radius: 4px;
     background: var(--accent); color: var(--accent-ink);
-    font-size: var(--fs-11); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+    font-size: var(--fs-11); font-weight: 800; letter-spacing: var(--track-caps-bold); text-transform: uppercase;
   }
   .band .marquee { flex: 1; min-width: 0; }
   .band .marquee-track { gap: 28px; padding-right: 28px; }
@@ -313,7 +313,7 @@ try {
   .rival { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 0 0; border-top: 1px solid var(--line); }
   .rival .icon { font-size: var(--fs-11); color: var(--accent); text-align: center; }
   .rival .who { font-weight: 750; font-size: var(--fs-13); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rival .gap { font-size: var(--fs-11); font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); white-space: nowrap; }
+  .rival .gap { font-size: var(--fs-11); font-weight: 650; text-transform: uppercase; letter-spacing: var(--track-caps-bold); /* eng neben dem Namen: eine Stufe enger (D-141) */ color: var(--ink-muted); white-space: nowrap; }
   .rank-card .notch-tag { font-weight: 700; }
   .prof-stats { display: flex; flex-direction: column; gap: 12px; }
   .stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }

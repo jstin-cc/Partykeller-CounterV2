@@ -69,6 +69,10 @@ in `data/cup-quiz.json` und kommen nie ins Repo. Vollständiger Plan in
   Spalten über feste Breiten/rechtsbündig ausrichten, D-078).
 - Schriftgrößen nur aus der Skala (`--fs-11` … `--fs-80`, mindestens 11 px),
   Abstände im 4-px-Raster, Kontraste nach WCAG AA (D-130, D-131).
+- Laufweite nur als `--track-*`-Token, TV-Text mindestens 22 px, verschachtelte
+  Ecken innen = außen − Rand − Abstand, Touch-Flächen 44 px ohne Überlappen,
+  `--mixc` nur als Fläche (Schrift: `--mix-text`) (D-141). Allgemeine
+  Lehren für andere Projekte: [docs/DESIGNREGELN-ALLGEMEIN.md](docs/DESIGNREGELN-ALLGEMEIN.md).
 - Symbol-Linien so dick wie der Buchstabenstamm der Schrift daneben:
   Strich-SVGs mit `.ico` (Linie `--stem`), Formen aus `public/js/icons.js`
   (D-140).

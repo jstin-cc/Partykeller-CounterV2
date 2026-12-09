@@ -173,6 +173,8 @@ try {
   }
   .dock-pill > * { position: relative; visibility: hidden; }
   .dash-top.is-docked .dock-pill { pointer-events: auto; }
+  /* Trefferfläche 44 px hoch, Pille bleibt 38 (D-141) */
+  .dock-pill::after { content: ''; position: absolute; inset: -3px 0; }
   .dash-top.is-docked .dock-pill > * { visibility: visible; }
   /* Kreis und Schrift wie im Kopf, nur kleiner: so liegen sie beim Übergeben
      genau aufeinander */
@@ -560,7 +562,7 @@ try {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .rival .gap {
-    font-size: var(--fs-11); font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em;
+    font-size: var(--fs-11); font-weight: 650; text-transform: uppercase; letter-spacing: var(--track-caps);
     color: var(--ink-muted); white-space: nowrap;
   }
   /* Handy: der Abstand bricht rechts um, damit der Name nicht abgeschnitten wird */
@@ -690,7 +692,7 @@ try {
   .me-pill {
     display: inline-block; margin-left: 8px; padding: 2px 6px; vertical-align: 2px;
     border-radius: 4px; background: var(--accent-ink); color: var(--accent);
-    font-size: var(--fs-11); font-weight: 800; letter-spacing: 0.08em;
+    font-size: var(--fs-11); font-weight: 800; letter-spacing: var(--track-caps-bold);
   }
   .board-empty { padding: 24px 0; text-align: center; color: var(--ink-muted); font-size: var(--fs-13); }
 

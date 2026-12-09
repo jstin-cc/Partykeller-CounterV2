@@ -54,7 +54,9 @@ Rohwerte `--lando-*`). Die Bereichsfarben setzt `html[data-area]`; die Klassen
 | `--rank-1..3` | Podest: Akzent, Off-White, Zweitakzent |
 | `--danger`, `--scrim` | Fehler/Löschen, Abdunklung hinter Blättern |
 | `--gain`, `--loss`, `--pb`, `--record` (+ `-ink`) | TV: Plätze gewonnen/verloren (▲▼, D-093); `--pb`/`--record` sind seit D-107 auf dem TV nicht mehr in Gebrauch |
-| `--radius-sm/--radius/--radius-lg/--radius-xl` | 7 / 10 / 14 / 32 px |
+| `--radius-sm/--radius/--radius-lg/--radius-xl` | 7 / 10 / 14 / 32 px; verschachtelt gilt innen = außen − Rand − Abstand (`--radius-in` in `.tabs`, D-141) |
+| `--track-caps`, `--track-caps-bold`, `--track-btn` | Laufweite: Versalien ≤ 12 px bis Stärke 650 (0,06 em), ab 700 (0,04 em), Knopftext 13–15 px (0,02 em) |
+| `--track-tight`, `--track-display`, `--track-num`, `--track-serif` | Überschriften −0,02, Display −0,03, große Zahlen −0,05, Serif −0,01 em (D-141) |
 | `--font-sans`, `--font-serif` | Mona Sans / Instrument Serif |
 | `--ease`, `--ease-out`, `--ease-spring`, `--dur` | Bewegung |
 
@@ -76,6 +78,12 @@ liest. In neuem Code die neuen Namen verwenden.
   Code-Schrift. Spalten über feste Breiten und rechtsbündig ausrichten,
   tickende Anzeigen über eine Mindestbreite.
 - Deutsch ohne Gendern; Versalien nur per CSS (`text-transform`), nie im Text.
+- Laufweite nie als freie Zahl, sondern als `--track-*`-Token (Tabelle in §2).
+  Wo der Platz fest ist (Kerben-Etikett, Text neben einem Namen), eine Stufe
+  enger. Auf dem TV ist Text mindestens 22 px groß und zählt für die Laufweite
+  wie die halbe Größe am Handy (D-141).
+- Avatar-Initialen sitzen optisch mittig über `text-box: trim-both cap
+  alphabetic` (D-141).
 
 ## 4. Komponenten (Markup)
 
