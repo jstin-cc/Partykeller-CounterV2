@@ -1082,7 +1082,7 @@ import { getSession, clearSession, rememberName, getPlayerName } from './js/api.
 import { connectState } from './js/ws-client.js';
 import { createTapQueue } from './js/taps.js';
 import { onSeason, setSeasonEnabled, newYear, mmss, now as seasonNow } from './js/season.js';
-import { initLando, drawScribble, scribble, reducedMotion, leave, enter, replay, go } from './js/lando.js';
+import { initLando, drawScribble, scribble, reducedMotion, leave, enter, replay, go, notchPath, notchOpts } from './js/lando.js';
 import { buildCurve } from './js/curve.js';
 import { renderSiteMenu } from './js/site-menu.js';
 import { mountCupPhone } from './js/cup-phone.js';
@@ -1694,13 +1694,20 @@ if (!token || !playerId) {
     rvAnim(document.querySelector('#review > .topo'), frames, opts);
     try { rvAnim($('review'), frames, { ...opts, pseudoElement: '::after' }); } catch (e) { /* ohne pseudoElement bleibt das Korn stehen */ }
   }
+  // Ausschnitt als Pfad mit derselben Befehlsfolge in beiden Zuständen:
+  // Vollbild = Kerbenform mit Kerbe und Ecken 0, so wächst bzw. schrumpft
+  // die Kerbe in einem Zug mit, statt am Ende aus einem Rechteck zu springen.
   function reviewFrames() {
-    const r = $('review-open').getBoundingClientRect();
+    const card = $('review-open');
+    const r = card.getBoundingClientRect();
     if (reducedMotion() || !r.width) return null;
     const cs = getComputedStyle($('review'));
+    const o = notchOpts(card);
+    const shape = notchPath(r.width, r.height, { ...o, x: r.left, y: r.top });
+    const full = notchPath(innerWidth, innerHeight, { ...o, tabW: 0, tabH: 0, slant: 0, r: 0 });
     return [
-      { clipPath: `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px round 14px)`, backgroundColor: cs.getPropertyValue('--accent').trim() },
-      { clipPath: 'inset(0px 0px 0px 0px round 0px)', backgroundColor: cs.getPropertyValue('--bg').trim() },
+      { clipPath: `path('${shape}')`, backgroundColor: cs.getPropertyValue('--accent').trim() },
+      { clipPath: `path('${full}')`, backgroundColor: cs.getPropertyValue('--bg').trim() },
     ];
   }
   // Teilpaare Kachel → Story mit dem Transform, der den Story-Teil exakt auf

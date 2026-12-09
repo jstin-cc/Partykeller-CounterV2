@@ -43,7 +43,9 @@ Archiv.
 
 Seit 2026-12-09: **Rückblick weich schließen** — Höhenlinien und Filmkorn
 blenden beim Schließen im Takt der Farbe aus (beim Öffnen ein), statt am
-Ende hart auf die orange Kachel zu springen.
+Ende hart auf die orange Kachel zu springen. Die Fläche schrumpft in einem Zug
+direkt in die Kerbenform der Kachel (gleicher Pfadaufbau in beiden Zuständen,
+`notchPath` mit x/y), statt erst zum Rechteck und dann zur Kerbe.
 
 Seit 2026-12-09: **Gestaltungsregeln im Check** (D-141) — acht Regeln
 durchgemessen und umgesetzt: Laufweite als Token (`--track-*`, 40 Stellen),

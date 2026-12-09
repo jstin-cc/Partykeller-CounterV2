@@ -147,9 +147,12 @@ function observeOnce(els, fn) {
    (z. B. Höhenlinien in der Karte) bekommen dieselbe Form. stroke=true legt
    eine feine Kontur darüber (Farbe über --notch-line).
    ------------------------------------------------------------------------ */
-export function notchPath(w, h, { tabW = 140, tabH = 30, r = 12, slant = 18, side = 'right', inset = 0 } = {}) {
+// x/y verschieben die Form (z. B. in Bildschirm-Koordinaten). Mit tabW,
+// tabH, slant und r = 0 entsteht ein Rechteck mit derselben Befehlsfolge –
+// so lässt sich zwischen Vollbild und Kerbenkarte stufenlos animieren.
+export function notchPath(w, h, { tabW = 140, tabH = 30, r = 12, slant = 18, side = 'right', inset = 0, x = 0, y = 0 } = {}) {
   const i = inset;
-  const W = w - i, H = h - i, x0 = i, y0 = i;
+  const W = x + w - i, H = y + h - i, x0 = x + i, y0 = y + i;
   const yT = H - tabH;                         // Unterkante über dem Etikett
   const rr = Math.max(0, Math.min(r, (W - x0) / 2, (yT - y0) / 2));
   const c = Math.min(8, tabH / 3);             // Rundung an der Stufe
@@ -219,18 +222,21 @@ export function notch(el, opts = {}) {
   return apply;
 }
 
-// Alle Elemente mit data-notch (Werte als JSON-artige Kurzform
-// "tabW:150;tabH:34;side:left;stroke") bekommen die Kerbe.
+// Kerben-Optionen aus data-notch (JSON-artige Kurzform
+// "tabW:150;tabH:34;side:left;stroke").
+export function notchOpts(el) {
+  const opts = {};
+  for (const part of (el.dataset.notch || '').split(';')) {
+    const [k, v] = part.split(':').map((s) => s && s.trim());
+    if (!k) continue;
+    opts[k] = v === undefined ? true : (Number.isNaN(Number(v)) ? v : Number(v));
+  }
+  return opts;
+}
+
+// Alle Elemente mit data-notch bekommen die Kerbe.
 export function initNotches(root = document) {
-  root.querySelectorAll('[data-notch]').forEach((el) => {
-    const opts = {};
-    for (const part of (el.dataset.notch || '').split(';')) {
-      const [k, v] = part.split(':').map((s) => s && s.trim());
-      if (!k) continue;
-      opts[k] = v === undefined ? true : (Number.isNaN(Number(v)) ? v : Number(v));
-    }
-    notch(el, opts);
-  });
+  root.querySelectorAll('[data-notch]').forEach((el) => notch(el, notchOpts(el)));
 }
 
 /* ------------------------------------------------------------------------
