@@ -414,6 +414,18 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Bedienelemente (kleine Knöpfe, Reiter, Wortmarke, Zurück, ⋯-Menü,
   Überspringen) eine unsichtbare Fläche von mindestens 44 × 44 px; optisch
   bleiben sie gleich. (D-131)
+- **Strichstärke der Symbole:** Eine Icon-Linie ist so dick wie der
+  Buchstabenstamm der Schrift daneben (Mona Sans: 500 → 0,1 em, 600 → 0,125,
+  700 → 0,145, 800 → 0,165, 900 → 0,19; Instrument Serif 0,065 em).
+  Strich-SVGs bekommen die Klasse `.ico`, ihre Linie ist `--stem` (em,
+  `vector-effect: non-scaling-stroke`), ein Knopf mit anderer Schriftstärke
+  setzt nur `--stem` um; Formen liegen in `public/js/icons.js` und sind für
+  kräftige Linien gezeichnet (wenige Details, Luft zwischen den Strichen).
+  Masken, die `--stem` nicht annehmen, tragen feste Werte je Größe: der
+  Pfeil ↗ hat drei Stufen (`.btn--sm` 1,8 · `.btn` 2,1 · `.btn--lg` 2,4 von
+  12), die PIN-Löschtaste ist ein schlichter Pfeil ←. Ringe und Rahmen
+  bleiben feine Konturen. Embleme im Kreis (Cup-Teamzeichen) wachsen mit
+  ihrem Kreis (3,2 von 24), Haken/Kreuz im Quiz 4,4 von 24. (D-140)
 
 ## 11. Menü, Übergänge und Bewegung
 
@@ -643,3 +655,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-137 | 2026-12-08 | Cup-Spielleitung als geführter Ablauf mit Blättern und TV-Stufen |
 | D-138 | 2026-12-08 | Abendsieger erst nach Ende des Abends, laufender Abend „führt gerade“ |
 | D-139 | 2026-12-08 | Persönlicher und reibungsloser: echte Namen im Onboarding, Gruß mit Namen, sofort neu verbinden |
+| D-140 | 2026-12-09 | Symbol-Linien so dick wie der Buchstabenstamm daneben (`.ico`, `--stem`, js/icons.js) |

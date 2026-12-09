@@ -10,7 +10,9 @@
 [data-team="6"] { --tc: var(--t6); --tc-ink: var(--t6-ink); }
 
 .tmark { width: var(--s, 72px); height: var(--s, 72px); border-radius: 50%; background: var(--tc); color: var(--tc-ink); display: inline-grid; place-items: center; flex: none; }
-.tmark svg { width: 54%; height: 54%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Linie wächst mit dem Kreis: 3,2 von 24 ≈ 7 % des Zeichens, so kräftig wie
+   die fetten Teamnamen daneben (D-140) */
+.tmark svg { width: 54%; height: 54%; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .tdot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--tc); flex: none; }
 
 @keyframes cup-rise { from { opacity: 0; transform: translateY(40px); } }
@@ -153,7 +155,7 @@
 .cv-ans .who { display: flex; gap: 10px; }
 .cv-ans .who .tmark { --s: 56px; box-shadow: 0 0 0 4px var(--bg); animation: cup-pop 0.6s var(--ease-spring) both; }
 /* Auflösung: richtig grün mit Haken, getippte falsche rot mit Kreuz, der Rest tritt zurück */
-.vk { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.vk { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; }
 .cv-quiz.reveal .cv-ans { opacity: 0.25; }
 .cv-quiz.reveal .cv-ans.ok { opacity: 1; background: var(--gain); color: var(--pb-ink); border-color: transparent; animation: cup-tick 0.6s var(--ease) both; }
 .cv-quiz.reveal .cv-ans.ok .key { background: var(--pb-ink); color: var(--gain); }

@@ -69,6 +69,9 @@ in `data/cup-quiz.json` und kommen nie ins Repo. Vollständiger Plan in
   Spalten über feste Breiten/rechtsbündig ausrichten, D-078).
 - Schriftgrößen nur aus der Skala (`--fs-11` … `--fs-80`, mindestens 11 px),
   Abstände im 4-px-Raster, Kontraste nach WCAG AA (D-130, D-131).
+- Symbol-Linien so dick wie der Buchstabenstamm der Schrift daneben:
+  Strich-SVGs mit `.ico` (Linie `--stem`), Formen aus `public/js/icons.js`
+  (D-140).
 
 ## Konventionen
 

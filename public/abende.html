@@ -438,6 +438,7 @@ try {
   }
   /* Unsichtbar etwas größere Tap-Fläche (44 px), ohne das Layout aufzublähen */
   .name-edit::after { content: ""; position: absolute; inset: -2px -4px; }
+  .name-edit { --stem: var(--stem-serif); }
   .name-edit svg { width: 15px; height: 15px; flex: none; opacity: 0.5; transition: opacity 0.2s ease, transform 0.4s var(--ease); }
   @media (hover: hover) and (pointer: fine) { .name-edit:hover svg { opacity: 1; transform: rotate(-12deg); } }
   .name-edit.empty {
@@ -447,6 +448,7 @@ try {
     padding: 0 12px; border: 1px dashed var(--line-strong); border-radius: 8px;
     transition: color 0.2s ease, border-color 0.2s ease;
   }
+  .name-edit.empty { --stem: var(--stem-700); }
   .name-edit.empty svg { width: 12px; height: 12px; }
   @media (hover: hover) and (pointer: fine) { .name-edit.empty:hover { color: var(--ink); border-color: var(--ink); } }
 
@@ -763,6 +765,7 @@ try {
 
 <script type="module">
 import { AREA } from './js/area.js';
+import { icon } from './js/icons.js';
 import { connectState } from './js/ws-client.js';
 import { buildCurve } from './js/curve.js';
 import { getSession } from './js/api.js';
@@ -977,7 +980,7 @@ function buildCard(night) {
     const nm = h('button', 'night-name name-edit' + (night.name ? '' : ' empty'), night.name || 'Namen geben');
     nm.type = 'button';
     nm.title = night.name ? 'Namen ändern' : 'Diesem Abend einen Namen geben';
-    nm.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>');
+    nm.insertAdjacentHTML('beforeend', icon('pen'));
     nm.addEventListener('click', () => openEdit(night.day));
     head.appendChild(nm);
   } else if (night.name) {
