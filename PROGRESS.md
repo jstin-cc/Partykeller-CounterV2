@@ -41,6 +41,10 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-09: **Quiz-Farben wärmer** (D-144) — richtig/falsch in der
+Auflösung (TV und Handy) kräftiger und weniger kalt: eigene Tokens
+`--right` #36c027 und `--wrong` #ee3124 statt `--gain`/`--loss`.
+
 Seit 2026-12-09: **Cup-TV Feinschliff** (D-143) — Ansage mit Zeichnung zum
 Spiel statt Punkte je Platz (`js/cup-art.js`, Striche zeichnen sich ein);
 Ergebnis-Spiele zeigen nach „Spiel starten“ eine eigene Ansicht „Spiel

@@ -181,19 +181,19 @@
 /* Auflösung: richtig grün mit Haken, getippte falsche rot mit Kreuz, der Rest tritt zurück */
 .vk { width: 56%; height: 56%; fill: none; stroke: currentColor; stroke-width: 4.4; stroke-linecap: round; stroke-linejoin: round; }
 .cv-quiz.reveal .cv-ans { opacity: 0.25; }
-.cv-quiz.reveal .cv-ans.ok { opacity: 1; background: var(--gain); color: var(--pb-ink); border-color: transparent; animation: cup-tick 0.6s var(--ease) both; }
-.cv-quiz.reveal .cv-ans.ok .key { background: var(--pb-ink); color: var(--gain); }
-.cv-quiz.reveal .cv-ans.bad { opacity: 0.85; background: color-mix(in srgb, var(--loss) 16%, var(--surface)); border-color: var(--loss); box-shadow: inset 0 0 0 2px var(--loss); }
-.cv-quiz.reveal .cv-ans.bad .key { background: var(--loss); color: var(--bg-deep); }
+.cv-quiz.reveal .cv-ans.ok { opacity: 1; background: var(--right); color: var(--right-ink); border-color: transparent; animation: cup-tick 0.6s var(--ease) both; }
+.cv-quiz.reveal .cv-ans.ok .key { background: var(--right-ink); color: var(--right); }
+.cv-quiz.reveal .cv-ans.bad { opacity: 0.85; background: color-mix(in srgb, var(--wrong) 24%, var(--surface)); border-color: var(--wrong); box-shadow: inset 0 0 0 2px var(--wrong); }
+.cv-quiz.reveal .cv-ans.bad .key { background: var(--wrong); color: var(--bg-deep); }
 .cv-locks { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 24px; }
 .cv-lock { display: flex; align-items: center; gap: 16px; padding-top: 16px; border-top: 3px solid var(--surface-2); font-size: 24px; font-weight: 800; text-transform: uppercase; color: var(--ink-faint); min-width: 0; }
 .cv-lock .tmark { --s: 48px; opacity: 0.25; }
 .cv-lock .lp { margin-left: auto; font-size: 40px; letter-spacing: -0.03em; text-transform: none; }
 .cv-lock .lp .vk { width: 36px; height: 36px; vertical-align: -6px; margin-right: 4px; }
-.cv-quiz.reveal .cv-lock.right { color: var(--ink); border-color: var(--gain); }
-.cv-lock.right .lp { color: var(--gain); }
-.cv-quiz.reveal .cv-lock.wrong { border-color: var(--loss); }
-.cv-lock.wrong .lp { color: var(--loss); }
+.cv-quiz.reveal .cv-lock.right { color: var(--ink); border-color: var(--right); }
+.cv-lock.right .lp { color: var(--right); }
+.cv-quiz.reveal .cv-lock.wrong { border-color: var(--wrong); }
+.cv-lock.wrong .lp { color: var(--wrong); }
 .cv-lock.none .lp { color: var(--ink-faint); }
 .cv-lock.on { color: var(--ink); border-color: var(--tc); }
 .cv-lock.on .tmark { opacity: 1; }
@@ -380,10 +380,10 @@ html.cup-sheet-open, html.cup-sheet-open body { overflow: hidden; }
 .sh-answers.locked .sh-ans.on .key { background: var(--tc); color: var(--tc-ink); }
 .sh-status { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; min-height: 40px; margin-top: auto; }
 .sh-answers.reveal .sh-ans { opacity: 0.3; }
-.sh-answers.reveal .sh-ans.ok { opacity: 1; background: var(--gain); color: var(--pb-ink); border-color: transparent; }
-.sh-answers.reveal .sh-ans.ok .key { background: var(--pb-ink); color: var(--gain); }
-.sh-answers.reveal .sh-ans.bad { opacity: 1; border-color: var(--loss); box-shadow: inset 0 0 0 1px var(--loss); background: color-mix(in srgb, var(--loss) 14%, var(--surface)); }
-.sh-answers.reveal .sh-ans.bad .key { background: var(--loss); color: var(--bg-deep); }
+.sh-answers.reveal .sh-ans.ok { opacity: 1; background: var(--right); color: var(--right-ink); border-color: transparent; }
+.sh-answers.reveal .sh-ans.ok .key { background: var(--right-ink); color: var(--right); }
+.sh-answers.reveal .sh-ans.bad { opacity: 1; border-color: var(--wrong); box-shadow: inset 0 0 0 1px var(--wrong); background: color-mix(in srgb, var(--wrong) 22%, var(--surface)); }
+.sh-answers.reveal .sh-ans.bad .key { background: var(--wrong); color: var(--bg-deep); }
 /* Ergebnis der eigenen Antwort als großes Banner */
 .sh-verdict {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: auto;
@@ -393,8 +393,8 @@ html.cup-sheet-open, html.cup-sheet-open body { overflow: hidden; }
 .sh-verdict .vt-l { display: inline-flex; align-items: center; gap: 12px; }
 .sh-verdict .vk { width: 32px; height: 32px; }
 .sh-verdict .num { font-size: var(--fs-40); letter-spacing: -0.04em; }
-.sh-verdict.right { background: var(--gain); color: var(--pb-ink); }
-.sh-verdict.wrong { background: var(--loss); color: var(--bg-deep); }
+.sh-verdict.right { background: var(--right); color: var(--right-ink); }
+.sh-verdict.wrong { background: var(--wrong); color: var(--bg-deep); }
 .sh-verdict.none { background: var(--surface-2); color: var(--ink-muted); }
 @media (prefers-reduced-motion: no-preference) {
   .sh-verdict { animation: cup-pop 0.5s var(--ease-spring) both; }

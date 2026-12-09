@@ -100,6 +100,11 @@
   --pb-ink: #04140a;
   --record: #b45cff;
   --record-ink: #12041f;
+  /* Quiz-Auflösung (D-144): richtig/falsch kräftig und warm, Grün ins
+     Gelbliche, Rot ohne Pink, klar getrennt vom Orange */
+  --right: #36c027;
+  --right-ink: #061404;
+  --wrong: #ee3124;
   color-scheme: dark;
 }
 
