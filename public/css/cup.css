@@ -109,8 +109,6 @@
 .cv-bignum .digits span { color: var(--accent); -webkit-text-stroke: 0; }
 .cv-intro-r { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
 .cv-intro-r .t-impact { font-size: var(--ts, 200px); line-height: 0.82; overflow-wrap: anywhere; }
-.cv-chips { display: flex; gap: 12px; flex-wrap: wrap; }
-.cv-chips .chip { font-size: 22px; padding: 8px 14px; border-radius: 8px; }
 .cv-ladder { display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 16px; align-items: end; height: 260px; }
 .cv-rung { display: flex; flex-direction: column; justify-content: space-between; padding: 16px 20px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); height: calc(128px + (100% - 128px) * var(--r, 1)); }
 /* 128 px Grundhöhe: Beschriftung und Zahl passen immer, gestaffelt wird nur der Rest */

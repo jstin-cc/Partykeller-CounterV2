@@ -41,6 +41,12 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-09: **Cup: ein Ablauf** (D-142) — Werten („Wertung speichern“,
+„Quiz werten“, „Time Stop werten“) liegt jetzt im Knopf für den nächsten
+Schritt unten, ausgegraut, bis etwas eingetragen ist bzw. Quiz oder Time
+Stop stehen; die Wertungsknöpfe in der Spielkarte sind weg. Die TV-Ansage
+zeigt keine Art-Chips mehr („Time Stop“, „Blind stoppen“ usw.).
+
 Seit 2026-12-09: **Rückblick weich schließen** — Höhenlinien und Filmkorn
 blenden beim Schließen im Takt der Farbe aus (beim Öffnen ein), statt am
 Ende hart auf die orange Kachel zu springen. Die Fläche schrumpft in einem Zug
