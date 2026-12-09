@@ -549,6 +549,10 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Einweisung kann die Show leiten. (D-137)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
+- **Richtig/falsch** in der Quiz-Auflösung (TV und Handy) mit eigenen,
+  warmen und kräftigen Tokens `--right` (Grün ins Gelbliche), `--right-ink`
+  und `--wrong` (Rot ohne Pink, klar vom Orange getrennt); `--gain`/`--loss`
+  bleiben für Platzwechsel und Zuwachs. (D-144)
 
 ## Verlauf
 
@@ -698,3 +702,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-141 | 2026-12-09 | Gestaltungsregeln: Laufweite als Token, verschachtelte Ecken, TV-Schrift ab 22 px, optische Mitte, 44-px-Flächen ohne Überlappen, Mischen-Farbe nur als Fläche |
 | D-142 | 2026-12-09 | Cup-Spielleitung: Werten im Knopf „nächster Schritt“ (ausgegraut bis bereit), keine Art-Chips auf der TV-Ansage |
 | D-143 | 2026-12-09 | Cup-TV: Zeichnung je Spiel, „Spiel läuft“, Titel ohne Wortbruch, Gleichstand nach Erreichen, Endstand, Zufallsziel bei Time Stop, Quiz-Ring schließt |
+| D-144 | 2026-12-09 | Cup-Quiz: eigene warme, kräftige Farben für richtig/falsch (`--right`, `--wrong`) |
