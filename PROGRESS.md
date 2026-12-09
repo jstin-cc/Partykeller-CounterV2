@@ -41,6 +41,17 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-09: **Cup-TV Feinschliff** (D-143) — Ansage mit Zeichnung zum
+Spiel statt Punkte je Platz (`js/cup-art.js`, Striche zeichnen sich ein);
+Ergebnis-Spiele zeigen nach „Spiel starten“ eine eigene Ansicht „Spiel
+läuft“ (Titel, Zeichnung, Teams mit Spielern); große Titel verkleinern sich
+statt „TURMBA / U“ (`fitText`, `data-fit`, auch Spielleitung und Handy);
+Höhenlinien über den ganzen Bildschirm statt nur über die 16:9-Bühne;
+Quiz: haben alle geantwortet, verschwindet die Zahl und der Ring schließt
+sich schnell (Server sendet `allIn`); Time Stop würfelt das Ziel zu Beginn
+und nach jedem Versuch; Gleichstand im Gesamtstand: wer zuerst da war,
+bleibt vorne; nach dem letzten Spiel „Endstand“.
+
 Seit 2026-12-09: **Cup: ein Ablauf** (D-142) — Werten („Wertung speichern“,
 „Quiz werten“, „Time Stop werten“) liegt jetzt im Knopf für den nächsten
 Schritt unten, ausgegraut, bis etwas eingetragen ist bzw. Quiz oder Time

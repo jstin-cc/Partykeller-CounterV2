@@ -40,9 +40,22 @@ export function fmtValue(game, value) {
   return game.unit ? `${fmtNum(value)} ${game.unit}` : fmtNum(value);
 }
 
-// Tabellenstand: nach Gesamtpunkten, bei Gleichstand gleicher Platz
-export function standings(cup) {
-  const sorted = [...cup.teams].sort((a, b) => b.total - a.total || a.pos - b.pos);
+// Wann jedes Team seinen Punktestand erreicht hat (doneAt des Spiels, das
+// zuletzt Punkte brachte); skip: dieses Spiel nicht mitrechnen
+function reachedAt(cup, skip) {
+  const at = new Map();
+  for (const g of cup.games.filter((x) => x.done && x.id !== skip).sort((a, b) => a.doneAt - b.doneAt)) {
+    for (const r of g.results) if (r.points) at.set(r.teamId, g.doneAt);
+  }
+  return at;
+}
+
+// Tabellenstand: nach Gesamtpunkten, bei Gleichstand gleicher Platz; vorne
+// steht, wer den Stand zuerst erreicht hat (der Aufholende überholt nicht)
+export function standings(cup, skip = null) {
+  const at = reachedAt(cup, skip);
+  const sorted = [...cup.teams].sort((a, b) => b.total - a.total
+    || (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0) || a.pos - b.pos);
   let place = 0;
   let prev = null;
   return sorted.map((t, i) => {
@@ -62,7 +75,39 @@ export function standingsBefore(cup) {
   const last = lastDone(cup);
   if (!last) return null;
   const gain = new Map(last.results.map((r) => [r.teamId, r.points]));
-  return standings({ ...cup, teams: cup.teams.map((t) => ({ ...t, total: t.total - (gain.get(t.id) ?? 0) })) });
+  return standings({ ...cup, teams: cup.teams.map((t) => ({ ...t, total: t.total - (gain.get(t.id) ?? 0) })) }, last.id);
+}
+
+// Große Titel ohne Wortbruch („TURMBA / U“): Elemente mit data-fit
+// schrumpfen, bis das längste Wort in ihre Breite passt (Zeilenumbruch nur
+// zwischen Wörtern, CSS [data-fit] in cup.css)
+export function fitText(root) {
+  for (const el of root.querySelectorAll('[data-fit]')) {
+    el.style.fontSize = '';
+    if (!el.clientWidth) continue;
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const min = size * 0.35;
+    while (el.scrollWidth > el.clientWidth + 1 && size > min) {
+      size *= 0.95;
+      el.style.fontSize = `${size}px`;
+    }
+  }
+}
+
+// Alle Spiele gewertet: aus dem Zwischenstand wird der Endstand
+export const allDone = (cup) => cup.games.length > 0 && cup.games.every((g) => g.done);
+
+// Restzeit der offenen Quizfrage als Anteil (Ring, Balken) und Zahl. Haben
+// alle Teams geantwortet, springt die Uhr nicht auf 1: die Zahl verschwindet
+// und der Ring schließt sich vom Stand davor schnell (0,45 s).
+export function quizLeft(L) {
+  const total = L.phase === 'question' ? L.seconds : L.revealSeconds;
+  const left = Math.max(0, (L.endsAt - serverNow()) / 1000);
+  if (L.phase === 'question' && L.allIn) {
+    const p = Math.min(1, Math.max(0, (serverNow() - L.allIn.at) / 450));
+    return { frac: L.allIn.frac * (1 - p) ** 2, num: '' };
+  }
+  return { frac: Math.min(1, left / total), num: String(Math.ceil(left)) };
 }
 
 export const myTeam = (cup, playerId) => cup?.teams?.find((t) => t.members.some((m) => m.id === playerId)) ?? null;

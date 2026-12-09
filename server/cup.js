@@ -215,7 +215,7 @@ export function createCup(area, { sqlite, dataDir }) {
     const { question } = quizQuestion(g, g.quiz_pos);
     if (!question) { finishQuiz(g); broadcast(); return; }
     const now = Date.now();
-    Object.assign(quiz, { idx: g.quiz_pos, phase: 'question', startedAt: now, endsAt: now + QUIZ_SECONDS * 1000 });
+    Object.assign(quiz, { idx: g.quiz_pos, phase: 'question', startedAt: now, endsAt: now + QUIZ_SECONDS * 1000, allIn: null });
     st.setQuizPos.run(g.quiz_pos + 1, g.id);
     schedule(QUIZ_SECONDS * 1000 + 300, revealQuiz);
     broadcast();
@@ -285,7 +285,7 @@ export function createCup(area, { sqlite, dataDir }) {
         const rows = st.quizRows.all(g.id, quiz.idx);
         Object.assign(out, {
           phase: quiz.phase, idx: quiz.idx, q: question?.q ?? '', a: question?.a ?? [],
-          endsAt: quiz.endsAt, hold: !!quiz.hold, locked: rows.map((r) => r.teamId),
+          endsAt: quiz.endsAt, hold: !!quiz.hold, locked: rows.map((r) => r.teamId), allIn: quiz.allIn ?? null,
         });
         if (quiz.phase === 'reveal') {
           out.ok = question?.ok ?? null;
@@ -585,8 +585,11 @@ export function createCup(area, { sqlite, dataDir }) {
       const res = st.quizAnswer.run(g.id, quiz.idx, teamId, a, now - quiz.startedAt, points);
       if (!res.changes) throw new Error('Dein Team hat schon geantwortet');
       const answered = new Set(st.quizRows.all(g.id, quiz.idx).map((r) => r.teamId));
-      // Alle Teams eingeloggt: Uhr springt auf 1 s, dann Auflösung
+      // Alle Teams eingeloggt: in 1 s kommt die Auflösung. Die Anzeigen
+      // springen nicht auf 1, sondern schließen den Ring vom Stand davor
+      // (allIn: Restanteil und Zeitpunkt).
       if ([...teamsWithMembers()].every((t) => answered.has(t)) && quiz.endsAt - now > ALL_IN_MS) {
+        quiz.allIn = { frac: (quiz.endsAt - now) / (QUIZ_SECONDS * 1000), at: now };
         quiz.endsAt = now + ALL_IN_MS;
         schedule(ALL_IN_MS, revealQuiz);
       }

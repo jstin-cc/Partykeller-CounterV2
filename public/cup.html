@@ -69,7 +69,7 @@
      TV-Stufen des Spiels (Ansage · Spiel · Stand), Antippen schaltet den TV */
   .gp-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
   .gp-t { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; text-align: center; }
-  .gp-t h2 { margin: 0; font-size: var(--fs-32); line-height: 1; overflow-wrap: anywhere; }
+  .gp-t h2 { margin: 0; font-size: var(--fs-32); line-height: 1; }
   .gp-nav .btn:disabled { opacity: 0.3; }
   .i-arrow--fwd { transform: rotate(45deg); }
   .seg.stages { grid-template-columns: repeat(3, 1fr); }
@@ -139,6 +139,7 @@
   /* Time Stop */
   .ts-set { display: flex; gap: 8px; align-items: flex-end; }
   .ts-set label { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .ts-set .field.rolling { color: var(--accent-text); }
   .who { display: flex; flex-direction: column; gap: 8px; }
   .who-team { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .who-team .tmark { --s: 28px; }
@@ -307,7 +308,7 @@ import { connectState } from './js/ws-client.js';
 import { initNotches } from './js/lando.js';
 import {
   teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtSec, fmtTarget, fmtValue,
-  standings, currentGame, syncClock, serverNow,
+  standings, currentGame, syncClock, allDone, quizLeft, fitText,
 } from './js/cup-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -319,6 +320,8 @@ let players = [];
 let tab = 'spiel';
 const drafts = new Map();     // gameId -> Map(teamId -> place|value-Text)
 let target = 10000;           // Time-Stop-Zielzeit in ms
+const tsSeen = new Map();     // Time Stop: gameId -> letzte bekannte Versuchs-id
+let rolling = 0;
 
 const VIEWS = [['off', 'Aus'], ['teams', 'Teams'], ['intro', 'Ansage'], ['game', 'Spiel'], ['board', 'Stand'], ['final', 'Sieger']];
 
@@ -456,7 +459,7 @@ function nextStep() {
     return null;
   }
   if (cup.view !== 'board' && cup.view !== 'final') {
-    return { key: 'board', label: 'Zwischenstand zeigen', msgs: [{ type: 'cupSetView', view: 'board' }] };
+    return { key: 'board', label: allDone(cup) ? 'Endstand zeigen' : 'Zwischenstand zeigen', msgs: [{ type: 'cupSetView', view: 'board' }] };
   }
   const i = cup.games.indexOf(g);
   const next = cup.games.slice(i + 1).find((x) => !x.done) ?? cup.games.find((x) => !x.done);
@@ -556,7 +559,7 @@ function quizPanel(g) {
   return `
     <div class="live">
       <div class="live-top"><span class="eyebrow">${status}</span><span class="eyebrow">${esc(L.setName)}</span></div>
-      <div class="live-top"><span class="big">${label}</span>${timed ? `<span class="big num" id="q-left">${Math.max(0, Math.ceil((L.endsAt - serverNow()) / 1000))}</span>` : ''}</div>
+      <div class="live-top"><span class="big">${label}</span>${timed ? `<span class="big num" id="q-left">${quizLeft(L).num}</span>` : ''}</div>
       <div class="q-prog">${prog}</div>
       ${lockHtml ? `<div class="locks">${lockHtml}</div>` : ''}
     </div>
@@ -652,14 +655,14 @@ function drawGame() {
   paint(el, sig, `
     <div class="gp-nav">
       <button type="button" class="btn btn--icon btn--ghost" data-nav="-1" aria-label="Vorheriges Spiel"${i === 0 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--back"></span></button>
-      <div class="gp-t"><span class="eyebrow">Spiel ${i + 1} von ${cup.games.length}</span><h2 class="t-impact">${esc(g.name)}</h2></div>
+      <div class="gp-t"><span class="eyebrow">Spiel ${i + 1} von ${cup.games.length}</span><h2 class="t-impact" data-fit>${esc(g.name)}</h2></div>
       <button type="button" class="btn btn--icon btn--ghost" data-nav="1" aria-label="Nächstes Spiel"${i === cup.games.length - 1 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--fwd"></span></button>
     </div>
     <div class="seg stages">${stages.map(([v, l]) => `<button type="button" data-view="${v}" class="${cup.view === v ? 'on' : ''}${g.done && v !== 'board' ? ' done' : ''}">${l}</button>`).join('')}</div>
     ${body}
     ${doneActs}
     <span class="notch-tag">${g.done ? 'Gewertet' : 'Silvester <span class="hl">Cup</span>'}</span>`,
-  () => initNotches(el.parentElement));
+  () => { fitText(el); initNotches(el.parentElement); });
 }
 
 $('game').addEventListener('click', (e) => {
@@ -698,22 +701,51 @@ $('game').addEventListener('click', (e) => {
   }
   const call = e.target.closest('[data-call]');
   if (call) {
+    settleRoll();
     readTarget();
     send({ type: 'cupTsCall', playerId: call.dataset.call, target });
     return;
   }
   const del = e.target.closest('[data-del]');
   if (del) { if (armed(del)) send({ type: 'cupTsDelete', id: Number(del.dataset.del) }); return; }
-  if (e.target.closest('#ts-rand')) {
-    target = (5 + Math.floor(Math.random() * 21)) * 1000;   // 5 bis 25 s
-    $('ts-target').value = target / 1000;
-  }
+  if (e.target.closest('#ts-rand')) rollTarget();
 });
 $('game').addEventListener('input', (e) => {
   const g = currentGame(cup);
   if (g && e.target.matches('.val input')) { draftFor(g).set(Number(e.target.dataset.tid), e.target.value); drawNext(); }
 });
 $('game').addEventListener('change', (e) => { if (e.target.id === 'ts-target') readTarget(); });
+// Zufallsziel 5 bis 25 s: das Feld läuft kurz durch, dann steht die Zahl.
+// Automatisch zu Beginn des Spiels und nach jedem Versuch (autoRoll).
+function rollTarget() {
+  let next;
+  do next = (5 + Math.floor(Math.random() * 21)) * 1000; while (next === target);
+  target = next;
+  clearInterval(rolling);
+  let k = 0;
+  rolling = setInterval(() => {
+    const inp = $('ts-target');
+    if (++k >= 12 || !inp) { settleRoll(); return; }
+    if (document.activeElement !== inp) { inp.value = 5 + Math.floor(Math.random() * 21); inp.classList.add('rolling'); }
+  }, 50);
+}
+function settleRoll() {
+  if (!rolling) return;
+  clearInterval(rolling);
+  rolling = 0;
+  const inp = $('ts-target');
+  if (inp) { inp.value = target / 1000; inp.classList.remove('rolling'); }
+}
+function autoRoll() {
+  const g = currentGame(cup);
+  const L = cup.live;
+  if (g?.kind !== 'timestop' || g.done || L?.kind !== 'timestop') return;
+  const lastId = Math.max(0, ...L.attempts.map((a) => a.id));
+  const fresh = !tsSeen.has(g.id) || lastId > tsSeen.get(g.id);
+  tsSeen.set(g.id, lastId);
+  if (fresh) rollTarget();
+}
+
 function readTarget() {
   const v = Math.round(Number(String($('ts-target')?.value ?? '').replace(',', '.')));
   if (Number.isFinite(v) && v >= 1 && v <= 120) target = v * 1000;
@@ -731,7 +763,7 @@ function drawTotals() {
 // Restzeit der offenen Quizfrage
 setInterval(() => {
   const el = $('q-left');
-  if (el && cup?.live?.endsAt) el.textContent = Math.max(0, Math.ceil((cup.live.endsAt - serverNow()) / 1000));
+  if (el && cup?.live?.endsAt) el.textContent = quizLeft(cup.live).num;
 }, 250);
 
 // --- Teams-Tab -------------------------------------------------------------
@@ -867,6 +899,7 @@ function render() {
   $('off').hidden = !!cup.on;
   $('main').hidden = !cup.on;
   if (!cup.on) { initNotches($('off').parentElement); return; }
+  autoRoll();
   drawViews();
   drawGame();
   drawTotals();
