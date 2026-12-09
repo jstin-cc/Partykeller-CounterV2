@@ -41,6 +41,14 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-09: **Strichstärke der Symbole** (D-140) — jede Icon-Linie
+ist so dick wie der Buchstabenstamm der Schrift daneben: Regel `.ico`/`--stem`
+in theme.css, Formen in js/icons.js für kräftige Linien neu gezeichnet
+(Stift, Papierkorb, Schlüssel, Auge). Angepasst: Pfeil in Knöpfen (drei
+Stufen), Plus, Admin-Menü, Protokoll, Archiv-Stift, PIN-Löschtaste (jetzt ←),
+Plus auf den Getränkekarten, Cup-Teamzeichen und Haken/Kreuz. Vorher
+gemessen (8 Stellen 17–51 % zu dünn), danach im Testserver nachgemessen.
+
 Seit 2026-12-08: **Persönlicher und reibungsloser** (D-139) — Onboarding
 zeigt auf Podest, Rangliste, Fun-Fact-Band und beim Nachbarn echte Gäste
 statt Beispielnamen; die Fußkarte im Profil grüßt mit Namen; nach Standby

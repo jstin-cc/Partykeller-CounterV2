@@ -322,10 +322,12 @@ try {
   .key.is-pressed { background: var(--accent); color: var(--accent-ink); transform: scale(0.96); transition-duration: 0s; }
   .key-gap { visibility: hidden; }
   .key-del { position: relative; }
+  /* Löschtaste: schlichter Pfeil nach links, Linie so kräftig wie die
+     Ziffern daneben (28 px / 800, D-140) */
   .key-del::before {
-    content: ''; position: absolute; inset: 0; margin: auto; width: 24px; height: 18px; background: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M8 1h14v16H8L1 9z M12 5.5l7 7 M19 5.5l-7 7' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M8 1h14v16H8L1 9z M12 5.5l7 7 M19 5.5l-7 7' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    content: ''; position: absolute; inset: 0; margin: auto; width: 26px; height: 20px; background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'%3E%3Cpath d='M10 3 3 10l7 7M3.5 10H23' fill='none' stroke='%23000' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 20'%3E%3Cpath d='M10 3 3 10l7 7M3.5 10H23' fill='none' stroke='%23000' stroke-width='4.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
   }
   @media (hover: hover) and (pointer: fine) {
     .key:hover { background: var(--bg-hi); }

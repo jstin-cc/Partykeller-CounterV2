@@ -14,8 +14,8 @@
   .cb { max-width: 760px; }
   .i-plus { position: relative; display: inline-block; width: 12px; height: 12px; flex: none; }
   .i-plus::before, .i-plus::after { content: ''; position: absolute; background: currentColor; border-radius: 1px; }
-  .i-plus::before { left: 0; right: 0; top: 50%; height: 1.8px; transform: translateY(-50%); }
-  .i-plus::after { top: 0; bottom: 0; left: 50%; width: 1.8px; transform: translateX(-50%); }
+  .i-plus::before { left: 0; right: 0; top: 50%; height: var(--stem); transform: translateY(-50%); }
+  .i-plus::after { top: 0; bottom: 0; left: 50%; width: var(--stem); transform: translateX(-50%); }
   .cb-top .brand { display: flex; align-items: center; gap: 12px; }
   .lbl { font-weight: 600; font-size: var(--fs-11); line-height: 1.1; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; }
   .field--sm { font-size: var(--fs-15); padding: 8px 12px; min-height: 42px; }

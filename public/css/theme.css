@@ -467,13 +467,21 @@ button { cursor: pointer; }
 .btn--icon { width: 44px; padding: 0; }
 .btn--icon.btn--sm { width: 34px; }
 
-/* Pfeil-Icon ↗ (zwei Kopien: eine fliegt raus, eine kommt rein) */
-.i-arrow { position: relative; display: inline-block; width: 11px; height: 11px; overflow: hidden; flex: none; }
+/* Pfeil-Icon ↗ (zwei Kopien: eine fliegt raus, eine kommt rein). Als Maske
+   nimmt er --stem nicht an, deshalb drei feste Linien passend zur Knopfschrift
+   (D-140): 11 px → 1,65 px, 13 px → 1,9 px, 15 px → 2,2 px. */
+.i-arrow {
+  position: relative; display: inline-block; width: 11px; height: 11px; overflow: hidden; flex: none;
+  --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 9.5 9.5 2.5M4 2.5h5.5V8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'/%3E%3C/svg%3E");
+}
+.btn .i-arrow { --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 9.5 9.5 2.5M4 2.5h5.5V8' fill='none' stroke='%23000' stroke-width='2.1' stroke-linecap='square'/%3E%3C/svg%3E"); }
+.btn--lg .i-arrow { --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 9.5 9.5 2.5M4 2.5h5.5V8' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='square'/%3E%3C/svg%3E"); }
+.btn--sm .i-arrow { --arrow-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 9.5 9.5 2.5M4 2.5h5.5V8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'/%3E%3C/svg%3E"); }
 .i-arrow::before, .i-arrow::after {
   content: ''; position: absolute; inset: 0;
   background: currentColor;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 9.5 9.5 2.5M4 2.5h5.5V8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 9.5 9.5 2.5M4 2.5h5.5V8' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='square'/%3E%3C/svg%3E") center / contain no-repeat;
+  -webkit-mask: var(--arrow-mask) center / contain no-repeat;
+  mask: var(--arrow-mask) center / contain no-repeat;
   transition: transform 0.5s var(--ease);
 }
 .i-arrow::after { transform: translate(-120%, 120%); }
@@ -666,6 +674,19 @@ button:not(:disabled):active, .btn:active { transform: scale(0.97); }
 .badge.is-won .badge-count { color: var(--accent); }
 .badge.is-today { color: var(--accent-ink); --notch-fill: var(--accent); --notch-line: var(--accent); }
 .badge.is-today .badge-name { color: var(--accent-ink); }
+
+/* Strich-Icons (D-140): Die Linie ist so dick wie der Buchstabenstamm der
+   Schrift daneben. --stem ist ein Bruchteil der Schriftgröße (em, gemessen an
+   Mona Sans), vector-effect hält ihn unabhängig von Icon-Größe und viewBox.
+   Ein Knopf mit anderer Schriftstärke setzt nur --stem um. Formen dafür liegen
+   in js/icons.js und sind auf kräftige Linien ausgelegt (wenig Details). */
+:root {
+  --stem-500: 0.1em; --stem-600: 0.125em; --stem-700: 0.145em;
+  --stem-800: 0.165em; --stem-900: 0.19em; --stem-serif: 0.065em;
+  --stem: var(--stem-700);
+}
+.ico { flex: none; overflow: visible; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.ico * { stroke-width: var(--stem); vector-effect: non-scaling-stroke; }
 
 /* Formulare */
 .field {

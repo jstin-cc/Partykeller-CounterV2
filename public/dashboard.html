@@ -284,16 +284,19 @@ try {
     text-transform: uppercase; letter-spacing: -0.03em;
     padding-top: 4px;
   }
-  /* Großes Plus als Kreis-Kontur; beim Drücken dreht es sich */
+  /* Großes Plus als Kreis-Kontur; beim Drücken dreht es sich. Die Balken
+     sind so kräftig wie der Getränkename (24 px / 800), der Ring bleibt
+     eine feine Kontur (D-140). */
   .drink-plus {
     position: relative; flex: none;
     width: 42px; height: 42px; border-radius: 50%;
     border: 1.5px solid currentColor;
+    font-size: var(--fs-24); --stem: var(--stem-800);
     transition: transform 0.45s var(--ease), background-color 0.2s ease, color 0.2s ease;
   }
   .drink-plus::before, .drink-plus::after {
     content: ''; position: absolute; left: 50%; top: 50%;
-    width: 16px; height: 2px; margin: -1px 0 0 -8px;
+    width: 16px; height: var(--stem); margin: calc(var(--stem) / -2) 0 0 -8px;
     background: currentColor; border-radius: 1px;
   }
   .drink-plus::after { transform: rotate(90deg); }

@@ -139,6 +139,7 @@ liest. In neuem Code die neuen Namen verwenden.
 
 Weitere Klassen: `.card` (flache Karte, 14 px Radius, Haarlinie), `.chip`
 (`.chip--accent`, `.chip--line`), `.badge` (Umriss-Kerbenkarte mit `.badge-icon` als Strich-SVG, `.badge-name`, `.notch-tag.badge-count`; Zustände `.is-won`, `.is-today`, D-093),
+`.ico` (Strich-SVG aus `js/icons.js`, Linie = `--stem` = Buchstabenstamm der Schrift daneben, D-140),
 `.tabs`/`.tab-btn`/`.tab-indicator` (Lime-Balken, `data-pos`, `--tabs`),
 `.field`, `.sec`/`.sec-title` (Abschnittszeile mit Lime-Quadrat), `.split`/`.cell`,
 `.avatar` (Initiale in der Serif), `.sheet`/`.sheet-grip` (Blatt von unten in einer unten ausgerichteten Abdunklung; Abgang über `leave()` der Abdunklung), `.farewell` (Lando-Fußkarte mit Gruß, Unterschrift und Aktion im Etikett; Dashboard und Archiv),

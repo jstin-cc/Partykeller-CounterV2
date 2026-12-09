@@ -1,12 +1,14 @@
 // Gemeinsame Bausteine des Silvester Cups (D-133) für TV, Dashboard und die
 // Spielleitung: Team-Zeichen, Zahlenformat, Tabellenstand.
 
-// Strich-Icons je Team-Farbe (1–6), im Kreis in der Teamfarbe
+// Strich-Icons je Team-Farbe (1–6), im Kreis in der Teamfarbe. Für die
+// kräftige Linie (D-140) mit wenig Details: ein Schaumrand, zwei Funken, kürzere Strahlen,
+// Katze ohne Mund.
 const ICONS = {
-  1: '<path d="M8 4h8l-1.5 16h-5z"/><path d="M8.6 9h6.8M9.1 14h5.8"/>',
-  2: '<path d="M4 20 9 7l8 8z"/><path d="M14 4l1 2M19 6l-2 1M18 10h2M12 3v1"/>',
-  3: '<path d="M5 20V8l3-4 2 4h4l2-4 3 4v12z"/><path d="M9 13h.01M15 13h.01M10.5 16.5 12 17.5l1.5-1"/>',
-  4: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
+  1: '<path d="M7.5 3.5h9l-1.6 17h-5.8z"/><path d="M8.2 9.5h7.6"/>',
+  2: '<path d="M4 20 9 7l8 8z"/><path d="M14.5 3.5l.8 2.2M20.5 9.5h-2.2"/>',
+  3: '<path d="M5 20V8l3-4 2 4h4l2-4 3 4v12z"/><path d="M9.5 13.5h.01M14.5 13.5h.01"/>',
+  4: '<path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2"/>',
   5: '<path d="M12 3c3 2 5 6 5 10l-2 3H9l-2-3c0-4 2-8 5-10z"/><path d="M9 16l-2 4M15 16l2 4M12 9h.01"/>',
   6: '<path d="M4 18h16M5 18 4 8l5 4 3-6 3 6 5-4-1 10"/>',
 };
