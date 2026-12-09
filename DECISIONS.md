@@ -530,7 +530,11 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   TV-Leiste blättert die Spielkarte mit Pfeilen durch die Spiele und zeigt
   die TV-Stufen des Spiels (Ansage · Spiel · Stand) zum Antippen; der Knopf
   „nächster Schritt“ schaltet den TV mit (Ansage → Spiel starten bzw. Quiz
-  starten → Zwischenstand → nächstes Spiel). Blättern stellt den TV auf die
+  starten → werten → Zwischenstand → nächstes Spiel). Auch das Werten
+  („Wertung speichern“, „Quiz werten“, „Time Stop werten“) liegt nur in
+  diesem Knopf, ausgegraut, bis etwas eingetragen ist bzw. Quiz oder Time
+  Stop stehen; es gibt keinen zweiten Wertungsknopf in der Karte. (D-142)
+  Die TV-Ansage zeigt keine Art-Chips mehr. Blättern stellt den TV auf die
   Ansage bzw. das Ergebnis. Aus, Teams und Sieger liegen eingeklappt
   darunter. Time Stop schlägt vor, wer als Nächstes dran ist (Team mit den
   wenigsten Versuchen, reihum, darin die Person mit den wenigsten). Ohne
@@ -685,3 +689,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-139 | 2026-12-08 | Persönlicher und reibungsloser: echte Namen im Onboarding, Gruß mit Namen, sofort neu verbinden |
 | D-140 | 2026-12-09 | Symbol-Linien so dick wie der Buchstabenstamm daneben (`.ico`, `--stem`, js/icons.js) |
 | D-141 | 2026-12-09 | Gestaltungsregeln: Laufweite als Token, verschachtelte Ecken, TV-Schrift ab 22 px, optische Mitte, 44-px-Flächen ohne Überlappen, Mischen-Farbe nur als Fläche |
+| D-142 | 2026-12-09 | Cup-Spielleitung: Werten im Knopf „nächster Schritt“ (ausgegraut bis bereit), keine Art-Chips auf der TV-Ansage |

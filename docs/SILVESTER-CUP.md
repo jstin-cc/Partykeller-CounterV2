@@ -25,10 +25,11 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
     Gesamtstand und eingeklappt „Fernseher“ für Aus, Teams und Sieger.
     Unten klebt ein Knopf für den **nächsten Schritt**, der TV läuft mit:
     („Teams zeigen“, nur vor dem ersten Spiel bei TV aus) → „Spiel
-    ansagen“ → „Spiel starten“ bzw. „Quiz starten“ → (spielen, werten;
-    der TV zeigt das Ergebnis) → „Zwischenstand zeigen“ → „Weiter:
-    nächstes Spiel“ → am Ende „Siegerehrung“. Während Quiz oder Time Stop
-    laufen, ist er weg. Ohne gewähltes Spiel gilt das erste offene.
+    ansagen“ → „Spiel starten“ bzw. „Quiz starten“ → „Wertung speichern“
+    bzw. „Quiz werten“ / „Time Stop werten“ (ausgegraut, bis etwas
+    eingetragen ist bzw. Quiz oder Time Stop stehen; der TV zeigt dann das
+    Ergebnis) → „Zwischenstand zeigen“ → „Weiter: nächstes Spiel“ → am
+    Ende „Siegerehrung“. Ohne gewähltes Spiel gilt das erste offene.
   - **Teams:** Name und Farbe (2 bis 6 Teams); Zuteilung der Gäste-Konten
     per Tipp auf das Team-Zeichen neben dem Namen (nochmal tippen nimmt
     raus), Namen ohne Team sind orange.
@@ -69,8 +70,8 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
   Lösungen, nur Fortschritt, eingeloggte Teams und Punkte.
 - „Pause“ lässt die laufende Frage zu Ende gehen und hält dann bei der
   Auflösung an, „Weiter“ macht mit Anlauf weiter. „Frage verwerfen“ nimmt
-  die laufende Frage aus der Wertung und springt zur nächsten. „Quiz jetzt
-  werten“ beendet ein angehaltenes Quiz vorzeitig.
+  die laufende Frage aus der Wertung und springt zur nächsten. „Quiz werten“
+  unten beendet ein angehaltenes Quiz auch vorzeitig.
 - **Fragensätze:** eingebaut ist nur der Probe-Satz. Weitere Sätze liegen in
   `data/cup-quiz.json` (gitignored, nie ins Repo) und erscheinen in der
   Satzauswahl des Plans. Format:
@@ -100,7 +101,7 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
   bei zwei Dritteln, Überziehen sieht man). Nach dem Stopp: Abweichung groß,
   „Zu früh“, „Zu spät“ oder „Volltreffer“ (bis 0,05 s) und der Platz des
   Versuchs. Versuche lassen sich löschen.
-- „Time Stop werten“: je Team die mittlere Abweichung aller Versuche.
+- „Time Stop werten“ (unten): je Team die mittlere Abweichung aller Versuche.
 
 ## TV-Ansichten
 

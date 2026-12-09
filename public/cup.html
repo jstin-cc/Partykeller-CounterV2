@@ -406,16 +406,38 @@ $('views').addEventListener('click', (e) => {
 });
 
 // Ablauf, ein Knopf je Schritt, der TV läuft mit: (Teams) → Ansage → Spiel
-// starten → [Wertung] → Zwischenstand → nächstes Spiel … → Siegerehrung.
-// Während Quiz oder Time Stop laufen, steuert die Karte.
+// starten → werten → Zwischenstand → nächstes Spiel … → Siegerehrung.
+// Werten ist ausgegraut, bis etwas eingetragen ist bzw. Quiz oder Time Stop
+// stehen.
 const liveBusy = () => {
   const L = cup.live;
   return (L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle';
 };
+function scoreStep(g) {
+  if (cup.view !== 'game') return null;
+  const L = cup.live?.kind === g.kind ? cup.live : null;
+  if (g.kind === 'result') {
+    if (g.done && !editing.has(g.id)) return null;
+    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g), run: () => saveResult(g) };
+  }
+  if (g.done) return null;
+  const finish = () => send({ type: 'cupFinish', gameId: g.id });
+  if (g.kind === 'quiz') {
+    const running = L && L.phase !== 'idle' && !L.hold;
+    return { key: 'finish', label: 'Quiz werten', disabled: !L?.asked || running, run: finish };
+  }
+  if (g.kind === 'timestop') {
+    const busy = L?.phase === 'ready' || L?.phase === 'running';
+    return { key: 'finish', label: 'Time Stop werten', disabled: !L?.attempts.length || busy, run: finish };
+  }
+  return null;
+}
 function nextStep() {
   const g = currentGame(cup);
   if (!g) return null;
   const L = cup.live;
+  const score = scoreStep(g);
+  if (score) return score;
   if (liveBusy()) return null;
   if (!g.done) {
     if (cup.view === 'off' && !cup.games.some((x) => x.done)) {
@@ -450,10 +472,11 @@ let step = null;
 function drawNext() {
   step = tab === 'spiel' ? nextStep() : null;
   $('next').hidden = !step;
-  if (step) paint($('next'), step.key, `<button type="button" class="btn btn--lg btn--block">${step.label} <span class="i-arrow"></span></button>`);
+  if (step) paint($('next'), `${step.key}|${step.label}|${!!step.disabled}`, `<button type="button" class="btn btn--lg btn--block"${step.disabled ? ' disabled' : ''}>${step.label} <span class="i-arrow"></span></button>`);
 }
 $('next').addEventListener('click', (e) => {
-  if (!step || !e.target.closest('button')) return;
+  if (!step || step.disabled || !e.target.closest('button')) return;
+  if (step.run) { step.run(); return; }
   for (const m of step.msgs) send(m);
   scrollTo({ top: 0, behavior: 'smooth' });
 });
@@ -486,8 +509,26 @@ function resultForm(g) {
       : `<div class="val"><input class="field field--sm num" inputmode="decimal" data-tid="${t.id}" value="${esc(d.get(t.id) ?? '')}"><span class="u">${esc(g.unit)}</span></div>`;
     return `<div class="trow">${teamMark(t)}<span class="nm">${esc(t.name)}</span>${input}</div>`;
   }).join('');
-  return `<div class="rows" id="rf">${rows}</div>
-    <div class="acts"><button type="button" class="btn btn--lg" id="rf-save">${g.done ? 'Wertung ändern' : 'Wertung speichern'} <span class="i-arrow"></span></button></div>`;
+  return `<div class="rows" id="rf">${rows}</div>`;
+}
+const draftFilled = (g) => [...draftFor(g).values()].some((v) => String(v).trim() !== '');
+
+function saveResult(g) {
+  const d = draftFor(g);
+  let results;
+  if (g.scoring === 'place') {
+    results = [...d].map(([teamId, place]) => ({ teamId, place }));
+  } else {
+    results = [];
+    for (const [teamId, txt] of d) {
+      if (String(txt).trim() === '') continue;
+      const value = Number(String(txt).replace(',', '.'));
+      if (!Number.isFinite(value)) { toast(`Ungültiger Wert bei ${teamById(teamId)?.name ?? 'Team'}`); return; }
+      results.push({ teamId, value });
+    }
+  }
+  if (!results.length) { toast('Noch nichts eingetragen'); return; }
+  send({ type: 'cupResultSave', gameId: g.id, results });
 }
 
 function quizPanel(g) {
@@ -525,8 +566,7 @@ function quizPanel(g) {
         : L.asked || cup.view === 'game' ? `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>` : ''}
       ${L.phase === 'question' ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizSkip">Frage verwerfen</button>' : ''}
     </div>
-    <div class="rows">${scores}</div>
-    ${!running && L.asked ? '<div class="acts"><button type="button" class="btn btn--dark" data-act="cupFinish">Quiz jetzt werten</button></div>' : ''}`;
+    <div class="rows">${scores}</div>`;
 }
 
 // Wer als Nächstes dran ist: Team mit den wenigsten Versuchen (bei Gleichstand
@@ -583,8 +623,7 @@ function tsPanel(g) {
       <button type="button" class="btn btn--quiet" id="ts-rand">Zufall</button>
     </div>
     <div class="who">${who}</div>
-    ${atts ? `<div class="rows">${atts}</div>` : ''}
-    <div class="acts"><button type="button" class="btn btn--dark" data-act="cupFinish"${busy || !L.attempts.length ? ' disabled' : ''}>Time Stop werten</button></div>`;
+    ${atts ? `<div class="rows">${atts}</div>` : ''}`;
 }
 
 function drawGame() {
@@ -638,9 +677,9 @@ $('game').addEventListener('click', (e) => {
   const stage = e.target.closest('[data-view]');
   if (stage) { send({ type: 'cupSetView', view: stage.dataset.view }); return; }
   const act = e.target.closest('[data-act]')?.dataset.act;
-  if (act === 'cupFinish' || act === 'cupGameReset') {
-    if (act === 'cupGameReset' && !armed(e.target.closest('[data-act]'), 'Wirklich verwerfen?')) return;
-    if (act === 'cupGameReset') drafts.delete(g.id);
+  if (act === 'cupGameReset') {
+    if (!armed(e.target.closest('[data-act]'), 'Wirklich verwerfen?')) return;
+    drafts.delete(g.id);
     send({ type: act, gameId: g.id });
     return;
   }
@@ -655,24 +694,6 @@ $('game').addEventListener('click', (e) => {
     const p = Number(pl.dataset.place);
     if (d.get(tid) === p) d.delete(tid); else d.set(tid, p);
     render();
-    return;
-  }
-  if (e.target.closest('#rf-save')) {
-    const d = draftFor(g);
-    let results;
-    if (g.scoring === 'place') {
-      results = [...d].map(([teamId, place]) => ({ teamId, place }));
-    } else {
-      results = [];
-      for (const [teamId, txt] of d) {
-        if (String(txt).trim() === '') continue;
-        const value = Number(String(txt).replace(',', '.'));
-        if (!Number.isFinite(value)) { toast(`Ungültiger Wert bei ${teamById(teamId)?.name ?? 'Team'}`); return; }
-        results.push({ teamId, value });
-      }
-    }
-    if (!results.length) { toast('Noch nichts eingetragen'); return; }
-    send({ type: 'cupResultSave', gameId: g.id, results });
     return;
   }
   const call = e.target.closest('[data-call]');
@@ -690,7 +711,7 @@ $('game').addEventListener('click', (e) => {
 });
 $('game').addEventListener('input', (e) => {
   const g = currentGame(cup);
-  if (g && e.target.matches('.val input')) draftFor(g).set(Number(e.target.dataset.tid), e.target.value);
+  if (g && e.target.matches('.val input')) { draftFor(g).set(Number(e.target.dataset.tid), e.target.value); drawNext(); }
 });
 $('game').addEventListener('change', (e) => { if (e.target.id === 'ts-target') readTarget(); });
 function readTarget() {

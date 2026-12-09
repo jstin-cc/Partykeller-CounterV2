@@ -1,5 +1,5 @@
 import {
-  teamMark, esc, ICON_OK, ICON_BAD, KIND_LABEL, SCORING_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
+  teamMark, esc, ICON_OK, ICON_BAD, KIND_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
   standings, standingsBefore, lastDone, currentGame, syncClock, serverNow,
 } from './cup-ui.js';
 import { initNotches, countUp } from './lando.js';
@@ -109,14 +109,6 @@ export function mountCupTv(root) {
         `<b>${pad2(i + 1)}</b>${esc(g.name)}<b>·</b>`).join('')}</span>`).join('')}</div></div>`;
   }
 
-  function chips(g) {
-    const c = [KIND_LABEL[g.kind]];
-    if (g.kind === 'result') c.push(SCORING_LABEL[g.scoring]);
-    if (g.kind === 'quiz' && cup.live?.kind === 'quiz') c.push(`${cup.live.count} Fragen`);
-    if (g.kind === 'timestop') c.push('Blind stoppen');
-    return c.map((x) => `<span class="chip chip--line">${esc(x)}</span>`).join('');
-  }
-
   function vIntro() {
     const g = currentGame(cup);
     if (!g) return vTeams();
@@ -128,7 +120,6 @@ export function mountCupTv(root) {
         <div class="cv-bignum cv-in"><span class="eyebrow">Spiel</span><div class="digits">${idx[0]}<span>${idx[1]}</span></div></div>
         <div class="cv-intro-r">
           <h2 class="t-impact cv-in" style="--ts:${titleSize(g.name, [200, 150, 120, 96])}px">${esc(g.name)}</h2>
-          <div class="cv-chips cv-in">${chips(g)}</div>
           <div class="cv-ladder cv-in" style="--n:${n}">${cup.points.slice(0, n).map((p, i) => `
             <div class="cv-rung" style="--r:${p / max}"><span class="eyebrow">${i + 1}. Platz</span><span class="num">${p}<small>P</small></span></div>`).join('')}</div>
         </div>
