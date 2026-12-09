@@ -28,7 +28,8 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
     ansagen“ → „Spiel starten“ bzw. „Quiz starten“ → „Wertung speichern“
     bzw. „Quiz werten“ / „Time Stop werten“ (ausgegraut, bis etwas
     eingetragen ist bzw. Quiz oder Time Stop stehen; der TV zeigt dann das
-    Ergebnis) → „Zwischenstand zeigen“ → „Weiter: nächstes Spiel“ → am
+    Ergebnis) → „Zwischenstand zeigen“ (nach dem letzten Spiel „Endstand
+    zeigen“) → „Weiter: nächstes Spiel“ → am
     Ende „Siegerehrung“. Ohne gewähltes Spiel gilt das erste offene.
   - **Teams:** Name und Farbe (2 bis 6 Teams); Zuteilung der Gäste-Konten
     per Tipp auf das Team-Zeichen neben dem Namen (nochmal tippen nimmt
@@ -54,7 +55,9 @@ mit Platz, Punkten und Rückstand. Teamfarben sind die Tokens `--t1` …
 
 Aus der Spielwertung ergibt sich die Platzierung (Gleichstand = gleicher
 Platz), daraus die Cup-Punkte nach „Punkte je Platz“. Alle Spiele zählen
-gleich, einen Faktor gibt es nicht.
+gleich, einen Faktor gibt es nicht. Im Gesamtstand teilen sich Teams mit
+gleichen Punkten den Platz; vorne steht, wer den Stand zuerst erreicht hat,
+der Aufholende überholt also nicht.
 Gewertete Spiele lassen sich ändern oder verwerfen.
 
 ### Quiz
@@ -64,8 +67,9 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
   der letzten Frage wird automatisch gewertet (Quizpunkte → Platzierung).
 - TV und alle Handys im Team zeigen Frage und vier Antworten. Die **erste
   Antwort eines Teams zählt**. Richtig gibt 500 Punkte plus bis zu 500
-  Zeitbonus. Haben alle Teams geantwortet, springt die Uhr auf 1 Sekunde,
-  danach wird aufgelöst.
+  Zeitbonus. Haben alle Teams geantwortet, verschwindet die Zahl, der Ring
+  (am Handy der Balken) schließt sich schnell, nach einer Sekunde wird
+  aufgelöst.
 - **Die Spielleitung spielt mit** und sieht deshalb weder Fragen noch
   Lösungen, nur Fortschritt, eingeloggte Teams und Punkte.
 - „Pause“ lässt die laufende Frage zu Ende gehen und hält dann bei der
@@ -87,8 +91,9 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
 ### Time Stop
 
 - Eine Person je Team kommt nach vorn und steht mit dem Rücken zum TV.
-  Die Spielleitung gibt eine Zielzeit in ganzen Sekunden ein (oder
-  „Zufall“, 5 bis 25 s) und
+  Die Zielzeit (ganze Sekunden) würfelt die Spielleitung zu Beginn des
+  Spiels und nach jedem Versuch selbst neu (5 bis 25 s, das Feld läuft kurz
+  durch); sie lässt sich überschreiben oder mit „Zufall“ neu würfeln. Dann
   tippt die Person an. Oben schlägt ein großer Knopf vor, wer dran ist
   (Team mit den wenigsten Versuchen, reihum, darin die Person mit den
   wenigsten); auch direkt nach einem Stopp ruft er die nächste Person auf.
@@ -105,9 +110,16 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
 
 ## TV-Ansichten
 
-Teams mit Aufstellung · Ansage (Spielnummer, Name, Punkte je Platz) ·
-Spiel (Ergebnis, Quiz, Time Stop) · Zwischenstand mit Zuwachs und
-Platzwechseln · Sieger mit Lorbeer und Feuerwerk. Der Cup liegt als eigene
+Teams mit Aufstellung · Ansage (Spielnummer, Name, eine Zeichnung zum
+Spiel) · Spiel (Quiz, Time Stop; Ergebnis-Spiele zeigen „Spiel läuft“ mit
+Titel, Zeichnung und den Teams samt Spielern, nach dem Werten das Ergebnis)
+· Zwischenstand mit Zuwachs und Platzwechseln, nach dem letzten Spiel
+„Endstand“ · Sieger mit Lorbeer und Feuerwerk. Die Zeichnung ergibt sich
+aus dem Spielnamen (Quiz, Orte, Turm, Musik, Auto/Rennen, Time Stop/Zeit,
+Geschicklichkeit, Brezel, Bier), sonst aus der Art (Ergebnis-Spiele: Pokal),
+`public/js/cup-art.js`. Große Titel brechen nie mitten im Wort, sie werden
+kleiner. Die Höhenlinien reichen über den ganzen Bildschirm, auch neben der
+16:9-Bühne. Der Cup liegt als eigene
 Ebene über der Rangliste; „Aus“ zeigt wieder die normale Rangliste.
 Wechsel laufen weich (D-136): Wer bei Time Stop aufgerufen wird, gleitet
 von links herein, Ziel und Skala folgen, die Ziel-Markierung wandert, neue
@@ -121,5 +133,6 @@ während Fragen und Antworten wechseln.
   `server/cup-quiz.js`.
 - Ein öffentlicher WS-Stand `{ type: 'cup', … }` für alle Geräte.
 - Frontend: `public/cup.html` (Spielleitung), `public/js/cup-tv.js`,
-  `public/js/cup-phone.js`, `public/js/cup-ui.js`, `public/css/cup.css`.
+  `public/js/cup-phone.js`, `public/js/cup-ui.js`, `public/js/cup-art.js`,
+  `public/css/cup.css`.
 - Der Cup steht nicht in der Vollsicherung.

@@ -1,4 +1,4 @@
-import { teamMark, esc, ICON_OK, ICON_BAD, fmtSec, fmtTarget, standings, currentGame, myTeam, syncClock, serverNow } from './cup-ui.js';
+import { teamMark, esc, ICON_OK, ICON_BAD, fmtSec, fmtTarget, standings, currentGame, myTeam, syncClock, serverNow, quizLeft, fitText } from './cup-ui.js';
 import { initNotches, enter, leave, replay } from './lando.js';
 
 // Silvester Cup am Handy (D-133): Team-Karte im Dashboard und zwei
@@ -48,7 +48,7 @@ export function mountCupPhone({ slot, playerId, send }) {
     card.dataset.team = team.color;
     card.innerHTML = `
       <div class="cup-card-top">
-        <div><span class="eyebrow">Dein Team</span><h2>${esc(team.name)}</h2></div>
+        <div><span class="eyebrow">Dein Team</span><h2 data-fit>${esc(team.name)}</h2></div>
         ${teamMark(team)}
       </div>
       <div class="cup-stats">
@@ -57,6 +57,7 @@ export function mountCupPhone({ slot, playerId, send }) {
         ${ahead > 0 ? `<div><span class="eyebrow">Rückstand</span><span class="num">${ahead}</span></div>` : ''}
       </div>
       <span class="notch-tag">${cur && !cur.done ? `Jetzt <span class="hl">${esc(cur.name)}</span>` : 'Silvester <span class="hl">Cup</span>'}</span>`;
+    fitText(card);
     initNotches(card.parentElement);
   }
 
@@ -198,9 +199,9 @@ export function mountCupPhone({ slot, playerId, send }) {
       return;
     }
     const bar = sheet.querySelector('#sh-bar'), num = sheet.querySelector('#sh-left');
-    const left = L.phase === 'question' ? Math.max(0, (L.endsAt - serverNow()) / 1000) : 0;
-    if (bar) bar.style.setProperty('--w', `${(left / L.seconds) * 100}%`);
-    if (num) num.textContent = L.phase === 'question' ? Math.ceil(left) : '';
+    const q = L.phase === 'question' ? quizLeft(L) : { frac: 0, num: '' };
+    if (bar) bar.style.setProperty('--w', `${q.frac * 100}%`);
+    if (num && num.textContent !== q.num) num.textContent = q.num;
     if (L.phase === 'question') raf = requestAnimationFrame(tick);
   }
   const tickSoon = () => { if (!raf) raf = requestAnimationFrame(tick); };

@@ -534,7 +534,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   („Wertung speichern“, „Quiz werten“, „Time Stop werten“) liegt nur in
   diesem Knopf, ausgegraut, bis etwas eingetragen ist bzw. Quiz oder Time
   Stop stehen; es gibt keinen zweiten Wertungsknopf in der Karte. (D-142)
-  Die TV-Ansage zeigt keine Art-Chips mehr. Blättern stellt den TV auf die
+  Die TV-Ansage zeigt keine Art-Chips mehr, statt der Punkte je Platz eine
+  Zeichnung zum Spiel (aus dem Namen, sonst der Art); Ergebnis-Spiele haben
+  zwischen Ansage und Ergebnis eine eigene Ansicht „Spiel läuft“. Große
+  Titel verkleinern sich statt im Wort zu brechen. Gleichstand im
+  Gesamtstand: vorne, wer den Stand zuerst erreicht hat; nach dem letzten
+  Spiel heißt der Stand „Endstand“. Time Stop würfelt das Ziel zu Beginn
+  und nach jedem Versuch neu. Haben alle Teams geantwortet, schließt sich
+  der Quiz-Ring schnell, statt auf 1 zu springen. (D-143) Blättern stellt den TV auf die
   Ansage bzw. das Ergebnis. Aus, Teams und Sieger liegen eingeklappt
   darunter. Time Stop schlägt vor, wer als Nächstes dran ist (Team mit den
   wenigsten Versuchen, reihum, darin die Person mit den wenigsten). Ohne
@@ -690,3 +697,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-140 | 2026-12-09 | Symbol-Linien so dick wie der Buchstabenstamm daneben (`.ico`, `--stem`, js/icons.js) |
 | D-141 | 2026-12-09 | Gestaltungsregeln: Laufweite als Token, verschachtelte Ecken, TV-Schrift ab 22 px, optische Mitte, 44-px-Flächen ohne Überlappen, Mischen-Farbe nur als Fläche |
 | D-142 | 2026-12-09 | Cup-Spielleitung: Werten im Knopf „nächster Schritt“ (ausgegraut bis bereit), keine Art-Chips auf der TV-Ansage |
+| D-143 | 2026-12-09 | Cup-TV: Zeichnung je Spiel, „Spiel läuft“, Titel ohne Wortbruch, Gleichstand nach Erreichen, Endstand, Zufallsziel bei Time Stop, Quiz-Ring schließt |
