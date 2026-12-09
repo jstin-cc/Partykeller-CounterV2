@@ -142,9 +142,9 @@ try {
   /* Teilnehmerzahl: große Zahl, Beschriftung als Eyebrow daneben */
   .tv-count { display: flex; align-items: flex-end; gap: 12px; line-height: 1; }
   .tv-count-n { display: block; font-size: 76px; line-height: 0.78; letter-spacing: -0.045em; color: var(--ink); }
-  .tv-count-l { font-size: 15px; color: var(--ink-muted); padding-bottom: 2px; text-align: left; white-space: nowrap; }
+  .tv-count-l { font-size: 22px; color: var(--ink-muted); padding-bottom: 2px; text-align: left; white-space: nowrap; }
   .tv-totals {
-    max-width: 100%; font-size: 14px; letter-spacing: 0.05em; color: var(--ink-muted);
+    max-width: 100%; font-size: 22px; letter-spacing: var(--track-caps); color: var(--ink-muted);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
@@ -159,7 +159,7 @@ try {
     padding: 6px 12px 5px;
     border-radius: var(--radius-sm);
     background: var(--accent); color: var(--accent-ink);
-    font-family: var(--font-sans); font-weight: 750; font-size: 14px; line-height: 1.2; letter-spacing: 0.01em;
+    font-family: var(--font-sans); font-weight: 750; font-size: 22px; line-height: 1.2; letter-spacing: var(--track-caps-bold);
     white-space: nowrap;
   }
   .pace-pill::after {
@@ -178,8 +178,8 @@ try {
     max-width: 100%; overflow: hidden;
     padding: 7px 14px 6px; border-radius: var(--radius-sm);
     border: 1px solid var(--line-strong);
-    font-family: var(--font-sans); font-weight: 700; font-size: 14px; line-height: 1;
-    text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-2);
+    font-family: var(--font-sans); font-weight: 700; font-size: 22px; line-height: 1;
+    text-transform: uppercase; letter-spacing: var(--track-caps-bold); color: var(--ink-2);
     white-space: nowrap;
   }
   .season-countdown b { font-size: 30px; font-weight: 800; letter-spacing: -0.03em; color: var(--accent-text); }
@@ -202,7 +202,7 @@ try {
   .qr-copy { position: absolute; left: 128px; right: 16px; top: 14px; height: 96px; display: flex; flex-direction: column; justify-content: center; }
   .qr-title { font-weight: 800; text-transform: uppercase; font-size: 30px; line-height: 0.86; letter-spacing: -0.03em; }
   .qr-title .t-serif { display: block; text-transform: none; font-size: 1.08em; letter-spacing: -0.01em; }
-  .qr-card .notch-tag { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; }
+  .qr-card .notch-tag { font-size: 22px; font-weight: 700; letter-spacing: var(--track-caps-bold); }
 
   /* ======================= Board ======================= */
   #board { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 26px; }
@@ -213,7 +213,7 @@ try {
   .tv-kicker-row { display: flex; align-items: center; min-width: 0; margin: 0 0 20px; }
   .tv-kicker-row:has(> #season-countdown:not([hidden])) { margin-bottom: 16px; }
   .tv-kicker-row:has(> #season-countdown:not([hidden])) > .tv-kicker { display: none; }
-  .tv-kicker { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 15px; letter-spacing: 0.08em; color: var(--ink-muted); }
+  .tv-kicker { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 22px; letter-spacing: var(--track-caps); color: var(--ink-muted); }
   .tv-kicker::before { content: ''; width: 8px; height: 8px; border-radius: 1px; background: var(--accent); }
   /* #board-subtitle: JS setzt zwei Zeilen — Grotesk + Serif-Akzentwort */
   .tv-headline { font-size: clamp(44px, 17cqw, 116px); line-height: 0.86; }
@@ -307,7 +307,7 @@ try {
   #pod-1 .podium-badge { font-size: 124px; }
   #pod-2 .podium-badge { font-size: 96px; }
   #pod-3 .podium-badge { font-size: 88px; }
-  .pod-kicker { position: absolute; right: 20px; top: 18px; color: inherit; opacity: 0.62; font-size: 12.5px; }
+  .pod-kicker { position: absolute; right: 20px; top: 18px; color: inherit; opacity: 0.62; font-size: 22px; }
   .podium-card .total {
     position: absolute; right: 20px;
     line-height: 0.78; letter-spacing: -0.05em;
@@ -317,13 +317,14 @@ try {
   #pod-1 .total { font-size: 132px; bottom: 58px; }
   #pod-2 .total { font-size: 100px; bottom: 52px; }
   #pod-3 .total { font-size: 88px; bottom: 50px; }
-  /* Getränke im Etikett: farbig auf dem Seitengrund */
+  /* Getränke im Etikett: nur Zahlen, farbig wie die Tabellenköpfe (D-141:
+     ab 22 px passen „Bier/Shots/Mischen“ nicht mehr ins Etikett) */
   /* links wenig Polster: das Etikett beginnt erst hinter der Schräge */
-  .podium-card .drinks { font-size: 14px; font-weight: 750; letter-spacing: 0.01em; gap: 0; padding-left: 8px; }
+  .podium-card .drinks { font-size: 22px; font-weight: 750; letter-spacing: var(--track-caps-bold); gap: 0; padding-left: 8px; }
   .drinks [data-f="beers"] { color: var(--beer); }
   .drinks [data-f="shots"] { color: var(--shot); }
   .drinks [data-f="mixes"] { color: var(--mix-text); }
-  .drinks .sep { color: var(--ink-faint); padding: 0 5px; }
+  .drinks .sep { color: var(--ink-faint); padding: 0 10px; }
   /* Platzwechsel: .is-notched unterdrückt box-shadow — deshalb leuchtet die
      Karte hier über drop-shadow, das der Kerben-Form folgt */
   .podium-card.pk-flash { animation: tv-podflash 0.95s ease; }
@@ -339,7 +340,7 @@ try {
     flex-shrink: 0;
     display: flex; align-items: center; gap: var(--c-gap);
     padding: 0 20px 12px 14px;
-    font-size: 13.5px; letter-spacing: 0.08em;
+    font-size: 22px; letter-spacing: var(--track-caps);
   }
   .thead > span { flex: none; }
   .th-rank { width: var(--w-rank); }
@@ -430,13 +431,13 @@ try {
     display: flex; align-items: center;
     padding: 8px 12px 7px; border-radius: 6px;
     background: var(--accent); color: var(--accent-ink);
-    font-family: var(--font-sans); font-weight: 800; font-size: 14px;
-    text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
+    font-family: var(--font-sans); font-weight: 800; font-size: 22px;
+    text-transform: uppercase; letter-spacing: var(--track-caps-bold); white-space: nowrap;
     transition: opacity 0.4s;
   }
   #funfact-text {
     font-family: var(--font-serif); font-weight: 400; font-size: 42px; line-height: 1.15;
-    letter-spacing: 0.005em; color: var(--ink);
+    letter-spacing: var(--track-serif); color: var(--ink);
     min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     transition: opacity 0.4s;
   }
@@ -495,7 +496,7 @@ try {
   .poster-front .who { font-family: var(--font-serif); font-size: 88px; line-height: 1; padding: 2px 28px 14px; }
   .poster-front .cnt {
     display: flex; align-items: baseline; gap: 12px; padding: 6px 22px;
-    font-weight: 800; font-size: 28px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted);
+    font-weight: 800; font-size: 28px; text-transform: uppercase; letter-spacing: var(--track-btn); color: var(--ink-muted);
   }
   .poster-front .cnt .num { font-size: 52px; color: var(--ink); letter-spacing: -0.03em; }
   .poster-front .who, .poster-front .cnt { animation: poster-rise 0.8s var(--ease) 0.6s both; }
@@ -567,7 +568,7 @@ try {
           <div id="totals" class="eyebrow tv-totals">0 Bier · 0 Shots gesamt</div>
           <div id="pace-pill" class="pace-pill" hidden>🔥 Auf Rekordkurs!</div>
         </div>
-        <div class="qr-card" data-notch="tabW:124;tabH:34;r:14;slant:20">
+        <div class="qr-card" data-notch="tabW:172;tabH:38;r:14;slant:20">
           <div id="qr"></div>
           <div class="qr-copy">
             <span class="qr-title">Scan <span class="t-serif">zum Beitreten</span></span>
@@ -751,9 +752,9 @@ function fillPodium(el, p, slot) {
   const totalEl = el.querySelector('[data-f=total]');
   el.querySelector('[data-f=name]').textContent = p.name;
   totalEl.textContent = p.total;
-  el.querySelector('[data-f=beers]').textContent = `${p.beers} Bier`;
-  el.querySelector('[data-f=shots]').textContent = `${p.shots} Shots`;
-  el.querySelector('[data-f=mixes]').textContent = fmtMixes(p.mixes);
+  el.querySelector('[data-f=beers]').textContent = p.beers;
+  el.querySelector('[data-f=shots]').textContent = p.shots;
+  el.querySelector('[data-f=mixes]').textContent = p.mixes;
   fitDrinks(el.querySelector('.drinks'));
 
   const prev = prevPod[slot];
@@ -772,14 +773,14 @@ function fillPodium(el, p, slot) {
 // Getränke-Etikett in der Kerbe: hat feste Breite (tabW). Bei großen Zahlen
 // wird die Schrift so weit verkleinert, dass die Zeile hineinpasst (rein
 // optisch; offsetLeft/-Width sind Bühnen-px, unabhängig von der Skalierung).
-const DRINKS_SIZE = 14;
+const DRINKS_SIZE = 22;
 function fitDrinks(tag) {
   tag.style.fontSize = '';
   const first = tag.firstElementChild, last = tag.lastElementChild;
   const need = last.offsetLeft + last.offsetWidth - first.offsetLeft;
   const cs = getComputedStyle(tag);
   const avail = tag.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  if (avail > 0 && need > avail) tag.style.fontSize = `${Math.max(11, Math.floor(DRINKS_SIZE * avail / need * 10) / 10)}px`;
+  if (avail > 0 && need > avail) tag.style.fontSize = `${Math.max(18, Math.floor(DRINKS_SIZE * avail / need * 10) / 10)}px`;
 }
 document.fonts?.ready.then(() => document.querySelectorAll('.podium-card .drinks').forEach(fitDrinks));
 

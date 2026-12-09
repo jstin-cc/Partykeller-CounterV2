@@ -64,10 +64,10 @@ try {
   .i-search { --mi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E"); }
 
   /* --- Felder: .field aus theme.css, dazu eine kompakte Variante --- */
-  .field--sm { font-size: 14.5px; padding: 8px 12px; min-height: 42px; }
+  .field--sm { font-size: var(--fs-15); padding: 8px 12px; min-height: 44px; }
   select.field { cursor: pointer; }
   textarea.field { resize: none; line-height: 1.4; }
-  .lbl { font-weight: 600; font-size: var(--fs-11); line-height: 1.1; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .lbl { font-weight: 600; font-size: var(--fs-11); line-height: 1.1; color: var(--ink-muted); text-transform: uppercase; letter-spacing: var(--track-caps); }
   .hint { font-size: var(--fs-13); line-height: 1.45; color: var(--ink-muted); }
   .hint:empty { display: none; }
   .error-banner {
@@ -78,7 +78,7 @@ try {
   /* Kleiner Zurück-Link (Versalien, Pfeil nach links) */
   .back {
     display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-    font-size: var(--fs-11); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    font-size: var(--fs-11); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-caps-bold);
     color: var(--ink-muted); text-decoration: none; transition: color 0.3s var(--ease);
   }
   .back::before {
@@ -288,7 +288,7 @@ try {
   #p-rows { display: flex; flex-direction: column; }
   /* Stunden-Trenner: Eyebrow und Anzahl über einer kräftigen Haarlinie */
   .p-hour { display: flex; align-items: center; gap: 8px; padding: 20px 4px 8px; font-size: var(--fs-11); color: var(--ink-muted); font-variant-numeric: proportional-nums; }
-  .p-hour b { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent-text); }
+  .p-hour b { font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-caps-bold); color: var(--accent-text); }
   .p-hour + .p-row, .p-hour + .p-edit { border-top: 1px solid var(--line-strong); }
   #p-rows > .p-hour:first-child { padding-top: 4px; }
   .p-row {
@@ -304,21 +304,21 @@ try {
   .p-name .n { font-weight: 700; font-size: var(--fs-15); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Doppeltipp-Hinweis: kleiner Zweitakzent-Stempel */
   .p-flag {
-    font-size: var(--fs-11); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; white-space: nowrap;
+    font-size: var(--fs-11); font-weight: 800; text-transform: uppercase; letter-spacing: var(--track-caps-bold); white-space: nowrap;
     color: var(--accent-2-ink); background: var(--accent-2); padding: 2px 6px; border-radius: 4px;
   }
   /* Getränk als Pille in der Getränkefarbe, Schrift im Kontrast */
   .p-pill {
     width: 96px; flex: none; text-align: center; padding: 4px 0; border-radius: var(--radius-sm);
-    font-weight: 800; font-size: var(--fs-11); text-transform: uppercase; letter-spacing: 0.05em;
+    font-weight: 800; font-size: var(--fs-11); text-transform: uppercase; letter-spacing: var(--track-caps-bold);
     background: var(--c); color: var(--on);
   }
   .p-pill.beer { --c: var(--beer); --on: var(--beer-ink); }
   .p-pill.shot { --c: var(--shot); --on: var(--shot-ink); }
   .p-pill.mix { --c: var(--mixc); --on: var(--mixc-ink); }
-  .p-act { width: 76px; flex: none; display: flex; gap: 6px; justify-content: flex-end; }
+  .p-act { width: 88px; flex: none; display: flex; gap: 8px; justify-content: flex-end; }
   .p-ico {
-    width: 34px; height: 34px; padding: 0; border-radius: var(--radius-sm);
+    width: 40px; height: 40px; padding: 0; border-radius: var(--radius-sm);
     display: flex; align-items: center; justify-content: center;
     background: transparent; border: 1px solid var(--line-strong); color: var(--ink);
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
@@ -353,7 +353,7 @@ try {
   .p-seg { display: flex; gap: 6px; }
   .p-seg button {
     min-height: 42px; padding: 0 12px; border-radius: var(--radius-sm);
-    font-weight: 700; font-size: var(--fs-12); text-transform: uppercase; letter-spacing: 0.03em;
+    font-weight: 700; font-size: var(--fs-12); text-transform: uppercase; letter-spacing: var(--track-caps-bold);
     background: transparent; color: var(--ink-2); border: 1px solid var(--line-strong);
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
   }
@@ -371,7 +371,7 @@ try {
   .p-totals > div { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 2px 12px; border-left: 1px solid var(--line); }
   .p-totals > div:first-child { padding-left: 0; border-left: none; }
   .p-totals .num { font-size: var(--fs-40); line-height: 0.85; display: block; }
-  .p-totals .lbl2 { font-size: var(--fs-11); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); }
+  .p-totals .lbl2 { font-size: var(--fs-11); font-weight: 600; text-transform: uppercase; letter-spacing: var(--track-caps); color: var(--ink-muted); }
   .p-hist-wrap { border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
   .p-hist { display: flex; align-items: flex-end; gap: 4px; height: 84px; }
   .p-hist > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; min-width: 0; }
@@ -395,7 +395,7 @@ try {
   /* --- TV-Anzeige ------------------------------------------------------ */
   .sl { display: grid; grid-template-columns: 96px minmax(0, 1fr) 64px; align-items: center; gap: 12px; font-size: var(--fs-13); color: var(--ink-2); }
   .sl b { color: var(--ink); font-size: var(--fs-13); text-align: right; }
-  .sl input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 26px; background: transparent; cursor: pointer; margin: 0; }
+  .sl input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; cursor: pointer; margin: 0; }
   .sl input[type="range"]::-webkit-slider-runnable-track { height: 3px; border-radius: 2px; background: var(--line-strong); }
   .sl input[type="range"]::-moz-range-track { height: 3px; border-radius: 2px; background: var(--line-strong); }
   .sl input[type="range"]::-moz-range-progress { height: 3px; border-radius: 2px; background: var(--accent); }
@@ -417,7 +417,7 @@ try {
   @keyframes live-pulse { 50% { opacity: 0.25; } }
   .fact-chip {
     flex: none; font-weight: 700; font-size: var(--fs-11); line-height: 1.2;
-    text-transform: uppercase; letter-spacing: 0.06em;
+    text-transform: uppercase; letter-spacing: var(--track-caps-bold);
     border: 1px solid currentColor; border-radius: 5px; padding: 2px 6px; margin-top: 2px;
   }
   /* Rekord gefüllt, Heute nur als Umriss: beide Akzenttöne liegen sonst zu nah beieinander */
@@ -458,7 +458,7 @@ try {
   .set-row + .set-row { border-top: 1px solid var(--line); padding-top: 12px; }
   .join-line { display: flex; gap: 8px; }
   .join-line .field { flex: 1; min-width: 0; }
-  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: var(--fs-13); line-height: 1.4; color: var(--ink-2); cursor: pointer; }
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; font-size: var(--fs-13); line-height: 1.4; color: var(--ink-2); cursor: pointer; }
   .switch {
     appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
     width: 46px; height: 26px; border-radius: 999px; position: relative;
@@ -477,6 +477,12 @@ try {
   .demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .demo-grid > .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .demo-grid > .btn { white-space: normal; text-align: center; line-height: 1.15; padding-block: 6px; }
+  /* Touch: Knopf 34 + Zeilenabstand 12 = 46 px je Reihe, sonst überlappen
+     die 44-px-Trefferflächen; eigenes ⋯ auf volle 34 px (D-141) */
+  @media (pointer: coarse) {
+    .demo-grid { row-gap: 12px; }
+    .own .more { height: 34px; }
+  }
   .btn[data-demo].is-sent { --btn-bg: var(--accent); --btn-ink: var(--accent-ink); --btn-line: var(--accent); }
 
   /* Danger Zone: Kerben-Karte mit roter Kontur und feiner Schraffur */
@@ -620,7 +626,7 @@ try {
     .adm-title { font-size: var(--fs-40); }
     .hero-side { display: none; }
     .sub-row .sub-area { display: none; }
-    .m-tabs .tab-btn { font-size: var(--fs-11); letter-spacing: 0.01em; padding: 8px 2px; }
+    .m-tabs .tab-btn { font-size: var(--fs-11); letter-spacing: var(--track-caps-bold); padding: 8px 2px; }
     .view-title { font-size: var(--fs-32); }
     .field--sm { font-size: 16px; }
     .k-tools { flex-wrap: wrap; }
@@ -636,7 +642,7 @@ try {
     .k-row { row-gap: 6px; }
     .st-group { display: flex; grid-column: 2 / -1; grid-row: 2; gap: 16px; }
     .st { width: auto; justify-content: flex-start; gap: 6px; font-size: var(--fs-13); }
-    .st .st-l { display: inline; font-size: var(--fs-11); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
+    .st .st-l { display: inline; font-size: var(--fs-11); font-weight: 700; letter-spacing: var(--track-caps-bold); text-transform: uppercase; color: var(--ink-muted); }
     .sl { grid-template-columns: 88px minmax(0, 1fr) 60px; }
     /* Protokoll am Handy: kompakte Zeilen, ein Tipp öffnet das Blatt */
     .p-tools { flex-wrap: wrap; }
@@ -2386,7 +2392,8 @@ function renderProtoSide() {
   const live = proto.entries;
   const totals = $('p-totals');
   totals.textContent = '';
-  for (const [k, color] of [['beer', 'var(--beer)'], ['shot', 'var(--shot)'], ['mix', 'var(--mixc)']]) {
+  // Mischen als Schrift in --mix-text, --mixc ist nur Fläche (D-130, D-141)
+  for (const [k, color] of [['beer', 'var(--beer)'], ['shot', 'var(--shot)'], ['mix', 'var(--mix-text)']]) {
     const cell = document.createElement('div');
     const num = document.createElement('span');
     num.className = 'num';

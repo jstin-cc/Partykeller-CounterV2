@@ -401,19 +401,47 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   4,5:1 auf Grund und Karten, auch `--ink-faint` und `--accent-text` auf
   Creme; Rahmen von Eingabefeldern und Umriss-Knöpfen nutzen
   `--line-control` (mind. 3:1). Getränkefarben, die als Schrift zu dunkel
-  sind, haben eigene Schrift-Tokens (`--mix-text`). (D-130)
+  sind, haben eigene Schrift-Tokens (`--mix-text`): `--mixc` ist nur Fläche
+  (Balken, Punkte, Getränke-Quadrate), Schrift in Mischen-Farbe nimmt
+  `--mix-text`. `--ink-faint` nicht für Text unter 24 px auf `--surface-2`.
+  (D-130, D-141)
 - **Schriftskala:** feste Schriftgrößen nur als Token `--fs-11` bis `--fs-80`
   (11 · 12 · 13 · 15 · 17 · 19 · 21 · 24 · 28 · 32 · 40 · 48 · 64 · 80).
   Ausnahmen: Eingabefelder 16 px (sonst zoomt iOS), Avatar-Initialen und
   Deko-Ziffern (an die Form gebunden), fließende `clamp()`-Titel, SVG-Text.
   (D-131)
+- **TV-Schrift:** Auf der 1080er-Bühne (Hauptansicht und Cup-TV) ist Text
+  mindestens 22 px groß, also so groß wie 11 px am Handy aus dreifachem
+  Abstand. Ausgenommen sind Avatar-Initialen. Wo „Bier/Shots/Mischen“ bei
+  22 px nicht ins Podest-Etikett passen, stehen nur die Zahlen in den
+  Getränkefarben. (D-141)
+- **Laufweite** als Token nach Größe und Stärke: Versalien bis 12 px und
+  Stärke ≤ 650 `--track-caps` (0,06 em), ab 700 `--track-caps-bold`
+  (0,04 em); Knopftext 13–15 px `--track-btn` (0,02 em); Überschriften
+  `--track-tight` (−0,02), Display `--track-display` (−0,03), große Zahlen
+  `--track-num` (−0,05), Serif `--track-serif` (−0,01). Auf dem TV zählt
+  die halbe Bühnengröße (22 px dort ≈ 11 px am Handy). Wo der Platz fest ist
+  (Kerben-Etiketten, Text neben einem Namen), eine Stufe enger. Ausnahme:
+  Kennzahl-Labels im Abend-Archiv bleiben bei 0,02 em, damit vier
+  nebeneinander ab 360 px passen. (D-141)
+- **Verschachtelte Ecken:** Innen = außen − Rand − Abstand, sobald der
+  Innenabstand kleiner als der äußere Radius ist (Reiter in der Reiterleiste
+  über `--radius-in`, Antworttasten im Cup). (D-141)
+- **Optische Mitte:** Initialen im Avatar sitzen per `text-box: trim-both cap
+  alphabetic` auf der Versalhöhe statt auf der Zeilenbox (`@supports`,
+  Firefox behält die alte Zentrierung). (D-141)
 - **Abstände** im 4-px-Raster (4, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64 …);
   2 und 6 px nur für Feinheiten, 1 px für optische Korrekturen, fließende
   `clamp()`-Abstände bleiben. (D-131)
 - **Trefferflächen:** Auf Touch-Geräten (`pointer: coarse`) bekommen kleine
   Bedienelemente (kleine Knöpfe, Reiter, Wortmarke, Zurück, ⋯-Menü,
-  Überspringen) eine unsichtbare Fläche von mindestens 44 × 44 px; optisch
-  bleiben sie gleich. (D-131)
+  Überspringen, Dock-Pille, Farbpunkte, Effekt-Knöpfe) eine unsichtbare Fläche
+  von mindestens 44 × 44 px; optisch bleiben sie gleich. Liegen mehrere
+  untereinander oder nebeneinander, beträgt der Abstand von Mitte zu Mitte
+  mindestens 44 px, sonst überlappen die Flächen. Ein `inset` zählt ab der
+  Innenkante, ein Rand muss mit dazugerechnet werden. Neben Löschknöpfen
+  mindestens 8 px Luft. Eingabefelder und Schalterzeilen im Admin sind
+  mindestens 44 px hoch. (D-131, D-141)
 - **Strichstärke der Symbole:** Eine Icon-Linie ist so dick wie der
   Buchstabenstamm der Schrift daneben (Mona Sans: 500 → 0,1 em, 600 → 0,125,
   700 → 0,145, 800 → 0,165, 900 → 0,19; Instrument Serif 0,065 em).
@@ -656,3 +684,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-138 | 2026-12-08 | Abendsieger erst nach Ende des Abends, laufender Abend „führt gerade“ |
 | D-139 | 2026-12-08 | Persönlicher und reibungsloser: echte Namen im Onboarding, Gruß mit Namen, sofort neu verbinden |
 | D-140 | 2026-12-09 | Symbol-Linien so dick wie der Buchstabenstamm daneben (`.ico`, `--stem`, js/icons.js) |
+| D-141 | 2026-12-09 | Gestaltungsregeln: Laufweite als Token, verschachtelte Ecken, TV-Schrift ab 22 px, optische Mitte, 44-px-Flächen ohne Überlappen, Mischen-Farbe nur als Fläche |

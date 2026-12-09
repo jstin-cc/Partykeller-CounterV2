@@ -41,6 +41,18 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-09: **Gestaltungsregeln im Check** (D-141) — acht Regeln
+durchgemessen und umgesetzt: Laufweite als Token (`--track-*`, 40 Stellen),
+verschachtelte Ecken (Reiterleiste, Cup-Antworttasten), TV-Text ab 22 px
+(Podest-Etikett nur noch Zahlen), Avatar-Initialen optisch mittig
+(`text-box`), 44-px-Trefferflächen ohne Überlappen (Dock-Pille, Admin-Felder,
+Schalterzeilen, Regler, Effekt-Knöpfe, Cup-Farbpunkte, PIN-Schließen,
+Zurück im Cup), Kontrast (Mischen-Schrift über `--mix-text`, Cup-Schloss).
+Mischen-Farbe als Fläche bleibt. Am Handy (375 und 320 px, Touch) alle
+Seiten geprüft; dabei behoben: Cup-Schalter ragte bei 320 px über den Rand,
+Fußkarte stapelt ihre zwei Zeilen unter 360 px, „Weniger gewinnt“ bricht um.
+Allgemeine Lehren in [docs/DESIGNREGELN-ALLGEMEIN.md](docs/DESIGNREGELN-ALLGEMEIN.md).
+
 Seit 2026-12-09: **Strichstärke der Symbole** (D-140) — jede Icon-Linie
 ist so dick wie der Buchstabenstamm der Schrift daneben: Regel `.ico`/`--stem`
 in theme.css, Formen in js/icons.js für kräftige Linien neu gezeichnet
