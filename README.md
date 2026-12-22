@@ -262,8 +262,8 @@ Im Admin-Bereich unter **Einrichtung → Sicherung** (auf dem Handy im Reiter *M
 - **⬇ Backup herunterladen** speichert den kompletten Bereich als eine
   JSON-Datei (`partykeller-backup-2026-09-01.json`): alle Nutzer mit ID,
   PIN-Hash, Zählern und Sichtbarkeit, das gesamte Getränke-Log, die
-  Einstellungen (TV-Ansicht, Abend-Namen, QR-Adresse, Tempi) und die eigenen
-  Fun-Facts. Am besten nach jedem Abend einmal auf einen USB-Stick oder in die
+  Einstellungen (TV-Ansicht, Abend-Namen, QR-Adresse, Tempi), die eigenen
+  Fun-Facts und der Silvester Cup. Am besten nach jedem Abend einmal auf einen USB-Stick oder in die
   Cloud legen.
 - **⬆ Backup einspielen** stellt daraus alles wieder her — z. B. auf einem
   neuen Laptop oder nach einer kaputten SD-Karte. Das **ersetzt** den
@@ -273,10 +273,12 @@ Im Admin-Bereich unter **Einrichtung → Sicherung** (auf dem Handy im Reiter *M
 
 Zusätzlich sichert der Server **automatisch**: Beim ersten Getränk eines
 Abends legt er je Bereich eine Sicherung nach `data/backups/` (z. B.
-`partykeller-auto-2026-10-29.json`), immer die drei jüngsten bleiben liegen.
+`partykeller-auto-2026-10-29.json`), dazu den laufenden Abend spätestens alle
+15 Minuten (`…-laufend.json`). Die drei jüngsten Tage bleiben liegen.
 Die Dateien sind gitignored und lassen sich genauso über **⬆ Backup
-einspielen** zurückholen. Sie liegen auf demselben Rechner — gegen eine
-kaputte Platte hilft weiterhin nur die Kopie auf dem USB-Stick (D-121).
+einspielen** zurückholen. Sie liegen auf demselben Rechner; gegen eine
+kaputte Platte hilft ein USB-Stick: `BACKUP_COPY_DIR=E:/partykeller-backup` in
+der `.env` legt jede Sicherung zusätzlich dort ab (D-121, D-145).
 
 Alte Youngstars-Sicherungen lassen sich nicht einspielen.
 

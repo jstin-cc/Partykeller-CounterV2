@@ -10,8 +10,8 @@ import { createCup } from './cup.js';
 // fetter Grotesk), `title` der Name im Fenstertitel, `label` der
 // Kurzname (Manifest). `broadcast` wird von
 // setupWs() gesetzt und schickt den State an alle WebSocket-Clients.
-// `backups` sichert beim ersten Getränk des Tages nach `backups/` neben der
-// Datenbank (D-121); `clients` zählt die verbundenen Geräte (D-123).
+// `backups` sichert den Abend nach `backups/` neben der Datenbank (D-121,
+// D-145); `exportBackup` ist die Vollsicherung samt Cup; `clients` zählt die verbundenen Geräte (D-123).
 export const areas = [
   {
     id: 'partykeller',
@@ -39,7 +39,8 @@ export const areas = [
 
 for (const area of areas) {
   const dbPath = area.id === 'youngstars' ? config.youngstarsDbPath : config.dbPath;
-  area.backups = createAutoBackup(area, path.join(path.dirname(dbPath), 'backups'));
+  area.exportBackup = () => ({ ...area.db.exportBackup(), cup: area.cup.exportData(), area: area.id });
+  area.backups = createAutoBackup(area, path.join(path.dirname(dbPath), 'backups'), { copyDir: config.backupCopyDir });
   // Silvester Cup (D-133): eigene Tabellen, im Admin zuschaltbar
   area.cup = createCup(area, { sqlite: area.db.sqlite, dataDir: path.dirname(dbPath) });
 }

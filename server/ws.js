@@ -10,7 +10,7 @@ const MAX_TAP_AGE_MS = 12 * 3600 * 1000;
 
 // Nachrichten-Contract siehe PLAN.md §5; Server validiert alles.
 // Ein Handler-Satz pro Bereich (D-019): db und Increment-Buckets hängen am
-// jeweiligen Bereich (seit D-080 nur noch der Partykeller).
+// jeweiligen Bereich (D-110).
 function createHandlers(area) {
   const db = area.db;
 
@@ -178,13 +178,14 @@ function createHandlers(area) {
       // Eigenes Lösch-Passwort (RESET_PASSWORD, getrennt vom Admin-Login),
       // zeitkonstant verglichen und mit demselben Fehlversuch-Limit wie die
       // Logins und der Backup-Import.
-      const wait = loginLimiter.blockedFor(ip);
+      const limitKey = `${ip}|reset`;
+      const wait = loginLimiter.blockedFor(limitKey);
       if (wait !== null) throw new Error(`Zu viele Fehlversuche – bitte ${wait} Sekunden warten.`);
       if (!checkPassword(password, config.resetPassword)) {
-        loginLimiter.fail(ip);
+        loginLimiter.fail(limitKey);
         throw new Error('Falsches Passwort');
       }
-      loginLimiter.clear(ip);
+      loginLimiter.clear(limitKey);
       db.resetAll();
     },
 

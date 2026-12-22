@@ -5,6 +5,7 @@ import {
 import { gameArt } from './cup-art.js';
 import { initNotches, countUp } from './lando.js';
 import { createSeasonFx } from './seasonfx.js';
+import { now, newYear } from './season.js';
 
 // TV-Show des Silvester Cups (D-133): liegt als Vollbild über der Rangliste,
 // solange der Cup läuft und die Spielleitung eine Ansicht gewählt hat.
@@ -90,10 +91,26 @@ export function mountCupTv(root) {
     $('cv-round').innerHTML = `<span class="eyebrow">${label}</span><div class="cv-dots">${cup.games.map((g) =>
       `<i class="${g.done ? 'done' : g.id === cup.current ? 'now' : ''}"></i>`).join('')}</div>`;
   }
+  // Um Mitternacht (D-145): eine Stunde „Frohes neues Jahr“ statt der Uhr,
+  // dazu einmal Feuerwerk — die Rangliste mit ihrem Neujahrsmoment liegt
+  // verdeckt darunter
+  let nyPhase = null;
   function drawClock() {
-    const now = new Date();
-    const next = new Date(now.getFullYear() + 1, 0, 1);
-    const left = Math.floor((next - now) / 1000);
+    const ny = newYear();
+    if (nyPhase === 'countdown' && ny.phase === 'greeting') {
+      for (let wave = 0; wave < 3; wave++) setTimeout(() => fx.fireworks(9, 200), wave * 3000);
+      if (curView === 'final') body.innerHTML = vFinal(), afterRender('final', false);
+    }
+    nyPhase = ny.phase;
+    if (ny.phase === 'greeting') {
+      $('cv-clock').hidden = false;
+      $('cv-clock-l').textContent = 'Frohes neues Jahr';
+      $('cv-clock-n').textContent = ny.year;
+      return;
+    }
+    const t = now();
+    const next = new Date(t.getFullYear() + 1, 0, 1);
+    const left = Math.floor((next - t) / 1000);
     const show = left < 12 * 3600;
     $('cv-clock').hidden = !show;
     if (!show) return;
@@ -342,19 +359,20 @@ export function mountCupTv(root) {
 
   function vFinal() {
     const s = standings(cup);
-    const champ = s[0];
-    if (!champ) return vTeams();
-    const now = new Date();
+    // Gleichstand an der Spitze: alle Ersten stehen gleich groß da (D-145)
+    const champs = s.filter((t) => t.place === 1);
+    if (!champs.length) return vTeams();
+    const t = now();
     return `
-      <div class="cv-final">
-        <div class="cv-final-year num cv-in"><span class="t-serif">${now.getMonth() === 0 ? 'Frohes neues' : 'Silvester Cup'}</span>${now.getFullYear()}</div>
-        <div class="cv-champ cv-in" data-team="${champ.color}" data-notch="tabW:320;tabH:40;r:16;slant:22" style="--notch-fill: var(--surface)">
+      <div class="cv-final${champs.length > 1 ? ` tie${champs.length > 2 ? ' tie--many' : ''}` : ''}">
+        <div class="cv-final-year num cv-in"><span class="t-serif">${t.getMonth() === 0 ? 'Frohes neues' : 'Silvester Cup'}</span>${t.getFullYear()}</div>
+        <div class="cv-champs">${champs.map((champ) => `<div class="cv-champ cv-in" data-team="${champ.color}" data-notch="tabW:320;tabH:40;r:16;slant:22" style="--notch-fill: var(--surface)">
           <div class="laurel">${teamMark(champ)}</div>
           <div class="cv-champ-txt"><span class="eyebrow">Sieger Silvester Cup</span><b>${esc(champ.name)}</b></div>
           <span class="cv-champ-pts num">${champ.total}</span>
           <span class="notch-tag">${esc(champ.members.map((m) => m.name).join(' · ')) || 'Team'}</span>
-        </div>
-        <div class="cv-final-rest cv-in">${s.slice(1).map((t) => `<span data-team="${t.color}"><span class="tdot"></span>${t.place}. ${esc(t.name)} <span class="num">${t.total}</span></span>`).join('')}</div>
+        </div>`).join('')}</div>
+        <div class="cv-final-rest cv-in">${s.slice(champs.length).map((t) => `<span data-team="${t.color}"><span class="tdot"></span>${t.place}. ${esc(t.name)} <span class="num">${t.total}</span></span>`).join('')}</div>
       </div>`;
   }
 

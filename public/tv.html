@@ -1294,6 +1294,7 @@ setInterval(async () => {
 
 // Moduswechsel: das ganze Board fährt raus und das neue fährt wieder ein
 // (Easing wie überall im Lando-Stil: --ease)
+let swapState = null;
 function slideSwap(rebuild) {
   const board = $('board');
   board.style.transition = 'transform 0.32s var(--ease), opacity 0.32s var(--ease)';
@@ -1461,13 +1462,15 @@ connectState({
     // Slide auch beim Wechsel zwischen zwei Archiv-Abenden
     const switched = currentMode !== null &&
       (mode !== currentMode || (mode === 'archive' && state.boardDay !== currentDay));
-    if (switched) {
-      slideSwap(() => { currentMode = mode; currentDay = state.boardDay ?? null; applyState(state, mode); });
-    } else {
-      currentMode = mode;
-      currentDay = state.boardDay ?? null;
-      applyState(state, mode);
-    }
+    currentMode = mode;
+    currentDay = state.boardDay ?? null;
+    // Kommt während des Slides schon der nächste Stand, zeigt das neue Board
+    // gleich den jüngsten, statt ein zweites Mal zu wechseln (D-145)
+    if (switched && !swapState) {
+      swapState = { state, mode };
+      slideSwap(() => { const s = swapState; swapState = null; applyState(s.state, s.mode); });
+    } else if (swapState) swapState = { state, mode };
+    else applyState(state, mode);
     checkMoments(state, mode, switched);
   },
 });

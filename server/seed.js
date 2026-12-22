@@ -6,6 +6,13 @@ import { hashPin } from './auth.js';
 
 const db = createDb(config.dbPath);
 
+// In einer Datenbank mit Konten haben Testkonten nichts verloren (D-145)
+if (db.rankedPlayers().length && !process.argv.includes('--force')) {
+  console.error(`${config.dbPath} enthält schon Konten, es wurde nichts angelegt.`);
+  console.error('Trotzdem anlegen: npm run seed -- --force');
+  process.exit(1);
+}
+
 const demo = [
   { name: 'Basti', beers: 14, shots: 6, mixes: 4 },
   { name: 'Flo', beers: 11, shots: 9, mixes: 2 },

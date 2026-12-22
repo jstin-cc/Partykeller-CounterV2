@@ -331,8 +331,7 @@ try {
     to { opacity: 0; transform: translate(6%, -4%) scale(1.8); }
   }
 
-  /* All-Time-Stapel im Profil (L20): der Stand jetzt, darunter der Stand
-     nach den letzten Abenden, jede Zeile blasser */
+  /* All-Time-Zahl im Profil (L20) */
   .alltime-stack { display: flex; flex-direction: column; margin: 2px 0 24px; }
   .as-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
   .as-line .num { font-size: clamp(72px, 25vw, 120px); line-height: 0.84; letter-spacing: -0.055em; }
@@ -821,8 +820,6 @@ try {
       </div>
 
       <div id="tab-count">
-        <!-- Silvester Cup (D-133): Team-Karte, nur solange der Cup läuft -->
-        <div id="cup-slot" class="cup-slot"></div>
         <!-- Rechts neben der Zahl: Vergleich mit dem eigenen Schnitt bis zur
              gleichen Uhrzeit (D-072) -->
         <section class="today" data-reveal="up">
@@ -872,6 +869,9 @@ try {
           <span class="drink-count"><span id="mixes-today" class="num">0</span></span>
           <span class="notch-tag">Gesamt <span id="mixes-total" class="num hl">0</span></span>
         </button>
+        <!-- Silvester Cup (D-133): Team-Karte, nur solange der Cup läuft. Unter
+             den Getränken, damit alle drei Knöpfe sofort sichtbar sind (D-145) -->
+        <div id="cup-slot" class="cup-slot"></div>
       </div><!-- /#tab-count -->
 
       <!-- Profil: Ranglisten-Umfeld, Statistik und Abzeichen -->
@@ -2272,7 +2272,7 @@ if (!token || !playerId) {
   const ws = connectState({
     onCup(msg) { cupPhone.update(msg); },
     onOpen() { taps.flush(); },
-    onClose() { taps.disconnected(); },
+    onClose() { taps.disconnected(); cupPhone.disconnected(); },
     onAck(ref) {
       const seq = sentSeq.get(ref);
       sentSeq.delete(ref);
@@ -2328,6 +2328,7 @@ if (!token || !playerId) {
     onError(message, { code, ref } = {}) {
       if (ref) {
         sentSeq.delete(ref);
+        if (ref === 'quiz') cupPhone.rejected();
         const silent = taps.fail(ref, code, playerId);
         renderCounts();
         if (silent) return;

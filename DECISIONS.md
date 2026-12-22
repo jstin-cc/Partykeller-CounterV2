@@ -8,7 +8,7 @@ D-001 bis D-116, mit Entstehungsgeschichte und ausführlicher Begründung,
 steht unverändert in [docs/DECISIONS-ARCHIV.md](docs/DECISIONS-ARCHIV.md).
 
 **Pflege (D-116, D-117):** Eine neue Entscheidung bekommt die nächste Nummer
-(zuletzt D-119) und wird im passenden Abschnitt eingearbeitet: neue Regel
+(zuletzt D-145) und wird im passenden Abschnitt eingearbeitet: neue Regel
 ergänzen oder die bestehende ersetzen, Überholtes streichen statt daneben
 stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
 (Datum, worum es ging). Nummern werden nie neu vergeben; D-082 gibt es nicht.
@@ -30,7 +30,8 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
 - **Konfiguration** über `.env` (Vorlage `.env.example`): `ADMIN_PASSWORD`
   (Pflicht), `TOKEN_SECRET` (Pflicht, mind. 16 Zeichen), `RESET_PASSWORD`
   (sonst gilt `ADMIN_PASSWORD`), `YOUNGSTARS_ADMIN_PASSWORD` (sonst gilt
-  `ADMIN_PASSWORD`), `PORT`, `DB_PATH`, `YOUNGSTARS_DB_PATH`. Ohne Pflichtwerte
+  `ADMIN_PASSWORD`), `PORT`, `DB_PATH`, `YOUNGSTARS_DB_PATH`,
+  `BACKUP_COPY_DIR` (zweiter Ort für die automatische Sicherung). Ohne Pflichtwerte
   startet der Server nicht; im Repo stehen nie Passwörter. (D-003, D-014,
   D-110)
 - **Betrieb:** auf einem Laptop oder Raspberry Pi im Keller, als systemd-Dienst
@@ -50,9 +51,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
 - **Fehler:** unerwartete REST-Fehler antworten knapp als JSON, ohne
   Stacktrace; eine kaputte WebSocket-Adresse bringt den Server nicht zum
   Absturz. (D-109)
-- **Dev-Daten:** `npm run seed` legt Testdaten als echte Protokolleinträge an;
-  `promo/demo-server.mjs` startet eine Demo-Instanz mit Wegwerf-Datenbanken.
-  (D-104)
+- **Dev-Daten:** `npm run seed` legt Testdaten als echte Protokolleinträge an,
+  aber nicht in eine Datenbank, in der schon Konten stehen (außer mit
+  `-- --force`); `promo/demo-server.mjs` startet eine Demo-Instanz mit
+  Wegwerf-Datenbanken. (D-104, D-145)
+- **Tests:** `npm test` (`node:test`, ohne Abhängigkeit) prüft Cup-Wertung,
+  Fragensätze, Sicherung und Anmeldesperre in Wegwerf-Datenbanken. (D-145)
+- **Beenden:** Strg+C und systemd schließen die Datenbanken sauber, danach
+  liegt alles in der `.db` ohne `-wal` daneben. (D-145)
 
 ## 2. Bereiche: Partykeller und Youngstars
 
@@ -109,15 +115,20 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Vergangenheit verworfen wird; Heute-Abfragen laufen fest über
   `idx_drink_log_ts`; Broadcasts werden 100 ms gebündelt. (D-047, D-066)
 - **Vollsicherung** als JSON im Admin: herunterladen und einspielen (alles des
-  Bereichs inkl. IDs, PIN-Hashes, Log, Einstellungen, Fun-Facts). Einspielen
+  Bereichs inkl. IDs, PIN-Hashes, Log, Einstellungen, Fun-Facts und Silvester
+  Cup). Eine ältere Datei ohne Cup lässt Teams, Zuteilungen und Wertungen
+  stehen. Einspielen
   ersetzt alles in einer Transaktion nach voller Prüfung, braucht das
   Lösch-Passwort und nimmt keine Sicherung des anderen Bereichs. Die `.env`
-  gehört getrennt gesichert. (D-034)
+  gehört getrennt gesichert. (D-034, D-145)
 - **Automatische Sicherung:** Das erste Getränk eines Party-Tags legt je
   Bereich eine Vollsicherung im selben Format nach `backups/` neben der
-  Datenbank (`data/backups/<bereich>-auto-<tag>.json`, gitignored); die drei
-  jüngsten bleiben. Geschrieben wird nach der Antwort ans Handy, erst in eine
-  `.tmp`, dann umbenannt. (D-121)
+  Datenbank (`data/backups/<bereich>-auto-<tag>.json`, gitignored). Dazu
+  kommt `…-<tag>-laufend.json`: spätestens 15 Minuten nach einem Getränk oder
+  einer Cup-Aktion steht dort der aktuelle Stand. Die drei jüngsten Tage
+  bleiben. Mit `BACKUP_COPY_DIR` landet jede Datei zusätzlich dort (USB-Stick);
+  fehlt der Stick, läuft die normale Sicherung weiter. Geschrieben wird nach
+  der Antwort ans Handy, erst in eine `.tmp`, dann umbenannt. (D-121, D-145)
 - **CSV-Export** im Abend-Archiv, nur für Admins: ein Abend oder alle, Langformat
   `Tag;Datum;Wochentag;Name;Bier;Shots;Mischen;Gesamt`, Semikolon, CRLF,
   UTF-8-BOM, Formel-Zeichen entschärft, keine Summenzeile. Geladen per `fetch`
@@ -136,11 +147,12 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   ist Admin und wird vom Server geprüft (Token, Rolle, Wertebereiche). Admins
   zählen nicht über `increment`, sondern korrigieren im Protokoll. (D-004,
   D-104)
-- **Missbrauchsschutz:** 5 Fehlversuche pro Minute und IP sperren Logins,
-  Admin-Login, Reset und Sicherungs-Import für 60 s (gemeinsamer
-  `loginLimiter`); neue Konten höchstens 6 pro Minute und IP, maximal 200 je
+- **Missbrauchsschutz:** 5 Fehlversuche pro Minute sperren für 60 s, gezählt
+  je IP und Ziel (Konto, Admin-Login je Bereich, Reset samt Sicherungs-Import;
+  `loginLimiter`) — eine Anmeldung ohne PIN setzt so nicht den Zähler fürs
+  Admin-Passwort zurück; neue Konten höchstens 6 pro Minute und IP, maximal 200 je
   Bereich; +1 je Spieler im Schnitt einmal pro Sekunde, kurz bis zu 5.
-  Passwörter werden zeitkonstant verglichen. (D-015, D-017, D-101)
+  Passwörter werden zeitkonstant verglichen. (D-015, D-017, D-101, D-145)
 - **WebSocket:** Fehler-Listener, `maxPayload` 16 KB, Heartbeat alle 30 s,
   Handler nur über `Object.hasOwn`. Nachrichten dürfen ein `ref` mitschicken;
   der Server antwortet dann mit `ack` oder `error` — Admin-Dialoge schließen
@@ -155,7 +167,8 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   bekannte Kennung wird nur quittiert, nicht noch einmal gezählt. Nachgereichte
   Tipps warten an der Drossel, statt zu verfallen. Kommt das Handy aus dem
   Standby oder das WLAN zurück, verbindet der WebSocket sofort neu, statt die
-  Wartezeit (bis 10 s) abzusitzen. (D-120, D-139)
+  Wartezeit (bis 10 s) abzusitzen. Bleibt die Quittung 5 s aus, gilt die
+  Verbindung als tot und wird neu aufgebaut. (D-120, D-139, D-145)
 - **Bewusst offen:** `/api/state` ist öffentlich (TV), Klartext-HTTP im WLAN,
   4-stellige PINs. (D-017)
 - **Anmeldeliste** kommt aus `GET /api/players` (nur id, Name, ausgeblendet,
@@ -222,8 +235,7 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   selbst, bis man ihn anfasst), Platz, Vorder- und Hintermann („gleichauf“ bei
   Gleichstand) und „Ganze Rangliste ansehen“ als Blatt von unten (eigene Zeile
   markiert, „Du“-Pille, Rangkreise wie auf dem TV, Ausgeblendete fehlen außer
-  man selbst). Darunter „Dein Jahr“, der All-Time-Stapel („Gesamt“, darunter
-  der Stand nach den letzten Abenden), Abende, bester Abend, Ø pro Abend,
+  man selbst). Darunter „Dein Jahr“, die All-Time-Zahl („Gesamt“), Abende, bester Abend, Ø pro Abend,
   Mischung, Anteil am Haus und die Abzeichen. Unten die Fußkarte mit
   Unterschrift, die mit Namen grüßt („Prost, Lena, bis zum nächsten Mal.“).
   (D-030, D-033, D-040, D-054, D-095, D-102, D-113, D-139)
@@ -494,7 +506,9 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Frage), `cup_attempts` (Time-Stop-Versuche). Cup-Punkte werden nicht
   gespeichert, sondern aus Platz × Punkte je Platz (`cup_points`, Standard
   4,3,2,1) gerechnet; kein Faktor je Spiel, die Spalte `mult` bleibt
-  ungenutzt auf 1. Nicht in der Vollsicherung. (D-133, D-134)
+  ungenutzt auf 1. Alles steht in der Vollsicherung. `done_at` ist der
+  Zeitpunkt der ersten Wertung, eine Korrektur ändert ihn nicht. (D-133,
+  D-134, D-145)
 - **Live-Phasen nur im Speicher:** offene Quizfrage und laufender
   Time-Stop-Versuch; Antworten, Versuche und Wertungen landen sofort in der
   DB. Ein Neustart bricht nur die laufende Frage bzw. den Versuch ab. (D-133)
@@ -503,7 +517,15 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Auflösung, fremde Antworten vorher nur als „eingeloggt“. (D-133)
 - **Quiz:** jedes Handy eines Teams kann antworten, die erste Antwort zählt;
   20 s, richtig 500 + bis 500 Zeitbonus. Eingebaut ist nur der Probe-Satz,
-  echte Sätze liegen geheim in `data/cup-quiz.json` (gitignored). (D-133)
+  echte Sätze liegen geheim in `data/cup-quiz.json` (gitignored). Fehlt der
+  gewählte Satz, startet das Quiz nicht; Probefragen brauchen einen zweiten
+  Tipp („Mit Probefragen starten?“). (D-133, D-145)
+- **Der Zähler bleibt frei:** Bei „Pause“ gibt das Quiz-Blatt am Handy nach
+  der Auflösung den Zähler wieder frei. Die Team-Karte steht unter den drei
+  Getränken, nicht darüber. (D-145)
+- **Mehrere Sieger:** Bei Gleichstand an der Spitze zeigt die Siegerehrung alle
+  Ersten gleich groß. Um Mitternacht steht oben rechts eine Stunde lang
+  „Frohes neues Jahr“, dazu einmal Feuerwerk. (D-145)
 - **Quiz läuft von selbst:** nach dem Start 5 s Anlauf, je Frage 20 s und
   8 s Auflösung, nach der letzten Frage automatisch gewertet. Haben alle
   Teams geantwortet, springt die Uhr auf 1 s, dann folgt die Auflösung. Die
@@ -703,3 +725,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-142 | 2026-12-09 | Cup-Spielleitung: Werten im Knopf „nächster Schritt“ (ausgegraut bis bereit), keine Art-Chips auf der TV-Ansage |
 | D-143 | 2026-12-09 | Cup-TV: Zeichnung je Spiel, „Spiel läuft“, Titel ohne Wortbruch, Gleichstand nach Erreichen, Endstand, Zufallsziel bei Time Stop, Quiz-Ring schließt |
 | D-144 | 2026-12-09 | Cup-Quiz: eigene warme, kräftige Farben für richtig/falsch (`--right`, `--wrong`) |
+| D-145 | 2026-12-22 | Cup-Härtung vor Silvester (Pause, Gleichstand, Korrektur, Fragensatz), Cup in der Sicherung, laufende Sicherung mit Kopie, Sperre je Ziel, Tests |

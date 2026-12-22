@@ -41,8 +41,8 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
 ## Teams
 
 Die Gäste bleiben mit ihren normalen Konten angemeldet, die Spielleitung
-teilt sie Teams zu. Im Dashboard erscheint dann oben die Karte „Dein Team“
-mit Platz, Punkten und Rückstand. Teamfarben sind die Tokens `--t1` …
+teilt sie Teams zu. Im Dashboard erscheint dann unter den Getränken die Karte
+„Dein Team“ mit Platz, Punkten und Rückstand. Teamfarben sind die Tokens `--t1` …
 `--t6` in `theme.css`, jedes Team hat ein Strich-Zeichen.
 
 ## Spielarten
@@ -58,7 +58,8 @@ Platz), daraus die Cup-Punkte nach „Punkte je Platz“. Alle Spiele zählen
 gleich, einen Faktor gibt es nicht. Im Gesamtstand teilen sich Teams mit
 gleichen Punkten den Platz; vorne steht, wer den Stand zuerst erreicht hat,
 der Aufholende überholt also nicht.
-Gewertete Spiele lassen sich ändern oder verwerfen.
+Gewertete Spiele lassen sich ändern oder verwerfen; eine Änderung macht das
+Spiel nicht zum zuletzt gespielten.
 
 ### Quiz
 
@@ -73,7 +74,8 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
 - **Die Spielleitung spielt mit** und sieht deshalb weder Fragen noch
   Lösungen, nur Fortschritt, eingeloggte Teams und Punkte.
 - „Pause“ lässt die laufende Frage zu Ende gehen und hält dann bei der
-  Auflösung an, „Weiter“ macht mit Anlauf weiter. „Frage verwerfen“ nimmt
+  Auflösung an (am Handy verschwindet sie nach 8 Sekunden, der Zähler ist
+  wieder frei), „Weiter“ macht mit Anlauf weiter. „Frage verwerfen“ nimmt
   die laufende Frage aus der Wertung und springt zur nächsten. „Quiz werten“
   unten beendet ein angehaltenes Quiz auch vorzeitig.
 - **Fragensätze:** eingebaut ist nur der Probe-Satz. Weitere Sätze liegen in
@@ -81,7 +83,10 @@ Gewertete Spiele lassen sich ändern oder verwerfen.
   Satzauswahl des Plans. Format:
   `{ "sets": [ { "name": "…", "questions": [ { "q": "…", "a": ["…","…","…","…"], "ok": 0 } ] } ] }`
   (Frage bis 200, Antworten bis 60 Zeichen, `ok` 0–3). Die Datei wird bei
-  jedem Zugriff neu gelesen. Frage und Antworten gehen erst beim Stellen an
+  jedem Zugriff neu gelesen, ein laufendes Quiz behält seinen Satz. Der Plan
+  zeigt, wie viele Fragen fehlerhaft sind und ob die Datei kaputt ist. Fehlt
+  der gewählte Satz, startet das Quiz nicht; Probefragen brauchen einen
+  zweiten Tipp auf den Startknopf. Frage und Antworten gehen erst beim Stellen an
   die Geräte, die Lösung erst bei der Auflösung.
 - **Auflösung:** richtige Antwort grün mit Haken, von Teams getippte falsche
   rot mit Kreuz, der Rest blass. Auf dem TV zeigt die Team-Leiste je Team
@@ -114,7 +119,7 @@ Teams mit Aufstellung · Ansage (Spielnummer, Name, eine Zeichnung zum
 Spiel) · Spiel (Quiz, Time Stop; Ergebnis-Spiele zeigen „Spiel läuft“ mit
 Titel, Zeichnung und den Teams samt Spielern, nach dem Werten das Ergebnis)
 · Zwischenstand mit Zuwachs und Platzwechseln, nach dem letzten Spiel
-„Endstand“ · Sieger mit Lorbeer und Feuerwerk. Die Zeichnung ergibt sich
+„Endstand“ · Sieger mit Lorbeer und Feuerwerk (bei Gleichstand alle Ersten). Die Zeichnung ergibt sich
 aus dem Spielnamen (Quiz, Orte, Turm, Musik, Auto/Rennen, Time Stop/Zeit,
 Geschicklichkeit, Brezel, Bier), sonst aus der Art (Ergebnis-Spiele: Pokal),
 `public/js/cup-art.js`. Große Titel brechen nie mitten im Wort, sie werden
@@ -135,4 +140,5 @@ während Fragen und Antworten wechseln.
 - Frontend: `public/cup.html` (Spielleitung), `public/js/cup-tv.js`,
   `public/js/cup-phone.js`, `public/js/cup-ui.js`, `public/js/cup-art.js`,
   `public/css/cup.css`.
-- Der Cup steht nicht in der Vollsicherung.
+- Der Cup steht in der Vollsicherung und in der automatischen Sicherung
+  (D-145), die Quizfragen nicht.
