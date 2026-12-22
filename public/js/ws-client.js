@@ -10,11 +10,30 @@ import { AREA } from './area.js';
 // Stand des Silvester Cups (D-133). `kind`
 // ('tv', 'admin') meldet die Art des Geräts für den Server-Status (D-123).
 // Verbindet sich mit dem WS-Endpunkt des eigenen Bereichs (D-019).
+// Kommt auf eine Nachricht mit `ref` binnen ACK_MS gar nichts zurück, ist die
+// Verbindung nur noch scheinbar offen (Standby, WLAN-Wechsel): dann wird sie
+// aufgegeben und neu aufgebaut, statt minutenlang auf onclose zu warten (D-145).
+const ACK_MS = 5000;
 export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, onOpen, onClose, onBuild, kind } = {}) {
   let ws = null;
   let retryMs = 500;
   let retryTimer = null;
   let closed = false;
+  let ackTimer = null;
+
+  function answered() {
+    clearTimeout(ackTimer);
+    ackTimer = null;
+  }
+  function giveUp() {
+    ackTimer = null;
+    if (closed || ws?.readyState !== WebSocket.OPEN) return;
+    ws.onmessage = ws.onclose = null;
+    ws.close();
+    onClose?.();
+    retryMs = 500;
+    open();
+  }
 
   function open() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -24,6 +43,7 @@ export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, o
     ws.onopen = () => { retryMs = 500; onOpen?.(); };
 
     ws.onmessage = (event) => {
+      answered();
       let msg;
       try { msg = JSON.parse(event.data); } catch { return; }
       if (msg.type === 'build') onBuild?.(msg.id);
@@ -36,6 +56,7 @@ export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, o
     };
 
     ws.onclose = () => {
+      answered();
       if (closed) return;
       onClose?.();
       retryTimer = setTimeout(open, retryMs);
@@ -44,9 +65,7 @@ export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, o
   }
 
   // Handy aus der Tasche, WLAN wieder da (D-139): nicht bis zu 10 s auf den
-  // nächsten Versuch warten, sondern sofort neu verbinden. Eine Verbindung,
-  // die nach dem Standby nur noch scheinbar offen ist, fällt über ws.onclose
-  // ohnehin in diesen Pfad.
+  // nächsten Versuch warten, sondern sofort neu verbinden.
   function reconnectNow() {
     if (closed || document.hidden || !retryTimer) return;
     clearTimeout(retryTimer);
@@ -62,11 +81,14 @@ export function connectState({ onState, onFact, onDemo, onCup, onError, onAck, o
   return {
     isOpen: () => ws?.readyState === WebSocket.OPEN,
     send(msg) {
-      if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
-      else onError?.('Keine Verbindung zum Server', { ref: msg.ref });
+      if (ws?.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(msg));
+        if (msg.ref && !ackTimer) ackTimer = setTimeout(giveUp, ACK_MS);
+      } else onError?.('Keine Verbindung zum Server', { ref: msg.ref });
     },
     close() {
       closed = true;
+      answered();
       ws?.close();
     },
   };

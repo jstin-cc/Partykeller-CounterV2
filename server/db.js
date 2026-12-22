@@ -785,10 +785,6 @@ export function createDb(dbPath) {
       days: rows.length,
       best,
       pace,
-      // Die letzten vier Abende (neueste zuerst) für den Echo-Stapel im
-      // Profil (L20): daraus rechnet das Dashboard den All-Time-Stand nach
-      // jedem dieser Abende zurück
-      recentNights: rows.slice(-4).reverse().map((r) => ({ day: r.day, total: r.n })),
       // Treue-Abzeichen: null, solange die erste Stufe nicht erreicht ist (D-031)
       visitBadge: visitBadge(rows.length),
       // Ø Getränke pro Abend (nur geloggte Getränke, eine Nachkommastelle)
