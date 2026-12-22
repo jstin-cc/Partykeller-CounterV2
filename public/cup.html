@@ -195,6 +195,8 @@
   @media (min-width: 620px) { .pg-f { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr); } }
   .pg-f .fixed { color: var(--ink-muted); line-height: 1.2; display: flex; align-items: center; }
   .pg-f .wide { grid-column: 1 / -1; }
+  .pg-f .warn { grid-column: 1 / -1; }
+  .eyebrow.warn { color: var(--danger); }
   @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } }
   .pg-tools { display: flex; gap: 8px; margin-top: 8px; }
 
@@ -427,7 +429,8 @@ function scoreStep(g) {
   const finish = () => send({ type: 'cupFinish', gameId: g.id });
   if (g.kind === 'quiz') {
     const running = L && L.phase !== 'idle' && !L.hold;
-    return { key: 'finish', label: 'Quiz werten', disabled: !L?.asked || running, run: finish };
+    // Nach „Pause“ läuft die Frage noch zu Ende, erst dann lässt sich werten
+    return { key: 'finish', label: 'Quiz werten', disabled: !L?.asked || running || L.phase === 'question', run: finish };
   }
   if (g.kind === 'timestop') {
     const busy = L?.phase === 'ready' || L?.phase === 'running';
@@ -452,7 +455,7 @@ function nextStep() {
     if (cup.view === 'intro') {
       const quiz = g.kind === 'quiz' && L?.kind === 'quiz' && !L.asked;
       return {
-        key: 'go', label: quiz ? 'Quiz starten' : 'Spiel starten',
+        key: 'go', disabled: quiz && !L.setName, confirm: quiz && g.quizSet === 'probe' ? 'Mit Probefragen starten?' : '', label: quiz ? 'Quiz starten' : 'Spiel starten',
         msgs: [{ type: 'cupSetView', view: 'game' }, ...(quiz ? [{ type: 'cupQuizStart' }] : [])],
       };
     }
@@ -479,6 +482,7 @@ function drawNext() {
 }
 $('next').addEventListener('click', (e) => {
   if (!step || step.disabled || !e.target.closest('button')) return;
+  if (step.confirm && !armed(e.target.closest('button'), step.confirm)) return;
   if (step.run) { step.run(); return; }
   for (const m of step.msgs) send(m);
   scrollTo({ top: 0, behavior: 'smooth' });
@@ -514,10 +518,11 @@ function resultForm(g) {
   }).join('');
   return `<div class="rows" id="rf">${rows}</div>`;
 }
-const draftFilled = (g) => [...draftFor(g).values()].some((v) => String(v).trim() !== '');
+const draftFilled = (g) => [...draftFor(g)].some(([teamId, v]) => teamById(teamId) && String(v).trim() !== '');
 
 function saveResult(g) {
-  const d = draftFor(g);
+  // Ohne inzwischen gelöschte Teams
+  const d = new Map([...draftFor(g)].filter(([teamId]) => teamById(teamId)));
   let results;
   if (g.scoring === 'place') {
     results = [...d].map(([teamId, place]) => ({ teamId, place }));
@@ -531,7 +536,7 @@ function saveResult(g) {
     }
   }
   if (!results.length) { toast('Noch nichts eingetragen'); return; }
-  send({ type: 'cupResultSave', gameId: g.id, results });
+  send({ type: 'cupResultSave', gameId: g.id, results, ref: `save${g.id}` });
 }
 
 function quizPanel(g) {
@@ -558,7 +563,7 @@ function quizPanel(g) {
     : `Frage ${L.idx + 1}/${L.count}`;
   return `
     <div class="live">
-      <div class="live-top"><span class="eyebrow">${status}</span><span class="eyebrow">${esc(L.setName)}</span></div>
+      <div class="live-top"><span class="eyebrow">${status}</span><span class="eyebrow${L.setName && g.quizSet !== 'probe' ? '' : ' warn'}">${L.setName ? esc(g.quizSet === 'probe' ? 'Probefragen' : L.setName) : 'Fragensatz fehlt'}</span></div>
       <div class="live-top"><span class="big">${label}</span>${timed ? `<span class="big num" id="q-left">${quizLeft(L).num}</span>` : ''}</div>
       <div class="q-prog">${prog}</div>
       ${lockHtml ? `<div class="locks">${lockHtml}</div>` : ''}
@@ -566,7 +571,7 @@ function quizPanel(g) {
     <div class="acts">
       ${running
         ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizPause">Pause</button>'
-        : L.asked || cup.view === 'game' ? `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>` : ''}
+        : L.setName && (L.asked || cup.view === 'game') ? `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>` : ''}
       ${L.phase === 'question' ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizSkip">Frage verwerfen</button>' : ''}
     </div>
     <div class="rows">${scores}</div>`;
@@ -686,6 +691,8 @@ $('game').addEventListener('click', (e) => {
     send({ type: act, gameId: g.id });
     return;
   }
+  if (act === 'cupQuizStart' && g.quizSet === 'probe' && !cup.live?.asked
+    && !armed(e.target.closest('[data-act]'), 'Mit Probefragen starten?')) return;
   if (act) { send({ type: act }); return; }
   if (e.target.closest('#rf-edit')) { editing.add(g.id); render(); return; }
   if (e.target.closest('#rf-cancel')) { editing.delete(g.id); drafts.delete(g.id); render(); return; }
@@ -832,7 +839,7 @@ $('ladder').addEventListener('click', (e) => {
 });
 
 function drawPlan() {
-  const sig = JSON.stringify([cup.games.map(({ results, ...g }) => g), cup.quizSets]);
+  const sig = JSON.stringify([cup.games.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken]);
   paint($('plan'), sig, cup.games.map((g, i) => `
     <div class="pg" data-gid="${g.id}">
       <span class="n num">${i + 1}</span>
@@ -843,7 +850,7 @@ function drawPlan() {
           ${g.kind === 'result'
             ? `<select class="field field--sm" data-f="scoring" aria-label="Wertung">${Object.entries(SCORING_LABEL).map(([k, l]) => `<option value="${k}"${g.scoring === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
             : g.kind === 'quiz'
-              ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}</option>`).join('')}</select>`
+              ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.some((s) => s.id === g.quizSet) ? '' : `<option value="${esc(g.quizSet)}" selected>Fragensatz fehlt</option>`}${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}${s.bad ? ` (${s.bad} fehlerhaft)` : ''}</option>`).join('')}</select>${cup.quizBroken ? '<span class="eyebrow warn">cup-quiz.json ist fehlerhaft</span>' : ''}`
               : `<span class="field field--sm fixed">${SCORING_LABEL[g.scoring]}</span>`}
           <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit">
         </div>
@@ -919,10 +926,18 @@ function start() {
       // gewertete Ergebnis-Spiele: Entwurf neu aus dem Stand
       for (const g of msg.games ?? []) {
         const old = cup?.games?.find((x) => x.id === g.id);
-        if (old && (old.done !== g.done || old.doneAt !== g.doneAt)) { drafts.delete(g.id); editing.delete(g.id); }
+        if (old && (old.done !== g.done || old.scoring !== g.scoring || JSON.stringify(old.results) !== JSON.stringify(g.results))) { drafts.delete(g.id); editing.delete(g.id); }
       }
       cup = msg;
       syncClock(cup);
+      render();
+    },
+    // Gespeichert: Eingabe zu, auch wenn sich an den Werten nichts geändert hat
+    onAck(ref) {
+      const id = Number(/^save(\d+)$/.exec(ref)?.[1]);
+      if (!id) return;
+      drafts.delete(id);
+      editing.delete(id);
       render();
     },
     onError(message, { code } = {}) {

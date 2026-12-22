@@ -283,7 +283,7 @@
 .cv-trow {
   position: absolute; left: 0; right: 0; height: var(--rh, 150px); top: calc(var(--p) * (var(--rh, 150px) + 16px));
   display: grid; grid-template-columns: 96px 12px 1fr 220px; align-items: center; gap: 0 28px;
-  padding-right: 16px; border-radius: 14px; background: var(--surface); transition: top 0.9s var(--ease);
+  padding-right: 40px; border-radius: 14px; background: var(--surface); transition: top 0.9s var(--ease);
 }
 .cv-trow.lead { background: color-mix(in srgb, var(--tc) 14%, var(--surface)); }
 .cv-trow .pos { font-size: 96px; line-height: 0.8; letter-spacing: -0.05em; text-align: right; color: var(--ink-faint); }
@@ -322,6 +322,17 @@
 .cv-champ-txt .eyebrow { font-size: 22px; }
 .cv-champ-txt b { font-size: 96px; font-weight: 800; text-transform: uppercase; letter-spacing: -0.035em; line-height: 0.86; }
 .cv-champ-pts { font-size: 160px; line-height: 0.8; letter-spacing: -0.05em; color: var(--tc); margin-left: 24px; }
+.cv-champs { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; }
+/* Gleichstand: zwei bis sechs Sieger nebeneinander */
+.tie .cv-final-year { font-size: 240px; }
+.tie .cv-champ { gap: 28px; padding: 28px 40px 60px 32px; }
+.tie .cv-champ .laurel { width: 128px; height: 128px; }
+.tie .cv-champ .tmark { --s: 80px; }
+.tie .cv-champ-txt b { font-size: 64px; }
+.tie .cv-champ-pts { font-size: 112px; margin-left: 12px; }
+.tie--many { gap: 32px; }
+.tie--many .cv-final-year { font-size: 160px; }
+.tie--many .cv-champs { gap: 24px 32px; }
 .cv-final-rest { display: flex; gap: 40px; font-size: 28px; font-weight: 700; color: var(--ink-2); }
 .cv-final-rest span { display: inline-flex; align-items: center; gap: 12px; }
 .cv-final-rest .num { color: var(--ink); }

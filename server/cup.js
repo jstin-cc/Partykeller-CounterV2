@@ -121,7 +121,10 @@ export function createCup(area, { sqlite, dataDir }) {
     updGame: sqlite.prepare('UPDATE cup_games SET name = ?, kind = ?, scoring = ?, unit = ?, mult = 1, quiz_set = ? WHERE id = ?'),
     delGame: sqlite.prepare('DELETE FROM cup_games WHERE id = ?'),
     setPos: sqlite.prepare('UPDATE cup_games SET pos = ? WHERE id = ?'),
-    setDone: sqlite.prepare('UPDATE cup_games SET done_at = ? WHERE id = ?'),
+    // Zeitpunkt der ersten Wertung: Eine spätere Korrektur macht das Spiel
+    // nicht zum zuletzt gespielten (D-145)
+    setDone: sqlite.prepare('UPDATE cup_games SET done_at = COALESCE(done_at, ?) WHERE id = ?'),
+    clearDone: sqlite.prepare('UPDATE cup_games SET done_at = NULL WHERE id = ?'),
     setQuizPos: sqlite.prepare('UPDATE cup_games SET quiz_pos = ? WHERE id = ?'),
     results: sqlite.prepare('SELECT game_id AS gameId, team_id AS teamId, place, value FROM cup_results'),
     addResult: sqlite.prepare('INSERT INTO cup_results (game_id, team_id, place, value) VALUES (?, ?, ?, ?)'),
@@ -166,10 +169,10 @@ export function createCup(area, { sqlite, dataDir }) {
   // Das Quiz läuft nach dem Start von selbst: Anlauf, dann je Frage 20 s,
   // Auflösung 8 s, nächste Frage, nach der letzten wird gewertet. Die
   // Spielleitung spielt selbst mit und sieht die Fragen nicht.
-  let quiz = null;   // { gameId, idx, phase: 'countdown'|'question'|'reveal', startedAt, endsAt, hold, timer }
+  let quiz = null;   // { gameId, set, idx, phase: 'countdown'|'question'|'reveal', startedAt, endsAt, hold, timer }
   let ts = null;     // { gameId, phase: 'ready'|'running'|'stopped', playerId, name, teamId, target, startedAt, attemptId }
 
-  const broadcast = () => area.broadcastCup?.();
+  const broadcast = () => { area.broadcastCup?.(); area.backups?.changed(); };
 
   function stopQuizTimer() {
     if (quiz?.timer) clearTimeout(quiz.timer);
@@ -181,10 +184,14 @@ export function createCup(area, { sqlite, dataDir }) {
     quiz.timer.unref?.();
   }
 
-  function quizQuestion(game, idx) {
-    const set = quizSets(dataDir).find((s) => s.id === game.quiz_set) ?? quizSets(dataDir)[0];
-    return { set, question: set.questions[idx] ?? null };
+  // Gewählter Satz, null wenn er fehlt (Datei weg oder kaputt) — dann startet
+  // das Quiz nicht, statt still auf die Probefragen auszuweichen. Ein
+  // laufendes Quiz behält den Satz, mit dem es gestartet ist (D-145).
+  function quizSet(game) {
+    if (quiz?.gameId === game.id && quiz.set) return quiz.set;
+    return quizSets(dataDir).find((s) => s.id === game.quiz_set) ?? null;
   }
+  const quizQuestion = (game, idx) => quizSet(game)?.questions[idx] ?? null;
 
   // Teams, die überhaupt antworten können (mit mindestens einem Handy)
   function teamsWithMembers() {
@@ -212,8 +219,7 @@ export function createCup(area, { sqlite, dataDir }) {
   function askNext() {
     const g = quiz && st.game.get(quiz.gameId);
     if (!g || g.done_at) { stopQuizTimer(); quiz = null; broadcast(); return; }
-    const { question } = quizQuestion(g, g.quiz_pos);
-    if (!question) { finishQuiz(g); broadcast(); return; }
+    if (!quizQuestion(g, g.quiz_pos)) { finishQuiz(g); broadcast(); return; }
     const now = Date.now();
     Object.assign(quiz, { idx: g.quiz_pos, phase: 'question', startedAt: now, endsAt: now + QUIZ_SECONDS * 1000, allIn: null });
     st.setQuizPos.run(g.quiz_pos + 1, g.id);
@@ -264,7 +270,8 @@ export function createCup(area, { sqlite, dataDir }) {
       })),
       games: gamesOut,
       current: cur?.id ?? null,
-      quizSets: sets.map((s) => ({ id: s.id, name: s.name, count: s.questions.length })),
+      quizSets: sets.map((s) => ({ id: s.id, name: s.name, count: s.questions.length, bad: s.bad ?? 0 })),
+      quizBroken: sets.broken,
       live: cur ? liveFor(cur) : null,
     };
   }
@@ -272,16 +279,16 @@ export function createCup(area, { sqlite, dataDir }) {
   function liveFor(game) {
     if (game.kind === 'quiz') {
       const g = st.game.get(game.id);
-      const { set } = quizQuestion(g, 0);
+      const set = quizSet(g);
       const scores = Object.fromEntries(st.quizScores.all(g.id).map((r) => [r.teamId, r.points]));
       const out = {
-        kind: 'quiz', gameId: g.id, setName: set.name, count: set.questions.length, asked: g.quiz_pos,
+        kind: 'quiz', gameId: g.id, setName: set?.name ?? null, count: set?.questions.length ?? 0, asked: g.quiz_pos,
         seconds: QUIZ_SECONDS, revealSeconds: REVEAL_SECONDS, phase: 'idle', scores,
       };
       if (quiz && quiz.gameId === g.id && quiz.phase === 'countdown') {
         Object.assign(out, { phase: 'countdown', idx: quiz.idx, endsAt: quiz.endsAt });
       } else if (quiz && quiz.gameId === g.id) {
-        const { question } = quizQuestion(g, quiz.idx);
+        const question = quizQuestion(g, quiz.idx);
         const rows = st.quizRows.all(g.id, quiz.idx);
         Object.assign(out, {
           phase: quiz.phase, idx: quiz.idx, q: question?.q ?? '', a: question?.a ?? [],
@@ -415,10 +422,15 @@ export function createCup(area, { sqlite, dataDir }) {
       if (typeof unit !== 'string' || unit.trim().length > 10) throw new Error('Einheit: höchstens 10 Zeichen');
       const set = quizSet ?? g.quiz_set;
       if (!quizSets(dataDir).some((s) => s.id === set)) throw new Error('Fragensatz nicht gefunden');
+      // Anderer Satz oder andere Art: nicht mitten im laufenden Quiz
+      if (quiz?.gameId === id && (kind !== 'quiz' || set !== g.quiz_set)) {
+        if (!quiz.hold) throw new Error('Das Quiz läuft schon');
+        stopQuizTimer(); quiz = null;
+      }
       // Art festgelegt: quiz wertet immer nach Punkten, Time Stop nach Abweichung
       const sc = kind === 'quiz' ? 'high' : kind === 'timestop' ? 'low' : scoring;
       st.updGame.run(name.trim(), kind, sc, unit.trim(), set, id);
-      if (set !== g.quiz_set && !g.done_at) st.setQuizPos.run(0, id);
+      if (set !== g.quiz_set && !g.done_at) { st.setQuizPos.run(0, id); st.quizClear.run(id); }
       return done();
     },
 
@@ -519,7 +531,7 @@ export function createCup(area, { sqlite, dataDir }) {
         st.clearResults.run(g.id);
         st.quizClear.run(g.id);
         st.attemptsClear.run(g.id);
-        st.setDone.run(null, g.id);
+        st.clearDone.run(g.id);
         st.setQuizPos.run(0, g.id);
       })();
       return done();
@@ -535,12 +547,14 @@ export function createCup(area, { sqlite, dataDir }) {
       if (quiz && quiz.gameId !== g.id) { stopQuizTimer(); quiz = null; }
       if (quiz && !quiz.hold) throw new Error('Das Quiz läuft schon');
       if (quiz?.phase === 'question') { quiz.hold = false; return done(); }
-      if (!quizQuestion(g, g.quiz_pos).question) {
+      const set = quizSet(g);
+      if (!set) throw new Error('Fragensatz fehlt');
+      if (!set.questions[g.quiz_pos]) {
         if (!finishQuiz(g)) throw new Error('Keine Fragen im Satz');
         return done();
       }
       const now = Date.now();
-      quiz = { gameId: g.id, idx: g.quiz_pos, phase: 'countdown', startedAt: now, endsAt: now + COUNTDOWN_SECONDS * 1000, hold: false };
+      quiz = { gameId: g.id, set, idx: g.quiz_pos, phase: 'countdown', startedAt: now, endsAt: now + COUNTDOWN_SECONDS * 1000, hold: false };
       schedule(COUNTDOWN_SECONDS * 1000, askNext);
       db.setSetting('cup_view', 'game');
       return done();
@@ -578,7 +592,7 @@ export function createCup(area, { sqlite, dataDir }) {
       const now = Date.now();
       if (now > quiz.endsAt + 500) throw new Error('Zu spät');
       const g = st.game.get(quiz.gameId);
-      const { question } = quizQuestion(g, quiz.idx);
+      const question = quizQuestion(g, quiz.idx);
       const left = Math.max(0, quiz.endsAt - now) / (QUIZ_SECONDS * 1000);
       const points = question && a === question.ok ? Math.round((500 + 500 * left) / 10) * 10 : 0;
       // Erste Antwort des Teams zählt, weitere Handys desselben Teams nicht
@@ -662,7 +676,7 @@ export function createCup(area, { sqlite, dataDir }) {
           st.clearResults.run(g.id);
           st.quizClear.run(g.id);
           st.attemptsClear.run(g.id);
-          st.setDone.run(null, g.id);
+          st.clearDone.run(g.id);
           st.setQuizPos.run(0, g.id);
         }
       })();
@@ -671,5 +685,43 @@ export function createCup(area, { sqlite, dataDir }) {
     },
   };
 
-  return { handlers, snapshot, isOn };
+  // --- Vollsicherung (D-145) ----------------------------------------------
+  const BACKUP_COLS = {
+    teams: ['cup_teams', ['id', 'name', 'color', 'pos']],
+    members: ['cup_members', ['player_id', 'team_id']],
+    games: ['cup_games', ['id', 'pos', 'name', 'kind', 'scoring', 'unit', 'done_at', 'quiz_set', 'quiz_pos']],
+    results: ['cup_results', ['game_id', 'team_id', 'place', 'value']],
+    quiz: ['cup_quiz', ['game_id', 'idx', 'team_id', 'answer', 'ms', 'points']],
+    attempts: ['cup_attempts', ['id', 'game_id', 'team_id', 'player_id', 'name', 'target_ms', 'ms']],
+  };
+  function exportData() {
+    return Object.fromEntries(Object.entries(BACKUP_COLS)
+      .map(([key, [table, cols]]) => [key, sqlite.prepare(`SELECT ${cols.join(', ')} FROM ${table}`).all()]));
+  }
+
+  // Um das Einspielen der Konten herum: `importPlayers` ersetzt sie, dabei
+  // fallen die Team-Zuteilungen weg. Mit Cup in der Sicherung gilt deren
+  // Stand; ohne (ältere Datei) bleibt der Cup, wie er ist, samt Zuteilungen
+  // der Konten, die es noch gibt. Alles in einer Transaktion.
+  const restore = sqlite.transaction((data, importPlayers) => {
+    const before = exportData();
+    const settings = ['cup_on', 'cup_view', 'cup_points', 'cup_current'].map((k) => [k, db.getSetting(k, null)]);
+    const result = importPlayers();
+    const insert = (key, rows) => {
+      const [table, cols] = BACKUP_COLS[key];
+      const ins = sqlite.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
+      for (const r of rows) ins.run(...cols.map((c) => r[c]));
+    };
+    if (data) {
+      for (const key of Object.keys(BACKUP_COLS).reverse()) sqlite.prepare(`DELETE FROM ${BACKUP_COLS[key][0]}`).run();
+      for (const key of Object.keys(BACKUP_COLS)) insert(key, data[key]);
+    } else {
+      insert('members', before.members.filter((m) => db.getPlayer(m.player_id)));
+      for (const [k, v] of settings) if (v !== null) db.setSetting(k, v);
+    }
+    stopQuizTimer(); quiz = null; ts = null;
+    return result;
+  });
+
+  return { handlers, snapshot, isOn, exportData, restore };
 }

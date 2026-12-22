@@ -28,6 +28,8 @@ export function mountCupPhone({ slot, playerId, send }) {
   let sheetStep = '';
   let swapTimer = 0;
   let picked = null;        // { idx, a } eigene Quiz-Antwort
+  let resend = false;       // nach einem Abriss: Antwort ohne Quittung nochmal schicken
+  let pauseTimer = 0;
   let tsStart = null;       // performance.now() beim Start-Tipp
   let tsSent = false;
   let dismissed = null;     // Time-Stop-Ergebnis weggetippt (attemptId)
@@ -124,7 +126,7 @@ export function mountCupPhone({ slot, playerId, send }) {
         const b = e.target.closest('.sh-ans');
         if (!b || cup.live?.phase !== 'question' || cup.live.locked?.includes(team.id)) return;
         picked = { idx: cup.live.idx, a: Number(b.dataset.a) };
-        send({ type: 'cupQuizAnswer', a: picked.a });
+        send({ type: 'cupQuizAnswer', a: picked.a, ref: 'quiz' });
         sheet.querySelector('.sh-answers').classList.add('locked');
         b.classList.add('on');
       });
@@ -133,6 +135,7 @@ export function mountCupPhone({ slot, playerId, send }) {
 
   function drawCountdown(team) {
     const L = cup.live;
+    picked = null;   // neuer Lauf, gleiche Fragennummer: alte Antwort vergessen
     showSheet(`
       ${head(team, L.idx ? `Quiz · weiter mit Frage ${L.idx + 1}` : 'Quiz')}
       <div class="sh-cd"><span class="eyebrow">Gleich geht es los</span><span class="num" id="sh-cd"></span></div>`, JSON.stringify(['cd', L.idx, L.endsAt]), `cd:${L.idx}`);
@@ -181,7 +184,14 @@ export function mountCupPhone({ slot, playerId, send }) {
     const team = cup?.on ? myTeam(cup, playerId) : null;
     const L = cup?.live;
     if (team && L?.kind === 'quiz' && L.phase === 'countdown') { drawCountdown(team); tickSoon(); return; }
-    if (team && L?.kind === 'quiz' && (L.phase === 'question' || L.phase === 'reveal')) { drawQuiz(team); tickSoon(); return; }
+    // Pause (D-145): die Auflösung bleibt nur ihre 8 s stehen, dann gibt das
+    // Blatt den Zähler wieder frei, bis es weitergeht
+    clearTimeout(pauseTimer);
+    const left = L?.kind === 'quiz' && L.phase === 'reveal' && L.hold ? L.endsAt - serverNow() : null;
+    if (left > 0) pauseTimer = setTimeout(drawSheet, left + 50);
+    if (team && L?.kind === 'quiz' && (L.phase === 'question' || (L.phase === 'reveal' && (left === null || left > 0)))) {
+      drawQuiz(team); tickSoon(); return;
+    }
     if (team && L?.kind === 'timestop' && L.playerId === playerId && L.phase !== 'idle'
       && !(L.phase === 'stopped' && dismissed === L.attemptId)) { drawTimestop(team); return; }
     hideSheet();
@@ -210,8 +220,17 @@ export function mountCupPhone({ slot, playerId, send }) {
     update(next) {
       cup = next;
       syncClock(cup);
+      const L = cup.live;
+      const team = myTeam(cup, playerId);
+      if (resend && team && picked && L?.phase === 'question' && L.idx === picked.idx && !L.locked?.includes(team.id)) {
+        send({ type: 'cupQuizAnswer', a: picked.a, ref: 'quiz' });
+      }
+      resend = false;
       drawCard();
       drawSheet();
     },
+    disconnected() { resend = true; },
+    // Antwort abgelehnt (jemand aus dem Team war schneller): nicht als eigene zeigen
+    rejected() { picked = null; sheetSig = ''; if (cup) drawSheet(); },
   };
 }
