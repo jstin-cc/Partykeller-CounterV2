@@ -69,12 +69,21 @@ Bildschirmschoner/Standby ausschalten (`raspi-config` → Display Options).
 
 ## 5. Backup
 
-Alle Daten liegen in einer Datei: `data/partykeller.db`.
-Sichern reicht mit:
+Alle Daten liegen in zwei Dateien: `data/partykeller.db` und
+`data/youngstars.db`. Solange der Server läuft, steht ein Teil davon in der
+`.db-wal` daneben, deshalb nicht einfach kopieren, sondern:
 
 ```bash
 sqlite3 data/partykeller.db ".backup /home/pi/backup-partykeller.db"
+sqlite3 data/youngstars.db ".backup /home/pi/backup-youngstars.db"
 ```
+
+Mit `BACKUP_COPY_DIR` in der `.env` landet die automatische Sicherung
+zusätzlich auf einem USB-Stick.
+
+Der Pi hat keine eigene Uhr: Ohne Internet startet er mit einer falschen
+Uhrzeit, und die Getränke landen am falschen Abend. Vor dem Abend `date`
+prüfen und bei Bedarf stellen: `sudo date -s "2026-12-31 18:00"`.
 
 ## 6. Update einspielen
 

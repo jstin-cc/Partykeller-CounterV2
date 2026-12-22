@@ -17,8 +17,8 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 - [ ] Silvester Cup (D-133, [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)):
       echte Quizfragen kurz vorher in `data/cup-quiz.json` einbauen (geheim,
-      nie ins Repo); Geschicklichkeitsspiel noch offen; Durchlauf mit echten
-      Handys am TV.
+      nie ins Repo); endgültiger Spielplan kommt noch vom Nutzer (wird vor
+      Silvester abgestimmt); Durchlauf mit echten Handys am TV.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
@@ -40,6 +40,17 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-22: **Cup vor Silvester gehärtet** (D-145) — nach einem Review
+der ganzen App: Pause im Quiz gibt am Handy den Zähler wieder frei;
+Siegerehrung zeigt bei Gleichstand alle Ersten; eine korrigierte Wertung
+bringt Zwischenstand und Reihenfolge nicht mehr durcheinander; Neujahrsgruß
+auch auf der Cup-Ebene; Team-Karte unter den Getränken; Probefragen nur mit
+zweitem Tipp, fehlender Fragensatz startet nicht. Cup steht in der Sicherung,
+der laufende Abend wird spätestens alle 15 Minuten gesichert, auf Wunsch auch
+auf einen USB-Stick (`BACKUP_COPY_DIR`). Fehlversuche zählen je Ziel, tote
+Verbindungen fallen nach 5 s auf, `npm run seed` schützt echte Datenbanken,
+Pakete aktualisiert, erste Tests (`npm test`).
 
 Seit 2026-12-09: **Quiz-Farben wärmer** (D-144) — richtig/falsch in der
 Auflösung (TV und Handy) kräftiger und weniger kalt: eigene Tokens
