@@ -2,59 +2,93 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { partyDayString } from './db.js';
 
-// Automatische Sicherung (D-121): Das erste Getränk eines Party-Tags legt eine
-// Vollsicherung des Bereichs ab — den Stand des letzten Abends plus dieses
-// eine Getränk. Es bleiben die drei jüngsten liegen. Gleiches Format wie
-// „Backup herunterladen“ (D-034), einspielen also ganz normal im Admin.
-const KEEP = 3;
+// Automatische Sicherung (D-121, D-145), je Party-Tag zwei Dateien:
+//   <bereich>-auto-<tag>.json          erstes Getränk des Tages: Stand des
+//                                      letzten Abends, wird nie überschrieben
+//   <bereich>-auto-<tag>-laufend.json  der laufende Abend: spätestens
+//                                      RUNNING_MS nach einer Änderung
+//                                      (Getränk, Cup) neu geschrieben
+// Es bleiben die drei jüngsten Tage liegen. Gleiches Format wie „Backup
+// herunterladen“ (D-034), einspielen also ganz normal im Admin. Mit
+// `copyDir` (BACKUP_COPY_DIR, z. B. ein USB-Stick) landet jede Datei auch dort.
+const KEEP_DAYS = 3;
+const RUNNING_MS = 15 * 60_000;
+const RUNNING = '-laufend';
 
-export function createAutoBackup(area, dir) {
+export function createAutoBackup(area, dir, { copyDir = '', runningMs = RUNNING_MS } = {}) {
   const prefix = `${area.id}-auto-`;
-  const files = () => {
+  const dayOf = (file) => file.slice(prefix.length, prefix.length + 10);
+  const files = (d = dir) => {
     try {
-      return fs.readdirSync(dir).filter((f) => f.startsWith(prefix) && f.endsWith('.json')).sort();
+      return fs.readdirSync(d).filter((f) => f.startsWith(prefix) && f.endsWith('.json')).sort();
     } catch {
       return [];
     }
   };
   // Tag der jüngsten vorhandenen Sicherung: nach einem Neustart nicht noch einmal
-  let lastDay = files().at(-1)?.slice(prefix.length, -'.json'.length) ?? null;
+  let lastDay = files().filter((f) => !f.includes(RUNNING)).map(dayOf).at(-1) ?? null;
+  let timer = null;
 
-  async function write(day) {
-    const file = path.join(dir, `${prefix}${day}.json`);
-    const json = JSON.stringify({ ...area.db.exportBackup(), area: area.id });
-    await fs.promises.mkdir(dir, { recursive: true });
+  async function writeTo(target, name, json) {
+    const file = path.join(target, name);
+    await fs.promises.mkdir(target, { recursive: true });
     // Erst vollständig schreiben, dann umbenennen: nie eine halbe Datei
     await fs.promises.writeFile(`${file}.tmp`, json);
     await fs.promises.rename(`${file}.tmp`, file);
-    for (const old of files().slice(0, -KEEP)) await fs.promises.rm(path.join(dir, old), { force: true });
-  }
-
-  // Jüngste Sicherung für den Server-Status im Admin (D-123)
-  function latest() {
-    const name = files().at(-1);
-    if (!name) return null;
-    try {
-      return { file: name, at: fs.statSync(path.join(dir, name)).mtimeMs };
-    } catch {
-      return null;
+    const keep = new Set([...new Set(files(target).map(dayOf))].sort().slice(-KEEP_DAYS));
+    for (const old of files(target)) {
+      if (!keep.has(dayOf(old))) await fs.promises.rm(path.join(target, old), { force: true });
     }
   }
 
-  // Nach jedem gezählten Getränk aufrufen; schreibt nur beim ersten des Tages
+  async function write(name) {
+    const json = JSON.stringify(area.exportBackup());
+    await writeTo(dir, name, json);
+    if (!copyDir) return;
+    // Stick abgezogen: kein Grund, die Sicherung selbst als Fehler zu werten
+    await writeTo(copyDir, name, json)
+      .catch((err) => console.warn(`[${area.id}] Kopie der Sicherung fehlgeschlagen: ${err.message}`));
+  }
+
+  const warn = (err) => console.warn(`[${area.id}] Automatische Sicherung fehlgeschlagen: ${err.message}`);
+
+  // Jüngste Sicherung für den Server-Status im Admin (D-123)
+  function latest() {
+    let best = null;
+    for (const file of files()) {
+      try {
+        const at = fs.statSync(path.join(dir, file)).mtimeMs;
+        if (!best || at > best.at) best = { file, at };
+      } catch { /* gerade aufgeräumt */ }
+    }
+    return best;
+  }
+
+  // Nach jeder Änderung, die gesichert gehört
+  function changed() {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      write(`${prefix}${partyDayString()}${RUNNING}.json`).catch(warn);
+    }, runningMs);
+    timer.unref?.();
+  }
+
+  // Nach jedem gezählten Getränk; das erste des Tages sichert sofort
   function afterDrink() {
+    changed();
     const day = partyDayString();
     if (day === lastDay) return;
     const previous = lastDay;
     lastDay = day;
     // Nach der Antwort an das Handy, damit der Tipp nicht auf die Platte wartet
     setImmediate(() => {
-      write(day).catch((err) => {
+      write(`${prefix}${day}.json`).catch((err) => {
         lastDay = previous;   // beim nächsten Getränk neu versuchen
-        console.warn(`[${area.id}] Automatische Sicherung fehlgeschlagen: ${err.message}`);
+        warn(err);
       });
     });
   }
 
-  return { afterDrink, latest };
+  return { afterDrink, changed, latest };
 }

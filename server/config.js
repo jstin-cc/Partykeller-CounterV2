@@ -32,4 +32,6 @@ export const config = {
   dbPath: process.env.DB_PATH ?? 'data/partykeller.db',
   youngstarsAdminPassword,
   youngstarsDbPath: process.env.YOUNGSTARS_DB_PATH ?? 'data/youngstars.db',
+  // Zweiter Ort für die automatische Sicherung, z. B. ein USB-Stick (D-145)
+  backupCopyDir: process.env.BACKUP_COPY_DIR ?? '',
 };

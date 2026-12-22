@@ -133,7 +133,7 @@ function createApiRouter(area) {
   // nur für Admins, deshalb Token im Header und Download per fetch.
   router.get('/export/backup', (req, res) => {
     if (!requireAdmin(req, res)) return;
-    const backup = { ...db.exportBackup(), area: area.id };
+    const backup = area.exportBackup();
     res.type('application/json; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${area.id}-backup-${todayStamp()}.json"`);
     res.send(JSON.stringify(backup));
@@ -159,13 +159,14 @@ function createApiRouter(area) {
   // dasselbe eigene Lösch-Passwort (RESET_PASSWORD) und dasselbe Rate-Limit.
   router.post('/import/backup', (req, res) => {
     if (!requireAdmin(req, res)) return;
-    if (rateLimited(req, res)) return;
+    const limitKey = `${req.ip}|reset`;
+    if (rateLimited(limitKey, res)) return;
     const { password, backup } = req.body ?? {};
     if (!checkPassword(password, config.resetPassword)) {
-      loginLimiter.fail(req.ip);
+      loginLimiter.fail(limitKey);
       return res.status(403).json({ error: 'Falsches Lösch-Passwort' });
     }
-    loginLimiter.clear(req.ip);
+    loginLimiter.clear(limitKey);
     // Sicherung des anderen Bereichs: technisch möglich, aber praktisch immer
     // ein Versehen (Youngstars-Daten im Partykeller) — deshalb abweisen.
     if (backup?.area && backup.area !== area.id) {
@@ -179,11 +180,12 @@ function createApiRouter(area) {
     }
     let counts;
     try {
-      counts = db.importBackup(parsed);
+      counts = area.cup.restore(parsed.cup, () => db.importBackup(parsed));
     } catch (err) {
       return res.status(400).json({ error: `Einspielen fehlgeschlagen: ${err.message}` });
     }
     area.broadcast();
+    area.broadcastCup();
     res.json(counts);
   });
 
@@ -203,8 +205,8 @@ function createApiRouter(area) {
     res.json(db.getPlayerReview(req.params.id, year));
   });
 
-  function rateLimited(req, res) {
-    const wait = loginLimiter.blockedFor(req.ip);
+  function rateLimited(key, res) {
+    const wait = loginLimiter.blockedFor(key);
     if (wait === null) return false;
     res.status(429).json({ error: `Zu viele Fehlversuche – bitte ${wait} Sekunden warten.` });
     return true;
@@ -244,21 +246,22 @@ function createApiRouter(area) {
   });
 
   router.post('/login', (req, res) => {
-    if (rateLimited(req, res)) return;
     const { playerId, pin } = req.body ?? {};
     const player = typeof playerId === 'string' && playerId ? db.getPlayer(playerId) : null;
+    const limitKey = `${req.ip}|${area.id}|${player?.id ?? '?'}`;
+    if (rateLimited(limitKey, res)) return;
     if (!player) {
-      loginLimiter.fail(req.ip);
+      loginLimiter.fail(limitKey);
       return res.status(401).json({ error: 'Name oder PIN falsch' });
     }
     // Konto ohne PIN (D-018): direkt anmelden. Sonst muss die PIN stimmen.
     if (player.pin_hash) {
       if (!validPin(pin) || !verifyPin(pin, player.pin_hash)) {
-        loginLimiter.fail(req.ip);
+        loginLimiter.fail(limitKey);
         return res.status(401).json({ error: 'Name oder PIN falsch' });
       }
     }
-    loginLimiter.clear(req.ip);
+    loginLimiter.clear(limitKey);
     res.json({
       player: { id: player.id, name: player.name },
       token: playerToken(player.id, area.id),
@@ -266,12 +269,13 @@ function createApiRouter(area) {
   });
 
   router.post('/admin/login', (req, res) => {
-    if (rateLimited(req, res)) return;
+    const limitKey = `${req.ip}|${area.id}|admin`;
+    if (rateLimited(limitKey, res)) return;
     if (!checkPassword(req.body?.password, area.adminPassword)) {
-      loginLimiter.fail(req.ip);
+      loginLimiter.fail(limitKey);
       return res.status(401).json({ error: 'Falsches Passwort' });
     }
-    loginLimiter.clear(req.ip);
+    loginLimiter.clear(limitKey);
     res.json({ token: adminToken(area.id) });
   });
 
@@ -384,3 +388,16 @@ function buildId(dir) {
 }
 
 setupWs(server, areas, { build: buildId(publicDir) });
+
+// Sauber beenden (Strg+C, systemd): die Datenbanken schließen, dann steht
+// alles in der .db und nicht noch zum Teil in der .db-wal daneben (D-145)
+let stopping = false;
+function shutdown() {
+  if (stopping) return;
+  stopping = true;
+  for (const area of areas) {
+    try { area.db.sqlite.close(); } catch (err) { console.warn(`[${area.id}] ${err.message}`); }
+  }
+  process.exit(0);
+}
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, shutdown);

@@ -3,7 +3,8 @@ import { validName, validFactTitle, validFactText } from './validate.js';
 // Vollsicherung eines Bereichs (D-034): alles, was nötig ist, um den Bereich
 // nach einem Laptop-/SD-Karten-Tausch identisch weiterlaufen zu lassen —
 // Konten samt PIN-Hash, das komplette Getränke-Log, die Einstellungen
-// (TV-Modus, Abend-Namen, QR-Adresse, Takte) und die eigenen Fun-Facts.
+// (TV-Modus, Abend-Namen, QR-Adresse, Takte), die eigenen Fun-Facts und der
+// Silvester Cup (D-145; fehlt in älteren Dateien).
 // NICHT enthalten ist die .env: nur mit demselben TOKEN_SECRET bleiben auch die
 // Logins auf den Handys gültig (D-006), Passwörter gehören ohnehin nicht in
 // eine Datei, die im Chat oder auf einem USB-Stick landet.
@@ -120,5 +121,70 @@ export function parseBackup(data) {
     };
   });
 
-  return { players, drinkLog, settings, facts };
+  return { players, drinkLog, settings, facts, cup: data.cup === undefined ? null : parseCup(data.cup, ids) };
+}
+
+// Silvester Cup (D-145): Teams, Zuteilung, Spielplan, Wertungen, Quiz-
+// Antworten und Time-Stop-Versuche; Verweise müssen in der Datei aufgehen
+const CUP_LIMITS = { teams: 6, members: 1000, games: 20, results: 200, quiz: 5000, attempts: 5000 };
+function parseCup(cup, playerIds) {
+  const bad = (what) => fail(`Sicherung beschädigt: Cup (${what})`);
+  if (!cup || typeof cup !== 'object') bad('Aufbau');
+  const rows = (key) => {
+    if (!Array.isArray(cup[key]) || cup[key].length > CUP_LIMITS[key]) bad(key);
+    return cup[key].map((r) => (r && typeof r === 'object' ? r : bad(key)));
+  };
+  const int = (v, min, max, what) => (Number.isSafeInteger(v) && v >= min && v <= max ? v : bad(what));
+  const text = (v, max, what) => (typeof v === 'string' && v.length <= max ? v : bad(what));
+  const id = (v, what) => int(v, 1, Number.MAX_SAFE_INTEGER, what);
+  const ref = (set, v, what) => (set.has(v) ? v : bad(what));
+  const MAX_MS = 24 * 3600_000;
+
+  const teams = rows('teams').map((t) => ({
+    id: id(t.id, 'Team'), name: text(t.name, 16, 'Teamname'), color: int(t.color, 1, 6, 'Teamfarbe'), pos: int(t.pos, 0, 1000, 'Team'),
+  }));
+  const teamIds = new Set(teams.map((t) => t.id));
+  const members = rows('members').map((m) => ({
+    player_id: ref(playerIds, m.player_id, 'Zuteilung'), team_id: ref(teamIds, m.team_id, 'Zuteilung'),
+  }));
+  const games = rows('games').map((g) => ({
+    id: id(g.id, 'Spiel'),
+    pos: int(g.pos, 0, 1000, 'Spiel'),
+    name: text(g.name, 24, 'Spielname'),
+    kind: ['result', 'quiz', 'timestop'].includes(g.kind) ? g.kind : bad('Spielart'),
+    scoring: ['place', 'high', 'low'].includes(g.scoring) ? g.scoring : bad('Wertung'),
+    unit: text(g.unit, 10, 'Einheit'),
+    done_at: g.done_at === null ? null : id(g.done_at, 'Zeitpunkt'),
+    quiz_set: text(g.quiz_set, 20, 'Fragensatz'),
+    quiz_pos: int(g.quiz_pos, 0, 10000, 'Quiz'),
+  }));
+  const gameIds = new Set(games.map((g) => g.id));
+  return {
+    teams,
+    members,
+    games,
+    results: rows('results').map((r) => ({
+      game_id: ref(gameIds, r.game_id, 'Wertung'),
+      team_id: ref(teamIds, r.team_id, 'Wertung'),
+      place: int(r.place, 1, 6, 'Platz'),
+      value: r.value === null || Number.isFinite(r.value) ? r.value : bad('Wert'),
+    })),
+    quiz: rows('quiz').map((q) => ({
+      game_id: ref(gameIds, q.game_id, 'Quiz'),
+      idx: int(q.idx, 0, 10000, 'Quiz'),
+      team_id: ref(teamIds, q.team_id, 'Quiz'),
+      answer: int(q.answer, 0, 3, 'Quiz'),
+      ms: int(q.ms, 0, MAX_MS, 'Quiz'),
+      points: int(q.points, 0, 1000, 'Quiz'),
+    })),
+    attempts: rows('attempts').map((a) => ({
+      id: id(a.id, 'Versuch'),
+      game_id: ref(gameIds, a.game_id, 'Versuch'),
+      team_id: ref(teamIds, a.team_id, 'Versuch'),
+      player_id: text(a.player_id, 64, 'Versuch'),
+      name: text(a.name, 24, 'Versuch'),
+      target_ms: int(a.target_ms, 0, MAX_MS, 'Versuch'),
+      ms: int(a.ms, 0, MAX_MS, 'Versuch'),
+    })),
+  };
 }

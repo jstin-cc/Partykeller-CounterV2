@@ -43,8 +43,10 @@ function createLoginLimiter({ maxFails = 5, windowMs = 60_000, blockMs = 60_000 
   };
 }
 
-// Gemeinsames Limit für alle Passwort-/PIN-Prüfungen (REST-Logins, Backup-
-// Import und der Reset über den WebSocket): dieselbe IP ist dieselbe Person.
+// Limit für alle Passwort-/PIN-Prüfungen, je IP und Ziel gezählt („ip|bereich|
+// konto“, „ip|bereich|admin“, „ip|reset“ für Import und Reset). Nur so löscht
+// eine Anmeldung bei einem Konto ohne PIN nicht die Fehlversuche beim
+// Admin-Passwort (D-145).
 export const loginLimiter = createLoginLimiter();
 
 // Zählt JEDEN Versuch pro Schlüssel (nicht nur Fehlversuche) und lässt in einem
