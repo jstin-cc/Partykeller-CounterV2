@@ -4,12 +4,33 @@
 // Getränk, Stunde und Rivale gehen in Typ und Karte auf.
 import { AREA } from './area.js';
 import { countUp, reducedMotion } from './lando.js';
-import { TYPES, TYPE_KEYS, typeArt, cheersArt } from './type-art.js';
+import { TYPES, TYPE_KEYS, typeArt, typeLine } from './type-art.js';
 
 const TRAIT = { early: 'vor 21 Uhr', late: 'nach Mitternacht', beer: 'Bier', shot: 'Shots', mix: 'Mischen' };
 const DRINKS = [['beer', 'Bier'], ['shot', 'Shots'], ['mix', 'Mischen']];
 const FLIP = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10a8 8 0 0 1 14-3l1.5 2M19.5 14a8 8 0 0 1-14 3L4 15"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>';
 const initial = (name) => [...name.trim()][0]?.toUpperCase() ?? '?';
+
+// Bierdeckel: Zeichen in der Mitte, Schrift läuft am Rand herum. Der Text
+// wiederholt sich, bis der Kreis gut gefüllt ist.
+let ringId = 0;
+function coaster(cls, mark, words = null) {
+  const c = document.createElement('span');
+  c.className = `bd ${cls}`;
+  if (words) {
+    const unit = `${words.join(' ✦ ')} ✦ `;
+    const text = unit.repeat(Math.max(1, Math.round(44 / unit.length)));
+    const size = Math.min(15.5, (15.5 * 50) / text.length).toFixed(1);
+    const id = `bd-ring-${ringId++}`;
+    c.innerHTML = `<svg class="bd-ring" viewBox="0 0 220 220" aria-hidden="true"><path id="${id}" fill="none" d="M24 110a86 86 0 1 1 172 0a86 86 0 1 1-172 0"/><text style="font-size:${size}px"><textPath href="#${id}" textLength="536"></textPath></text></svg>`;
+    c.querySelector('textPath').textContent = text;
+  }
+  const m = document.createElement('span');
+  m.className = 'bd-mark t-serif';
+  m.textContent = mark;
+  c.append(m);
+  return c;
+}
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Stylesheet nur mit dem Entwurf laden
@@ -74,16 +95,17 @@ export function draftSlides(base, r, ctx) {
         sl.dispatchEvent(new Event('rv-ready', { bubbles: true }));
       }, picked && !reducedMotion() ? 750 : 0);
     };
+    const row = el('div', 'gs-row');
     options.forEach(({ value, label, mark }, i) => {
       const b = el('button', 'gs-opt');
       b.type = 'button';
       b.dataset.v = value;
       b.style.setProperty('--i', i);
-      if (mark) b.append(el('span', 'avatar', mark));
-      b.append(el('span', 'gs-label', label));
+      b.append(coaster('bd--navy', mark), el('span', 'gs-label', label));
       b.addEventListener('click', () => solve(value));
-      list.append(b);
+      row.append(b);
     });
+    list.append(row);
     sl.addEventListener('rv-solve', () => solve(null));
     return sl;
   }
@@ -96,10 +118,11 @@ export function draftSlides(base, r, ctx) {
   function mateSlide() {
     const m = r.mate;
     if (!m) return null;
-    const scene = el('div', 'gs-scene');
-    scene.innerHTML = cheersArt('');
-    const [mine, theirs] = scene.querySelectorAll('.mug-ini');
-    mine.textContent = initial(ctx.name);
+    // Zwei Deckel: links man selbst, rechts dreht sich die Lösung um
+    const scene = el('div', 'gs-scene bd-pair');
+    const flip = el('span', 'bd-flip');
+    flip.append(coaster('bd--cream', '?', ['Wer ist es?']), coaster('bd--cream bd--back', initial(m.name), [m.name, String(r.year)]));
+    scene.append(coaster('bd--orange', initial(ctx.name), [ctx.name, AREA.mark.join(' ')]), flip);
     const sl = guessSlide({
       key: 'mate',
       title: rvTitle('Dein', '|Mittrinker|'),
@@ -108,7 +131,6 @@ export function draftSlides(base, r, ctx) {
       answer: m.name,
       options: shuffle([m.name, ...m.others]).map((n) => ({ value: n, label: n, mark: initial(n) })),
       result(box, _, picked) {
-        theirs.textContent = initial(m.name);
         const name = el('div', 't-serif gs-name', m.name);
         if (m.name.length > 9) name.style.setProperty('--fit', (9 / m.name.length).toFixed(2));
         const facts = el('div', 'gs-facts');
@@ -138,7 +160,7 @@ export function draftSlides(base, r, ctx) {
       scene,
       ask: 'Wann trinkst du am meisten?',
       answer: label(h),
-      options: [0, 1, 2].map((i) => ({ value: label(h + (i - shift) * 2), label: label(h + (i - shift) * 2) })),
+      options: [0, 1, 2].map((i) => ({ value: label(h + (i - shift) * 2), label: label(h + (i - shift) * 2), mark: String((h + (i - shift) * 2 + 24) % 24) })),
       result(box, _, picked) {
         box.append(el('span', 'eyebrow', picked === label(h) ? 'Richtig getippt' : picked ? `Dein Tipp: ${picked}` : ''),
           bigNum(h, 'Uhr'), el('span', 'eyebrow', plural(r.topHour.n, 'Getränk', 'Getränke')));
@@ -160,28 +182,22 @@ export function draftSlides(base, r, ctx) {
     strip.style.setProperty('--n', names.length - 1);
     reel.append(strip);
 
-    const art = el('div', 'ty-poster');
-    art.innerHTML = typeArt(type.type);
+    const art = el('div', 'ty-line');
+    art.innerHTML = typeLine(type.type);
 
-    const facts = el('div', 'ty-facts');
+    let facts;
     if (type.trait) {
-      const row = el('div', 'ty-row');
-      const mine = el('div', 'ty-mine');
-      mine.append(el('span', 'num', `${type.share} %`), el('span', 'eyebrow', TRAIT[type.trait]));
-      row.append(mine, el('span', 'eyebrow ty-avg', `Schnitt ${type.avg} %`));
-      const track = el('div', 'ty-track');
-      track.style.setProperty('--me', `${type.share}%`);
-      track.style.setProperty('--avg', `${type.avg}%`);
-      track.append(el('i'), el('b'));
-      facts.append(row, track);
+      facts = el('div', 'ty-fact');
+      facts.append(el('span', 'num', `${type.share} %`), el('span', 'eyebrow', TRAIT[type.trait]), el('span', 'eyebrow ty-avg', `Schnitt ${type.avg} %`));
+    } else {
+      // Genießer hat keinen Ausschlag: stattdessen die Mischung
+      facts = el('div', 'ty-drinks');
+      for (const [k, label] of DRINKS) {
+        const c = el('div', `ty-${k}`);
+        c.append(el('i'), el('span', 'num', String(r.drinks[k])), el('span', 'eyebrow', label));
+        facts.append(c);
+      }
     }
-    const mix = el('div', 'ty-drinks');
-    for (const [k, label] of DRINKS) {
-      const c = el('div', `ty-${k}`);
-      c.append(el('i'), el('span', 'num', String(r.drinks[k])), el('span', 'eyebrow', label));
-      mix.append(c);
-    }
-    facts.append(mix);
     const sl = slide('type', rvTitle('Dein Typ'), reel, art, facts);
     sl.dataset.ms = 9000;
     return sl;
