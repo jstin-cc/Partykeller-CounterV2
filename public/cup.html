@@ -19,6 +19,8 @@
   .cb-top .brand { display: flex; align-items: center; gap: 12px; }
   .lbl { font-weight: 600; font-size: var(--fs-11); line-height: 1.1; color: var(--ink-muted); text-transform: uppercase; letter-spacing: var(--track-caps); }
   .field--sm { font-size: var(--fs-15); padding: 8px 12px; min-height: 44px; }
+  /* iOS zoomt bei Feldern unter 16 px in die Seite, auch auf dem iPad */
+  @media (pointer: coarse) { .field--sm { font-size: var(--fs-17); } }
   select.field { cursor: pointer; }
   .back {
     display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;

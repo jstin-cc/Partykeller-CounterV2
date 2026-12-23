@@ -41,6 +41,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-23: **Spielleitung auf dem iPad geprüft** — Hoch- und Querformat
+(744 bis 1180 px) passen ohne Umbau, am besten im Hochformat. Eingabefelder
+in Spielleitung und Admin auf Touch-Geräten jetzt 17 statt 15 px, sonst
+zoomt iOS beim Antippen in die Seite. Offen: Test auf dem echten iPad.
+
 Seit 2026-12-23: **Spielleitung bleibt simpel** (D-147) — Startcheck und
 Vorschau vor dem Werten (D-146) nach kurzem Ausprobieren wieder entfernt, auf
 Wunsch des Nutzers. Geblieben ist nur: Fehlermeldungen stehen über dem Knopf
