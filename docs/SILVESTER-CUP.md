@@ -14,6 +14,9 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
   Ist er an, öffnet „Spielleitung öffnen“ die Seite `/<bereich>/cup`.
 - Die Spielleitung nutzt das Admin-Token aus der `sessionStorage`; ohne
   Token fragt sie das Admin-Passwort ab.
+- **Startcheck** (bis zur Ansage des ersten Spiels, D-146): Fernseher
+  verbunden, Teams besetzt, Fragen für jedes Quiz da. Antippen öffnet den
+  passenden Reiter. Konten ohne Team sind nur ein Hinweis.
 - Drei Reiter:
   - **Spiel:** eine Karte für das aktuelle Spiel. Oben „Spiel 3 von 9“ mit
     Pfeilen zum Blättern (gesperrt, solange Quiz oder Time Stop laufen;
@@ -25,10 +28,11 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
     Gesamtstand und eingeklappt „Fernseher“ für Aus, Teams und Sieger.
     Unten klebt ein Knopf für den **nächsten Schritt**, der TV läuft mit:
     („Teams zeigen“, nur vor dem ersten Spiel bei TV aus) → „Spiel
-    ansagen“ → „Spiel starten“ bzw. „Quiz starten“ → „Wertung speichern“
+    ansagen“ → „Spiel starten“ bzw. „Quiz starten“ → „Wertung prüfen“
     bzw. „Quiz werten“ / „Time Stop werten“ (ausgegraut, bis etwas
-    eingetragen ist bzw. Quiz oder Time Stop stehen; der TV zeigt dann das
-    Ergebnis) → „Zwischenstand zeigen“ (nach dem letzten Spiel „Endstand
+    eingetragen ist bzw. Quiz oder Time Stop stehen) → Vorschau mit Plätzen und Punkten, „Wertung
+    speichern“ (fehlt ein Team: „Ohne Kater speichern“; der TV zeigt dann
+    das Ergebnis) → „Zwischenstand zeigen“ (nach dem letzten Spiel „Endstand
     zeigen“) → „Weiter: nächstes Spiel“ → am
     Ende „Siegerehrung“. Ohne gewähltes Spiel gilt das erste offene.
   - **Teams:** Name und Farbe (2 bis 6 Teams); Zuteilung der Gäste-Konten

@@ -119,8 +119,29 @@
   .res:first-child { border-top: none; }
   .res .pl { font-size: var(--fs-21); font-weight: 900; }
   .res .tmark { --s: 28px; }
+  .res .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .res .v { color: var(--ink-muted); font-size: var(--fs-13); }
   .res .p { font-weight: 800; color: var(--accent-text); min-width: 40px; text-align: right; }
+
+  /* Vorschau vor dem Werten (D-146): Team ohne Eintrag */
+  .res.miss .nm { color: var(--ink-muted); }
+  .res.miss .v { grid-column: 4 / -1; color: var(--danger); font-weight: 700; }
+  /* „Ohne <Team> speichern“: langer Name bricht um statt überzulaufen */
+  .next-bar .btn { white-space: normal; line-height: 1.15; overflow-wrap: anywhere; }
+
+  /* Startcheck vor dem ersten Spiel (D-146) */
+  .chk {
+    display: grid; grid-template-columns: 20px auto minmax(0, 1fr) 14px; align-items: center; gap: 12px; width: 100%; min-height: 48px;
+    padding: 8px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink);
+    font: inherit; text-align: left;
+  }
+  .chk:first-child { border-top: none; }
+  .chk .ico { width: 20px; height: 20px; color: var(--gain); }
+  .chk .l { font-weight: 700; font-size: var(--fs-15); }
+  .chk .t { font-size: var(--fs-13); line-height: 1.3; color: var(--ink-muted); text-align: right; overflow-wrap: anywhere; white-space: pre-line; }
+  .chk .ico.go { width: 14px; height: 14px; color: var(--ink-muted); }
+  .chk.warn .ico:first-child, .chk.warn .t { color: var(--accent-text); }
+  .chk.bad .ico:first-child, .chk.bad .t { color: var(--danger); }
 
   /* Quiz */
   .live { padding: 16px; border-radius: var(--radius); background: var(--surface-2); display: flex; flex-direction: column; gap: 12px; }
@@ -201,7 +222,8 @@
   .pg-tools { display: flex; gap: 8px; margin-top: 8px; }
 
   .cb-toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 50;
+    /* über dem klebenden Knopf „nächster Schritt“ */
+    position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;
     max-width: calc(100% - 40px); padding: 12px 16px; border-radius: var(--radius);
     background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
     color: var(--ink); font-size: var(--fs-13); font-weight: 600;
@@ -255,6 +277,10 @@
         </div>
 
         <div class="pane" data-pane="spiel" style="margin-top:16px">
+          <section id="check" class="blk" hidden>
+            <span class="eyebrow">Startcheck</span>
+            <div id="checks"></div>
+          </section>
           <section id="game" class="gp card" data-notch="tabW:170;tabH:34;r:16;slant:20"></section>
           <section class="blk">
             <span class="eyebrow">Gesamtstand</span>
@@ -308,6 +334,8 @@ import { AREA } from './js/area.js';
 import { post } from './js/api.js';
 import { connectState } from './js/ws-client.js';
 import { initNotches } from './js/lando.js';
+import { icon } from './js/icons.js';
+import { readDraft, previewResult, startChecks, beforeStart } from './js/cup-check.js';
 import {
   teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtSec, fmtTarget, fmtValue,
   standings, currentGame, syncClock, allDone, quizLeft, fitText,
@@ -391,13 +419,35 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending.size)
 // --- Tabs ------------------------------------------------------------------
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('.tab-btn');
-  if (!b) return;
+  if (b) openTab(b);
+});
+function openTab(b) {
   tab = b.dataset.tab;
   const btns = [...$('tabs').querySelectorAll('.tab-btn')];
   btns.forEach((x) => x.classList.toggle('active', x === b));
   $('tabs').dataset.pos = btns.indexOf(b);
   document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
   if (cup?.on) drawNext();
+}
+
+// --- Startcheck (D-146): nur vor dem ersten Spiel ---------------------------
+function drawCheck() {
+  const show = beforeStart(cup);
+  $('check').hidden = !show;
+  if (!show) return;
+  const list = startChecks(cup, players, `${location.host}${AREA.base}/tv`);
+  paint($('checks'), JSON.stringify(list), list.map((c) => {
+    const inner = `${icon(c.level === 'ok' ? 'check' : 'alert')}<span class="l">${esc(c.label)}</span><span class="t">${esc(c.text)}</span>`;
+    return c.tab
+      ? `<button type="button" class="chk ${c.level}" data-goto="${c.tab}">${inner}${icon('go', 'go')}</button>`
+      : `<div class="chk ${c.level}">${inner}</div>`;
+  }).join(''));
+}
+$('checks').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-goto]');
+  if (!b) return;
+  openTab(document.querySelector(`.tab-btn[data-tab="${b.dataset.goto}"]`));
+  scrollTo({ top: 0 });
 });
 
 // --- Spiel-Tab -------------------------------------------------------------
@@ -413,20 +463,45 @@ $('views').addEventListener('click', (e) => {
 // Ablauf, ein Knopf je Schritt, der TV läuft mit: (Teams) → Ansage → Spiel
 // starten → werten → Zwischenstand → nächstes Spiel … → Siegerehrung.
 // Werten ist ausgegraut, bis etwas eingetragen ist bzw. Quiz oder Time Stop
-// stehen.
+// stehen, und zeigt zuerst die Vorschau, erst der zweite Knopf speichert.
 const liveBusy = () => {
   const L = cup.live;
   return (L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle';
 };
+// Vorschau vor dem Speichern (D-146): Plätze und Punkte, wie sie gewertet
+// würden. Nur auf diesem Gerät, der TV zeigt erst das Gespeicherte.
+let previewing = 0;           // gameId
+function openPreview(g) {
+  const { error } = previewResult(cup, g, draftFor(g));
+  if (error) { toast(error); return; }
+  // Offenes Feld verlassen, sonst zeichnet paint() die Karte nicht neu
+  document.activeElement?.blur();
+  $('toast').hidden = true;
+  previewing = g.id;
+  render();
+  scrollTo({ top: $('game').getBoundingClientRect().top + scrollY - 12, behavior: 'smooth' });
+}
+function closePreview() { previewing = 0; render(); }
+// Fehlt ein Team, steht es im Knopf selbst
+function saveStep(g) {
+  const { missing = [] } = previewResult(cup, g, draftFor(g));
+  return {
+    key: 'save',
+    label: !missing.length ? 'Wertung speichern'
+      : `Ohne ${missing.length > 1 ? `${missing.length} Teams` : esc(teamById(missing[0]).name)} speichern`,
+    run: () => (g.kind === 'result' ? saveResult(g) : send({ type: 'cupFinish', gameId: g.id })),
+  };
+}
 function scoreStep(g) {
   if (cup.view !== 'game') return null;
+  if (previewing === g.id) return saveStep(g);
   const L = cup.live?.kind === g.kind ? cup.live : null;
   if (g.kind === 'result') {
     if (g.done && !editing.has(g.id)) return null;
-    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g), run: () => saveResult(g) };
+    return { key: 'check', label: 'Wertung prüfen', disabled: !draftFilled(g), run: () => openPreview(g) };
   }
   if (g.done) return null;
-  const finish = () => send({ type: 'cupFinish', gameId: g.id });
+  const finish = () => openPreview(g);
   if (g.kind === 'quiz') {
     const running = L && L.phase !== 'idle' && !L.hold;
     // Nach „Pause“ läuft die Frage noch zu Ende, erst dann lässt sich werten
@@ -500,6 +575,15 @@ function resultList(g) {
   }).join('')}</div>`;
 }
 
+function previewList(g) {
+  const { rows, missing } = previewResult(cup, g, draftFor(g));
+  return resultList({ ...g, results: rows ?? [] }) + (missing?.length ? `<div class="rows">${missing.map((id) => {
+    const t = teamById(id);
+    return `<div class="res miss"><span class="pl num">–</span>${teamMark(t)}<span class="nm">${esc(t.name)}</span>
+      <span class="v">fehlt</span></div>`;
+  }).join('')}</div>` : '');
+}
+
 function draftFor(g) {
   if (!drafts.has(g.id)) {
     drafts.set(g.id, new Map(g.results.map((r) => [r.teamId, g.scoring === 'place' ? r.place : String(r.value ?? '').replace('.', ',')])));
@@ -521,22 +605,9 @@ function resultForm(g) {
 const draftFilled = (g) => [...draftFor(g)].some(([teamId, v]) => teamById(teamId) && String(v).trim() !== '');
 
 function saveResult(g) {
-  // Ohne inzwischen gelöschte Teams
-  const d = new Map([...draftFor(g)].filter(([teamId]) => teamById(teamId)));
-  let results;
-  if (g.scoring === 'place') {
-    results = [...d].map(([teamId, place]) => ({ teamId, place }));
-  } else {
-    results = [];
-    for (const [teamId, txt] of d) {
-      if (String(txt).trim() === '') continue;
-      const value = Number(String(txt).replace(',', '.'));
-      if (!Number.isFinite(value)) { toast(`Ungültiger Wert bei ${teamById(teamId)?.name ?? 'Team'}`); return; }
-      results.push({ teamId, value });
-    }
-  }
-  if (!results.length) { toast('Noch nichts eingetragen'); return; }
-  send({ type: 'cupResultSave', gameId: g.id, results, ref: `save${g.id}` });
+  const { entries, error } = readDraft(cup, g, draftFor(g));
+  if (error) { toast(error); return; }
+  send({ type: 'cupResultSave', gameId: g.id, results: entries, ref: `save${g.id}` });
 }
 
 function quizPanel(g) {
@@ -640,15 +711,18 @@ function drawGame() {
   if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
   const live = cup.live;
   const sig = JSON.stringify([cup.view, cup.games.indexOf(g), cup.games.length, g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
-    g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id)]);
+    g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id), previewing === g.id && cup.points]);
   let body;
-  if (g.done && g.kind !== 'result') body = resultList(g);
+  if (previewing === g.id) body = previewList(g);
+  else if (g.done && g.kind !== 'result') body = resultList(g);
   else if (g.kind === 'quiz') body = quizPanel(g);
   else if (g.kind === 'timestop') body = tsPanel(g);
   else if (g.done && !editing.has(g.id)) body = resultList(g);
   else body = resultForm(g);
   let doneActs = '';
-  if (g.done && g.kind === 'result' && editing.has(g.id)) {
+  if (previewing === g.id) {
+    doneActs = `<div class="acts"><button type="button" class="btn btn--ghost" id="pv-back">${g.kind === 'result' ? 'Ändern' : 'Zurück'}</button></div>`;
+  } else if (g.done && g.kind === 'result' && editing.has(g.id)) {
     doneActs = '<div class="acts"><button type="button" class="btn btn--ghost" id="rf-cancel">Abbrechen</button></div>';
   } else if (g.done) {
     doneActs = `<div class="acts">${g.kind === 'result' ? '<button type="button" class="btn btn--ghost" id="rf-edit">Ändern</button>' : ''}
@@ -666,7 +740,7 @@ function drawGame() {
     <div class="seg stages">${stages.map(([v, l]) => `<button type="button" data-view="${v}" class="${cup.view === v ? 'on' : ''}${g.done && v !== 'board' ? ' done' : ''}">${l}</button>`).join('')}</div>
     ${body}
     ${doneActs}
-    <span class="notch-tag">${g.done ? 'Gewertet' : 'Silvester <span class="hl">Cup</span>'}</span>`,
+    <span class="notch-tag">${previewing === g.id ? 'Vorschau' : g.done ? 'Gewertet' : 'Silvester <span class="hl">Cup</span>'}</span>`,
   () => { fitText(el); initNotches(el.parentElement); });
 }
 
@@ -694,6 +768,7 @@ $('game').addEventListener('click', (e) => {
   if (act === 'cupQuizStart' && g.quizSet === 'probe' && !cup.live?.asked
     && !armed(e.target.closest('[data-act]'), 'Mit Probefragen starten?')) return;
   if (act) { send({ type: act }); return; }
+  if (e.target.closest('#pv-back')) { closePreview(); return; }
   if (e.target.closest('#rf-edit')) { editing.add(g.id); render(); return; }
   if (e.target.closest('#rf-cancel')) { editing.delete(g.id); drafts.delete(g.id); render(); return; }
 
@@ -906,7 +981,11 @@ function render() {
   $('off').hidden = !!cup.on;
   $('main').hidden = !cup.on;
   if (!cup.on) { initNotches($('off').parentElement); return; }
+  // Weitergeblättert, TV umgeschaltet oder Quiz läuft wieder: Vorschau zu
+  if (previewing && (previewing !== cup.current || cup.view !== 'game'
+    || ['countdown', 'question', 'ready', 'running'].includes(cup.live?.phase))) previewing = 0;
   autoRoll();
+  drawCheck();
   drawViews();
   drawGame();
   drawTotals();
@@ -926,7 +1005,11 @@ function start() {
       // gewertete Ergebnis-Spiele: Entwurf neu aus dem Stand
       for (const g of msg.games ?? []) {
         const old = cup?.games?.find((x) => x.id === g.id);
-        if (old && (old.done !== g.done || old.scoring !== g.scoring || JSON.stringify(old.results) !== JSON.stringify(g.results))) { drafts.delete(g.id); editing.delete(g.id); }
+        if (old && (old.done !== g.done || old.scoring !== g.scoring || JSON.stringify(old.results) !== JSON.stringify(g.results))) {
+          drafts.delete(g.id);
+          editing.delete(g.id);
+          if (previewing === g.id) previewing = 0;
+        }
       }
       cup = msg;
       syncClock(cup);
@@ -938,6 +1021,7 @@ function start() {
       if (!id) return;
       drafts.delete(id);
       editing.delete(id);
+      if (previewing === id) previewing = 0;
       render();
     },
     onError(message, { code } = {}) {
