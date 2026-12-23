@@ -8,6 +8,8 @@ const PATHS = {
   list: '<path d="M10 6h10M10 12h10M10 18h10M4 6h.01M4 12h.01M4 18h.01"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
   'eye-off': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/>',
+  check: '<path d="M4.5 12.5l5 5L19.5 7"/>',
+  alert: '<path d="M12 4v10M12 19.5h.01"/>',
   go: '<path d="M9 5l7 7-7 7"/>',
 };
 

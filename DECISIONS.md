@@ -8,7 +8,7 @@ D-001 bis D-116, mit Entstehungsgeschichte und ausführlicher Begründung,
 steht unverändert in [docs/DECISIONS-ARCHIV.md](docs/DECISIONS-ARCHIV.md).
 
 **Pflege (D-116, D-117):** Eine neue Entscheidung bekommt die nächste Nummer
-(zuletzt D-145) und wird im passenden Abschnitt eingearbeitet: neue Regel
+(zuletzt D-146) und wird im passenden Abschnitt eingearbeitet: neue Regel
 ergänzen oder die bestehende ersetzen, Überholtes streichen statt daneben
 stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
 (Datum, worum es ging). Nummern werden nie neu vergeben; D-082 gibt es nicht.
@@ -553,7 +553,7 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   die TV-Stufen des Spiels (Ansage · Spiel · Stand) zum Antippen; der Knopf
   „nächster Schritt“ schaltet den TV mit (Ansage → Spiel starten bzw. Quiz
   starten → werten → Zwischenstand → nächstes Spiel). Auch das Werten
-  („Wertung speichern“, „Quiz werten“, „Time Stop werten“) liegt nur in
+  („Wertung prüfen“, „Quiz werten“, „Time Stop werten“) liegt nur in
   diesem Knopf, ausgegraut, bis etwas eingetragen ist bzw. Quiz oder Time
   Stop stehen; es gibt keinen zweiten Wertungsknopf in der Karte. (D-142)
   Die TV-Ansage zeigt keine Art-Chips mehr, statt der Punkte je Platz eine
@@ -569,6 +569,17 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   wenigsten Versuchen, reihum, darin die Person mit den wenigsten). Ohne
   gewähltes Spiel gilt das erste offene. Ziel: Auch jemand ohne
   Einweisung kann die Show leiten. (D-137)
+- **Vorschau vor dem Werten:** Der Wertungsknopf speichert nicht sofort,
+  sondern zeigt Plätze und Cup-Punkte; erst „Wertung speichern“ legt sie ab
+  und zeigt sie auf dem TV. Fehlt ein Team, steht es rot in der Liste und im
+  Knopf („Ohne Kater speichern“). Ausgelassene Plätze („Platz 1 fehlt“)
+  kommen gar nicht erst in die Vorschau. Ein zu Ende gespieltes Quiz wertet
+  weiter von selbst. (D-146)
+- **Startcheck:** Bis zur Ansage des ersten Spiels zeigt die Spielleitung,
+  ob ein Fernseher verbunden ist (`tv` im Cup-Stand), alle Teams besetzt
+  sind und jedes Quiz echte Fragen hat; Antippen führt zum passenden Reiter.
+  Er sperrt nichts. Die Prüfungen liegen als reine Funktionen in
+  `public/js/cup-check.js`. (D-146)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 - **Richtig/falsch** in der Quiz-Auflösung (TV und Handy) mit eigenen,
@@ -726,3 +737,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-143 | 2026-12-09 | Cup-TV: Zeichnung je Spiel, „Spiel läuft“, Titel ohne Wortbruch, Gleichstand nach Erreichen, Endstand, Zufallsziel bei Time Stop, Quiz-Ring schließt |
 | D-144 | 2026-12-09 | Cup-Quiz: eigene warme, kräftige Farben für richtig/falsch (`--right`, `--wrong`) |
 | D-145 | 2026-12-22 | Cup-Härtung vor Silvester (Pause, Gleichstand, Korrektur, Fragensatz), Cup in der Sicherung, laufende Sicherung mit Kopie, Sperre je Ziel, Tests |
+| D-146 | 2026-12-23 | Cup-Spielleitung: Vorschau vor dem Werten, Startcheck vor dem ersten Spiel |

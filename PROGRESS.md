@@ -41,6 +41,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-23: **Spielleitung mit Startcheck und Vorschau** (D-146) — vor
+dem ersten Spiel steht da, ob Fernseher, Teams und Fragen bereit sind; vor
+dem Speichern einer Wertung erscheinen Plätze und Punkte, fehlende Teams
+fallen im Knopf auf. Im Browser bei 375 und 320 px geprüft, 5 neue Tests.
+
 Seit 2026-12-22: **Cup vor Silvester gehärtet** (D-145) — nach einem Review
 der ganzen App: Pause im Quiz gibt am Handy den Zähler wieder frei;
 Siegerehrung zeigt bei Gleichstand alle Ersten; eine korrigierte Wertung

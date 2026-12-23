@@ -262,6 +262,7 @@ export function createCup(area, { sqlite, dataDir }) {
       on: true,
       serverNow: Date.now(),
       view: db.getSetting('cup_view', 'teams'),
+      tv: area.clients?.().tv ?? 0,   // verbundene Fernseher (Startcheck, D-146)
       points: pts,
       teams: teams.map((t) => ({
         ...t,

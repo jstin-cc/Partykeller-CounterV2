@@ -409,6 +409,12 @@ export function setupWs(server, areas, { build } = {}) {
       ws.send(JSON.stringify({ type: 'state', ...area.db.getState() }));
       ws.send(factMessage());
       ws.send(JSON.stringify(area.cup.snapshot()));
+      // Startcheck der Spielleitung: Fernseher da oder weg (D-146)
+      if (ws.kind === 'tv') {
+        const tvChanged = () => { if (area.cup.isOn()) area.broadcastCup(); };
+        tvChanged();
+        ws.on('close', tvChanged);
+      }
 
       ws.on('message', (raw) => {
         let msg;
