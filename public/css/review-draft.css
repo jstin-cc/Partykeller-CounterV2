@@ -1,34 +1,20 @@
 /* Neuer Jahresrückblick als Entwurf (D-148), geladen von js/review-draft.js.
    Grundgerüst (.rv-slide, .rv-title …) steht weiter in dashboard.html. */
 
-/* --- Summe: die Zahl läuft voll wie ein Glas, oben Schaum --- */
-@property --lvl { syntax: '<length-percentage>'; inherits: false; initial-value: 0px; }
-@property --fz { syntax: '<length>'; inherits: false; initial-value: 0px; }
+/* --- Summe: die Zahl läuft von unten mit Orange voll --- */
+@property --lvl { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 .rv-big.rv-pour {
-  --lvl: 0.1em; --fz: 0px;
+  --lvl: 0%;
   color: transparent; -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 2px var(--accent-text);
+  -webkit-text-stroke: 2px var(--accent);
   padding: 0.06em 0.06em 0.06em 0; margin: -0.06em 0;
-  background-image:
-    radial-gradient(circle at 50% 50%, var(--lando-white) 0 48%, transparent 51%),
-    radial-gradient(circle at 50% 50%, var(--lando-white) 0 48%, transparent 51%),
-    linear-gradient(var(--lando-white), var(--lando-white)),
-    linear-gradient(var(--bg), var(--bg)),
-    radial-gradient(circle at 30% 30%, var(--accent-text) 0 9%, transparent 11%),
-    radial-gradient(circle at 70% 60%, var(--accent-text) 0 6%, transparent 8%),
-    linear-gradient(var(--accent), var(--accent));
-  background-size: 0.2em 0.2em, 0.13em 0.13em, 100% 0.12em, 100% max(0px, var(--lvl)), 0.37em 0.5em, 0.29em 0.41em, 100% 2em;
-  background-repeat: repeat-x, repeat-x, no-repeat, no-repeat, repeat, repeat, no-repeat;
-  background-position:
-    var(--fz) calc(var(--lvl) + 0.02em), calc(var(--fz) * -0.65) calc(var(--lvl) - 0.06em), 0 var(--lvl), 0 0,
-    0 calc(var(--fz) * -1), 0.1em calc(var(--fz) * -1.4), 0 calc(var(--lvl) + 0.06em);
+  background-image: linear-gradient(var(--bg) var(--lvl), var(--accent) var(--lvl));
   -webkit-background-clip: text; background-clip: text;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rv-slide:not([hidden]) .rv-pour { animation: pour 2.1s cubic-bezier(0.3, 0.1, 0.2, 1) 0.35s backwards, fizz 14s linear infinite; }
+  .rv-slide:not([hidden]) .rv-pour { animation: pour 2.1s cubic-bezier(0.3, 0.1, 0.2, 1) 0.35s backwards; }
 }
-@keyframes pour { from { --lvl: 1.15em; } }
-@keyframes fizz { to { --fz: 200px; } }
+@keyframes pour { from { --lvl: 100%; } }
 
 /* --- Raten (Mittrinker, ersatzweise Stunde) --- */
 .rv-slide[data-page="mate"], .rv-slide[data-page="hour"] { gap: 12px; }
@@ -47,6 +33,9 @@
 .gs-stage { display: grid; min-height: 188px; }
 .gs-stage > * { grid-area: 1 / 1; }
 .gs-options { display: flex; flex-direction: column; gap: 8px; transition: opacity 0.25s ease, transform 0.35s var(--ease-out), visibility 0s 0.35s; }
+.gs-ask { margin: 0 0 4px; font-weight: 750; font-size: var(--fs-21); line-height: 1.1; letter-spacing: var(--track-tight); }
+.gs-ask b { color: var(--accent-text); font-weight: inherit; }
+@media (max-height: 700px) { .rv-slide .ch-art { width: min(100%, 36vh); } }
 .gs-opt {
   display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 6px 16px 6px 8px;
   border: 1px solid var(--line-control); border-radius: var(--radius); background: var(--surface); color: var(--ink);

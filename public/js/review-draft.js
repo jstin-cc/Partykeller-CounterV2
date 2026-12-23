@@ -48,8 +48,11 @@ export function draftSlides(base, r, ctx) {
 
   // --- Raten ---------------------------------------------------------------
   // Bild oben, darunter Antworten; nach dem Tippen steht dort die Lösung
-  function guessSlide({ key, title, scene, options, answer, result }) {
+  function guessSlide({ key, title, scene, ask, options, answer, result }) {
     const list = el('div', 'gs-options');
+    const question = el('p', 'gs-ask');
+    question.append(el('b', '', 'Rate mal: '), ask);
+    list.append(question);
     const solved = el('div', 'gs-result');
     solved.setAttribute('aria-hidden', 'true');
     const stage = el('div', 'gs-stage');
@@ -101,6 +104,7 @@ export function draftSlides(base, r, ctx) {
       key: 'mate',
       title: rvTitle('Dein', '|Mittrinker|'),
       scene,
+      ask: 'Wer trinkt am häufigsten mit dir?',
       answer: m.name,
       options: shuffle([m.name, ...m.others]).map((n) => ({ value: n, label: n, mark: initial(n) })),
       result(box, _, picked) {
@@ -132,6 +136,7 @@ export function draftSlides(base, r, ctx) {
       key: 'hour',
       title: rvTitle('Dein+e', '|Stunde|'),
       scene,
+      ask: 'Wann trinkst du am meisten?',
       answer: label(h),
       options: [0, 1, 2].map((i) => ({ value: label(h + (i - shift) * 2), label: label(h + (i - shift) * 2) })),
       result(box, _, picked) {
