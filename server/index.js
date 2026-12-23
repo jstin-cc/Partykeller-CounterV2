@@ -195,7 +195,8 @@ function createApiRouter(area) {
     res.json(db.getPlayerStats(req.params.id));
   });
 
-  // Jahresrückblick einer Person (L23, D-095); ?year=2026, sonst das jüngste Jahr
+  // Jahresrückblick einer Person (L23, D-095); ?year=2026, sonst
+  // reviewYear() (Januar: Vorjahr, D-150)
   router.get('/players/:id/review', (req, res) => {
     if (!db.getPlayer(req.params.id)) return res.status(404).json({ error: 'Nutzer nicht gefunden' });
     const year = req.query.year === undefined ? null : Number(req.query.year);

@@ -22,14 +22,6 @@ Hall of Fame, CSV-Export und Story-Bild.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
-- [ ] Neuer Jahresrückblick (D-148) liegt als Entwurf unter
-      `/partykeller/dashboard?entwurf`, seit D-149 mit Mittrinker als
-      Bierdeckel und Typ als Strichzeichnung (Wahl des Nutzers aus
-      [docs/inspiration/rueckblick-richtungen.html](docs/inspiration/rueckblick-richtungen.html),
-      `node tools/mockups.mjs`). Nutzer entscheidet, ob der neue den heutigen
-      ersetzt (dann `reviewSlides` um die alten Seiten kürzen, README
-      mitziehen). Offen außerdem: Nach dem ersten Getränk 2027 zeigt der
-      Rückblick 2027, das Jahr 2026 ist auf der Seite nicht mehr erreichbar.
 - Ideen zur Auswahl, noch nichts entschieden:
   - [docs/INSPIRATION-LANDO-2.md](docs/INSPIRATION-LANDO-2.md): L6–L8,
     L10–L14, L16, L17, L19
@@ -48,6 +40,13 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-23: **Neuer Jahresrückblick für alle** (D-150) — ersetzt den
+alten, `?entwurf` gibt es nicht mehr. Statt der Sammelkarte steht am Ende
+wieder die alte Schlussseite samt altem Story-Bild. Der Rückblick 2026 bleibt
+bis Ende Januar stehen, ab 1. Februar zeigt er 2027 (`reviewYear()`, Test in
+`test/review.test.js`). Alte Seiten Getränk und Rivale sowie die Kartenbilder
+sind entfernt. Offen: Blick auf einem echten Handy.
 
 Seit 2026-12-23: **Rückblick-Entwurf im gewählten Stil** (D-149) — Mittrinker:
 zwei Bierdeckel mit umlaufender Schrift, der rechte dreht sich zur Lösung um,

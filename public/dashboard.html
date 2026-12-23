@@ -393,9 +393,6 @@ try {
   .rv-big { font-size: clamp(120px, 42vw, 210px); line-height: 0.82; letter-spacing: -0.055em; }
   .rv-big-row { display: flex; align-items: baseline; gap: 8px; }
   .rv-unit { font-weight: 800; font-size: var(--fs-24); text-transform: uppercase; letter-spacing: -0.01em; }
-  .rv-sub { display: flex; flex-direction: column; gap: 4px; }
-  .rv-sub .t-h3 { font-size: var(--fs-24); }
-  .rv-sub .num { font-size: var(--fs-21); color: var(--ink-faint); }
   /* Verlauf des besten Abends: randlos, die Linie zeichnet sich, an der
      Spitze ein Punkt mit Wert */
   .rv-when { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -419,31 +416,6 @@ try {
   }
   .rv-slide:not([hidden]) .rv-peak { animation: rv-pop 0.5s var(--ease-spring) 1.6s both; }
   @keyframes rv-pop { from { opacity: 0; transform: scale(0.2); } }
-
-  /* Getränke als Balken, das Lieblingsgetränk voll */
-  .rv-bars { display: flex; flex-direction: column; gap: 12px; padding-top: 6px; }
-  .rv-bar { display: grid; grid-template-columns: 76px minmax(0, 1fr) 40px; align-items: center; gap: 12px; }
-  .rv-bar .eyebrow { color: var(--ink); }
-  .rv-bar .num { font-size: var(--fs-21); line-height: 1; text-align: right; }
-  .rv-bar i { display: block; height: 14px; border-radius: 3px; background: var(--line-strong); transform-origin: left; width: var(--w); }
-  .rv-bar.fav i { background: var(--ink); height: 22px; }
-  .rv-slide:not([hidden]) .rv-bar i { animation: rv-grow 1s var(--ease) both; animation-delay: calc(450ms + var(--i) * 110ms); }
-  @keyframes rv-grow { from { transform: scaleX(0); } }
-
-  /* Rivale: Avatare, großes Serif-vs, darunter das Kräftemessen als Balken */
-  .rv-vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; text-align: center; margin-top: 12px; }
-  .rv-vs .avatar { width: 84px; height: 84px; font-size: 44px; margin: 0 auto 12px; }
-  .rv-vs .avatar.me { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-  .rv-vs .t-h3 { font-size: var(--fs-19); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rv-vs .num { font-size: var(--fs-48); line-height: 0.9; letter-spacing: -0.05em; }
-  .rv-vs .them .num { color: var(--ink-faint); }
-  .rv-vs .vs { font-family: var(--font-serif); font-style: italic; font-size: var(--fs-64); line-height: 0.8; color: var(--accent-text); }
-  .rv-tug { position: relative; display: flex; height: 10px; gap: 2px; margin-top: 4px; }
-  .rv-tug i { height: 100%; border-radius: 3px; }
-  .rv-tug .me { width: var(--me); background: var(--accent); }
-  .rv-tug .them { flex: 1; background: var(--line-strong); }
-  .rv-slide:not([hidden]) .rv-tug .me { animation: rv-tug 1.2s var(--ease) 0.5s both; }
-  @keyframes rv-tug { from { width: 50%; } }
 
   /* Zifferblatt der stärksten Stunde (24 h, 0 Uhr oben) */
   .rv-dial { position: relative; width: clamp(150px, 30vh, 240px); aspect-ratio: 1; margin: 4px auto 0; }
@@ -486,7 +458,6 @@ try {
   .rv-band span { display: inline-flex; align-items: center; gap: 0.4em; padding-right: 0.4em; font-weight: 800; font-size: var(--fs-28); line-height: 1; text-transform: uppercase; letter-spacing: -0.02em; white-space: nowrap; }
   .rv-band .t-serif { text-transform: none; font-weight: 400; font-size: 1.1em; }
   .rv-band svg { width: 0.7em; height: 0.7em; fill: currentColor; }
-  .rv-center { text-align: center; }
   .rv-cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .rv-cells .num { display: block; font-size: var(--fs-40); line-height: 0.9; }
   /* Stempelkarte (L34) */
@@ -507,8 +478,8 @@ try {
   .rv-actions .btn { width: 100%; justify-content: center; min-height: 52px; }
   .rv-actions .i-arrow { transform: rotate(135deg); }
   @media (prefers-reduced-motion: reduce) {
-    .rv-slide.is-in > *, .rv-slide .rv-stamp.on, .rv-slide .rv-bar i, .rv-slide .rv-peak, .rv-slide .rv-curve svg,
-    .rv-slide .rv-tug .me, .rv-slide .rv-dial .hand, .rv-slide .rv-dial .wedge { animation: none !important; }
+    .rv-slide.is-in > *, .rv-slide .rv-stamp.on, .rv-slide .rv-peak, .rv-slide .rv-curve svg,
+    .rv-slide .rv-dial .hand, .rv-slide .rv-dial .wedge { animation: none !important; }
     .rv-band .marquee-track { animation: none; }
   }
 
@@ -1292,30 +1263,24 @@ if (!token || !playerId) {
   }
 
   // --- Jahresrückblick (L23, D-095) ---
-  // Daten vom Server (/review), daraus sechs Story-Seiten. Jede Seite steht
+  // Daten vom Server (/review), daraus höchstens sechs Story-Seiten. Jede steht
   // sieben Sekunden, die letzte bleibt stehen. Tippen links = zurück,
   // rechts = weiter, Halten = Pause, Escape schließt.
   let review = null;
   let reviewName = '';
-  // Entwurf (D-148): ?entwurf zeigt den neuen Rückblick, ?entwurf=<typ> dazu
-  // einen bestimmten Trinktyp (z. B. ?entwurf=nachteule)
-  const RV_DRAFT = new URLSearchParams(location.search).get('entwurf');
-  let rvDraft = null;
+  let rvPages = null;   // js/review.js, erst mit dem Rückblick geladen
   async function loadReview() {
     try {
       const res = await fetch(`${AREA.base}/api/players/${encodeURIComponent(playerId)}/review`);
       if (!res.ok) return;
       review = await res.json();
+      rvPages = await import('./js/review.js');
     } catch { return; }
-    if (RV_DRAFT !== null) {
-      try { rvDraft = await import('./js/review-draft.js'); } catch { rvDraft = null; }
-    }
     $('review-open').hidden = !review.total;
     $('review-year').textContent = review.year;
   }
 
   const RV_MS = 7000;
-  const DRINK_NAME = { beer: 'Bier', shot: 'Shots', mix: 'Mischen' };
   const WEEKDAY = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -1443,30 +1408,16 @@ if (!token || !playerId) {
       sl.dataset.page = page;
       children.filter(Boolean).forEach((c, k) => { c.style.setProperty('--k', k); sl.append(c); });
       slides.push(sl);
+      return sl;
     };
     const nights = `an ${r.nights} ${r.nights === 1 ? 'Abend' : 'Abenden'}`;
     // Gleiche Teile wie die Kachel („Dein" „Jahr" | „2026"): der Titel geht beim
     // Öffnen Teil für Teil aus der Kachel hervor (D-103)
-    add('sum', rvTitle('Dein Jahr', `|${r.year}|`), bigNum(r.total), el('span', 'eyebrow', `Getränke ${nights}`),
-      el('span', 'rv-ghost', String(r.year)));
+    rvPages.pourSum(add('sum', rvTitle('Dein Jahr', `|${r.year}|`), bigNum(r.total), el('span', 'eyebrow', `Getränke ${nights}`),
+      el('span', 'rv-ghost', String(r.year))), r.total);
 
-    const fav = Object.keys(r.drinks).sort((a, b) => r.drinks[b] - r.drinks[a])[0];
-    const most = r.drinks[fav] || 1;
-    const bars = el('div', 'rv-bars');
-    ['beer', 'shot', 'mix'].sort((a, b) => r.drinks[b] - r.drinks[a]).forEach((k, i) => {
-      const row = el('div', `rv-bar${k === fav ? ' fav' : ''}`);
-      const fill = el('i');
-      fill.style.setProperty('--w', `${Math.max(2, (r.drinks[k] / most) * 100)}%`);
-      fill.style.setProperty('--i', i);
-      const track = el('span');
-      track.append(fill);
-      row.append(el('span', 'eyebrow', DRINK_NAME[k]), track, el('span', 'num', String(r.drinks[k])));
-      bars.append(row);
-    });
-    add('drink', rvTitle('Dein', 'Getränk:', `|${DRINK_NAME[fav]}.|`),
-      bigNum(Math.round((r.drinks[fav] / r.total) * 100), '%'), bars);
-
-    if (r.best) {
+    // Bei nur einem Abend wäre „Bester Abend“ dieselbe Zahl wie die Summe
+    if (r.best && r.nights > 1) {
       const [y, m, d] = r.best.day.split('-').map(Number);
       const when = el('div', 'rv-when');
       when.append(el('span', 't-serif', WEEKDAY[new Date(y, m - 1, d).getDay()]), el('span', 'num', `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`));
@@ -1475,7 +1426,7 @@ if (!token || !playerId) {
 
     // Stempelkarte (L34): jeder Party-Abend des Jahres ein Kreis — dabei =
     // Stempel mit Datum, gewonnen = gefüllt; die Stempel schlagen nacheinander auf
-    if (r.stamps?.length > 1) {
+    if (r.stamps?.length > 1 && r.nights > 1) {
       const n = r.stamps.length;
       const grid = el('div', 'rv-stamps');
       grid.style.setProperty('--cols', n <= 12 ? 4 : n <= 20 ? 5 : n <= 30 ? 6 : n <= 42 ? 7 : 8);
@@ -1492,32 +1443,7 @@ if (!token || !playerId) {
       add('stamps', rvTitle('Dein+e', '|Abende|'), bigNum(r.nights, `von ${n}`), grid);
     }
 
-    if (r.topHour) {
-      add('hour', rvTitle('Dein+e', '|Stunde|'), bigNum(r.topHour.hour, 'Uhr'), rvDial(r.topHour.hour),
-        el('span', 'eyebrow rv-center', `${r.topHour.n} ${r.topHour.n === 1 ? 'Getränk' : 'Getränke'} · ${Math.round((r.topHour.n / r.total) * 100)} % von allen`));
-    }
-
-    if (r.rank) {
-      const parts = [rvTitle('Dein', r.rival ? '|Rivale|' : '|Platz|')];
-      if (r.rival) {
-        const vs = el('div', 'rv-vs');
-        const side = (name, total, me) => {
-          const box = el('div', me ? '' : 'them');
-          box.append(el('span', `avatar${me ? ' me' : ''}`, [...name.trim()][0] ?? '?'), el('div', 't-h3', name), el('div', 'num', String(total)));
-          return box;
-        };
-        vs.append(side(reviewName, r.total, true), el('span', 'vs', 'vs'), side(r.rival.name, r.rival.total, false));
-        const diff = Math.abs(r.rival.total - r.total);
-        const gap = diff === 0 ? 'Gleichstand' : `${fmtDrinks(diff)} ${r.rival.ahead ? 'Rückstand' : 'Vorsprung'}`;
-        const tug = el('div', 'rv-tug');
-        const mine = el('i', 'me');
-        mine.style.setProperty('--me', `${(r.total / Math.max(1, r.total + r.rival.total)) * 100}%`);
-        tug.append(mine, el('i', 'them'));
-        parts.push(vs, tug, el('div', 'eyebrow rv-center', gap));
-      }
-      parts.push(el('div', 'eyebrow rv-center', `Platz ${r.rank} von ${r.of} im Jahr ${r.year}`));
-      add('rival', ...parts);
-    }
+    slides.push(...rvPages.personalSlides(r, { name: reviewName, el, rvTitle, bigNum, rvDial }));
 
     const cells = el('div', 'rv-cells');
     for (const [label, value] of [['Abende', r.nights], ['Abendsiege', r.wins], ['Bester Abend', r.best?.total ?? '–']]) {
@@ -1761,7 +1687,6 @@ if (!token || !playerId) {
     rvShown = -1;
     stopSwap();
     rvSlides = reviewSlides(review);
-    if (rvDraft) rvSlides = rvDraft.draftSlides(rvSlides, review, { name: reviewName, type: RV_DRAFT, el, rvTitle, bigNum, rvBands, again: () => showSlide(0), fail: showError });
     $('review-slides').replaceChildren(...rvSlides);
     $('review-kicker').textContent = `Rückblick · ${reviewName}`;
     const frames = reviewFrames();

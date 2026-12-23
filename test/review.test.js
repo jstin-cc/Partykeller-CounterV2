@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { reviewYear } from '../server/db.js';
 import { testArea } from './helpers.js';
 
 const MIN = 60_000;
@@ -58,4 +59,13 @@ test('Rückblick eines leeren Kontos bleibt heil', (t) => {
   assert.equal(r.total, 0);
   assert.equal(r.mate, null);
   assert.deepEqual(r.type, { type: 'geniesser' });
+});
+
+test('Rückblick-Jahr: bis Ende Januar das alte, dann das neue', () => {
+  const y = (...d) => reviewYear(new Date(...d).getTime());
+  assert.equal(y(2026, 11, 23, 20), 2026);
+  assert.equal(y(2027, 0, 1, 2), 2026);     // Silvesternacht
+  assert.equal(y(2027, 0, 31, 23), 2026);
+  assert.equal(y(2027, 1, 1, 2), 2026);     // Abend vom 31. Januar
+  assert.equal(y(2027, 1, 1, 18), 2027);
 });
