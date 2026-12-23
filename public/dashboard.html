@@ -377,7 +377,7 @@ try {
   .review-segs i::after { content: ''; position: absolute; inset: 0; background: var(--ink); transform-origin: left; transform: scaleX(0); }
   .review-segs i.done::after { transform: none; }
   .review-segs i.on::after { animation: seg-fill var(--slide-ms) linear forwards; }
-  .review.is-paused .review-segs i.on::after { animation-play-state: paused; }
+  .review.is-paused .review-segs i.on::after, .review.is-waiting .review-segs i.on::after { animation-play-state: paused; }
   @keyframes seg-fill { to { transform: none; } }
   .review-top { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
   .review-close { position: relative; width: 40px; height: 40px; border: 1px solid var(--line-strong); border-radius: 50%; background: none; color: var(--ink); cursor: pointer; }
@@ -1297,12 +1297,19 @@ if (!token || !playerId) {
   // rechts = weiter, Halten = Pause, Escape schließt.
   let review = null;
   let reviewName = '';
+  // Entwurf (D-148): ?entwurf zeigt den neuen Rückblick, ?entwurf=<typ> dazu
+  // einen bestimmten Trinktyp (z. B. ?entwurf=nachteule)
+  const RV_DRAFT = new URLSearchParams(location.search).get('entwurf');
+  let rvDraft = null;
   async function loadReview() {
     try {
       const res = await fetch(`${AREA.base}/api/players/${encodeURIComponent(playerId)}/review`);
       if (!res.ok) return;
       review = await res.json();
     } catch { return; }
+    if (RV_DRAFT !== null) {
+      try { rvDraft = await import('./js/review-draft.js'); } catch { rvDraft = null; }
+    }
     $('review-open').hidden = !review.total;
     $('review-year').textContent = review.year;
   }
@@ -1431,15 +1438,16 @@ if (!token || !playerId) {
 
   function reviewSlides(r) {
     const slides = [];
-    const add = (...children) => {
+    const add = (page, ...children) => {
       const sl = el('section', 'rv-slide');
+      sl.dataset.page = page;
       children.filter(Boolean).forEach((c, k) => { c.style.setProperty('--k', k); sl.append(c); });
       slides.push(sl);
     };
     const nights = `an ${r.nights} ${r.nights === 1 ? 'Abend' : 'Abenden'}`;
     // Gleiche Teile wie die Kachel („Dein" „Jahr" | „2026"): der Titel geht beim
     // Öffnen Teil für Teil aus der Kachel hervor (D-103)
-    add(rvTitle('Dein Jahr', `|${r.year}|`), bigNum(r.total), el('span', 'eyebrow', `Getränke ${nights}`),
+    add('sum', rvTitle('Dein Jahr', `|${r.year}|`), bigNum(r.total), el('span', 'eyebrow', `Getränke ${nights}`),
       el('span', 'rv-ghost', String(r.year)));
 
     const fav = Object.keys(r.drinks).sort((a, b) => r.drinks[b] - r.drinks[a])[0];
@@ -1455,14 +1463,14 @@ if (!token || !playerId) {
       row.append(el('span', 'eyebrow', DRINK_NAME[k]), track, el('span', 'num', String(r.drinks[k])));
       bars.append(row);
     });
-    add(rvTitle('Dein', 'Getränk:', `|${DRINK_NAME[fav]}.|`),
+    add('drink', rvTitle('Dein', 'Getränk:', `|${DRINK_NAME[fav]}.|`),
       bigNum(Math.round((r.drinks[fav] / r.total) * 100), '%'), bars);
 
     if (r.best) {
       const [y, m, d] = r.best.day.split('-').map(Number);
       const when = el('div', 'rv-when');
       when.append(el('span', 't-serif', WEEKDAY[new Date(y, m - 1, d).getDay()]), el('span', 'num', `${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.${y}`));
-      add(rvTitle('Dein', '|bester|', 'Abend'), bigNum(r.best.total), when, rvCurve(r.best.timeline));
+      add('best', rvTitle('Dein', '|bester|', 'Abend'), bigNum(r.best.total), when, rvCurve(r.best.timeline));
     }
 
     // Stempelkarte (L34): jeder Party-Abend des Jahres ein Kreis — dabei =
@@ -1481,11 +1489,11 @@ if (!token || !playerId) {
         if (s.on) st.style.setProperty('--i', k++);
         grid.append(st);
       }
-      add(rvTitle('Dein+e', '|Abende|'), bigNum(r.nights, `von ${n}`), grid);
+      add('stamps', rvTitle('Dein+e', '|Abende|'), bigNum(r.nights, `von ${n}`), grid);
     }
 
     if (r.topHour) {
-      add(rvTitle('Dein+e', '|Stunde|'), bigNum(r.topHour.hour, 'Uhr'), rvDial(r.topHour.hour),
+      add('hour', rvTitle('Dein+e', '|Stunde|'), bigNum(r.topHour.hour, 'Uhr'), rvDial(r.topHour.hour),
         el('span', 'eyebrow rv-center', `${r.topHour.n} ${r.topHour.n === 1 ? 'Getränk' : 'Getränke'} · ${Math.round((r.topHour.n / r.total) * 100)} % von allen`));
     }
 
@@ -1508,7 +1516,7 @@ if (!token || !playerId) {
         parts.push(vs, tug, el('div', 'eyebrow rv-center', gap));
       }
       parts.push(el('div', 'eyebrow rv-center', `Platz ${r.rank} von ${r.of} im Jahr ${r.year}`));
-      add(...parts);
+      add('rival', ...parts);
     }
 
     const cells = el('div', 'rv-cells');
@@ -1539,7 +1547,7 @@ if (!token || !playerId) {
     again.type = 'button';
     again.addEventListener('click', () => showSlide(0));
     actions.append(save, again);
-    add(scribbleWord(rvTitle('Prost auf', `|${r.year + 1}.|`), 'loop'), cells, rvBands(r.year + 1), actions);
+    add('end', scribbleWord(rvTitle('Prost auf', `|${r.year + 1}.|`), 'loop'), cells, rvBands(r.year + 1), actions);
     return slides;
   }
 
@@ -1571,19 +1579,37 @@ if (!token || !playerId) {
       rvShown = rvIdx;
     }
     const segs = $('review-segs');
+    const slideMs = Number(rvSlides[rvIdx].dataset.ms) || RV_MS;
+    if (prev !== rvIdx) rvSlides[rvIdx].onRvShow?.(prev < 0);
     segs.textContent = '';
     rvSlides.forEach((_, k) => segs.append(el('i', k < rvIdx ? 'done' : k === rvIdx ? 'on' : '')));
     $('review').classList.remove('is-paused');
-    $('review').style.setProperty('--slide-ms', `${RV_MS}ms`);
-    rvLeft = RV_MS;
+    $('review').style.setProperty('--slide-ms', `${slideMs}ms`);
+    rvLeft = slideMs;
     runSlide();
   }
   function runSlide() {
     clearTimeout(rvTimer);
     rvStart = Date.now();
+    // Ratefrage offen: die Seite wartet, der Strich oben steht
+    const waits = 'wait' in rvSlides[rvIdx].dataset;
+    $('review').classList.toggle('is-waiting', waits);
+    if (waits) { rvLeft = Number(rvSlides[rvIdx].dataset.ms) || RV_MS; return; }
     if (rvIdx < rvSlides.length - 1) rvTimer = setTimeout(() => showSlide(rvIdx + 1), rvLeft);
     else $('review-segs').lastChild?.classList.replace('on', 'done');
   }
+
+  // Weiter: eine offene Ratefrage löst sich zuerst auf
+  function nextSlide() {
+    const sl = rvSlides[rvIdx];
+    if (sl && 'wait' in sl.dataset) sl.dispatchEvent(new Event('rv-solve'));
+    else showSlide(rvIdx + 1);
+  }
+  $('review-slides').addEventListener('rv-ready', (e) => {
+    if (e.target !== rvSlides[rvIdx]) return;   // inzwischen weitergeblättert
+    rvLeft = Number(e.target.dataset.ms) || RV_MS;
+    runSlide();
+  });
 
   // Seitenwechsel (D-105): Beide Seiten stehen kurz übereinander. Wörter, die
   // auch im neuen Titel stehen („Dein"), und die große Zahl gleiten an ihren
@@ -1735,6 +1761,7 @@ if (!token || !playerId) {
     rvShown = -1;
     stopSwap();
     rvSlides = reviewSlides(review);
+    if (rvDraft) rvSlides = rvDraft.draftSlides(rvSlides, review, { name: reviewName, type: RV_DRAFT, el, rvTitle, bigNum, rvBands, again: () => showSlide(0), fail: showError });
     $('review-slides').replaceChildren(...rvSlides);
     $('review-kicker').textContent = `Rückblick · ${reviewName}`;
     const frames = reviewFrames();
@@ -1807,14 +1834,14 @@ if (!token || !playerId) {
     const held = Date.now() - rvDown.t;
     rvDown = null;
     $('review').classList.remove('is-paused');
-    if (held < 250) showSlide(e.clientX < innerWidth * 0.3 ? rvIdx - 1 : rvIdx + 1);
+    if (held < 250) { if (e.clientX < innerWidth * 0.3) showSlide(rvIdx - 1); else nextSlide(); }
     else runSlide();
   });
   $('review').addEventListener('pointercancel', () => { rvDown = null; $('review').classList.remove('is-paused'); runSlide(); });
   document.addEventListener('keydown', (e) => {
     if ($('review').hidden) return;
     if (e.key === 'Escape') closeReview();
-    if (e.key === 'ArrowRight') showSlide(rvIdx + 1);
+    if (e.key === 'ArrowRight') nextSlide();
     if (e.key === 'ArrowLeft') showSlide(rvIdx - 1);
   });
 
