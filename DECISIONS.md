@@ -248,27 +248,24 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   er zählt erst nach dem Abend; daher „n von 4 heute“). (D-015, D-023,
   D-031, D-093, D-138)
 - **Jahresrückblick** („Dein Jahr“): Story-Seiten im Vollbild aus
-  `GET /api/players/:id/review` (Summe, Lieblingsgetränk, bester Abend,
-  Stempelkarte der Abende ab zwei Abenden, stärkste Stunde, Rivale, Abschluss);
+  `GET /api/players/:id/review`, höchstens sechs: Summe (Zahl läuft orange
+  voll), bester Abend, Stempelkarte, Mittrinker zum Raten („Rate mal: …“ über
+  den Antworten), Trinktyp, Abschluss. Bei nur einem Abend entfallen bester
+  Abend und Stempelkarte, ohne Mittrinker wird die stärkste Stunde geraten.
   Tippen blättert, Halten pausiert, die letzte Seite speichert ein Bild. Die
   Karte wächst ins Vollbild, gleiche Titelwörter und die große Zahl gleiten
   von Seite zu Seite. Alle Seiten bleiben im dunklen Grund (kein
   Farbwechsel), jede hat eine eigene Grafik: Jahreszahl als Umriss am Rand,
-  Getränkebalken, eingerückte Abendkurve mit Spitzenpunkt, Stempelkarte,
-  24-Stunden-Zifferblatt, Kräftemessen-Balken, gekreuzte Laufbänder (Orange
-  und Creme) zum Abschluss; dazu ein Kringel unter „2027.“ und feines
-  Filmkorn. (D-095, D-103, D-105, D-108, D-128, D-129)
-- **Neuer Rückblick als Entwurf** (`?entwurf` am Dashboard, `?entwurf=<typ>`
-  zeigt einen bestimmten Trinktyp): sechs statt sieben Seiten. Summe als
-  Zahl, die mit Orange vollläuft; bester Abend; Stempelkarte; Mittrinker zum
-  Raten („Rate mal: …“ über den Antworten); Trinktyp; Sammelkarte zum Umdrehen und Speichern. Getränk, Stunde,
-  Rivale und Platz gehen in Typ und Karte auf. Bei nur einem Abend entfallen
-  bester Abend und Stempelkarte, ohne Mittrinker wird die stärkste Stunde
-  geraten. Code in `js/review-draft.js`, `js/type-art.js`,
-  `css/review-draft.css`, geladen nur mit `?entwurf`. (D-148)
-  Stil: Mittrinker aus Bierdeckeln (eigener Deckel, die Lösung dreht sich
-  daneben um, Antworten sind kleine Deckel), Typ als Strichzeichnung in der
-  Linie der Cup-Bilder, die Karte behält ihre flächigen Bilder. (D-149)
+  eingerückte Abendkurve mit Spitzenpunkt, Stempelkarte, Bierdeckel (die
+  Lösung dreht sich um, Antworten sind kleine Deckel) bzw.
+  24-Stunden-Zifferblatt, Typ als Strichzeichnung in der Linie der
+  Cup-Bilder, gekreuzte Laufbänder (Orange und Creme) zum Abschluss; dazu ein
+  Kringel unter „2027.“ und feines Filmkorn. Code in `dashboard.html`,
+  `js/review.js`, `js/type-art.js`, `css/review.css`. (D-095, D-103, D-105,
+  D-108, D-128, D-129, D-148, D-149, D-150)
+- **Rückblick-Jahr:** im Januar noch das alte, ab dem Abend des 1. Februar das
+  laufende (`reviewYear()`); wer in dem Jahr nichts getrunken hat, sieht keine
+  Kachel. `?year=` holt weiter jedes Jahr. (D-150)
 - **Trinktyp:** Frühstarter, Nachteule, Bierbaron, Shot-Fraktion, Barkeeper
   nach der Eigenschaft, mit der jemand am weitesten über dem Schnitt aller
   Gäste liegt (an der Streuung gemessen, wenige Getränke zum Schnitt
@@ -750,3 +747,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-147 | 2026-12-23 | Cup-Spielleitung bleibt simpel: Vorschau und Startcheck wieder entfernt |
 | D-148 | 2026-12-23 | Neuer Jahresrückblick als Entwurf: Mittrinker raten, Trinktyp, Sammelkarte |
 | D-149 | 2026-12-23 | Rückblick-Entwurf: Mittrinker als Bierdeckel, Typ als Strichzeichnung |
+| D-150 | 2026-12-23 | Neuer Rückblick ersetzt den alten, Schlussseite bleibt die alte; Jahr wechselt am 1. Februar |

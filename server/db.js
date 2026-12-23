@@ -38,6 +38,13 @@ export function partyDayString(now = Date.now()) {
 
 // Eine DB-Instanz pro Bereich (D-019) mit eigener SQLite-Datei; seit D-080
 // gibt es nur noch den Partykeller. Alle Query-Funktionen hängen an der zurückgegebenen Instanz.
+// Jahr des Rückblicks: im Januar noch das alte, ab Februar das laufende
+// (D-150)
+export function reviewYear(now = Date.now()) {
+  const [y, m] = partyDayString(now).split('-').map(Number);
+  return m === 1 ? y - 1 : y;
+}
+
 export function createDb(dbPath) {
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
@@ -868,7 +875,7 @@ export function createDb(dbPath) {
   function getPlayerReview(id, year = null) {
     const logs = stmts.playerLogsAll.all(id).map((l) => ({ ...l, day: partyDayString(l.ts) }));
     const years = [...new Set(logs.map((l) => Number(l.day.slice(0, 4))))].sort((a, b) => b - a);
-    const y = year ?? years[0] ?? Number(partyDayString().slice(0, 4));
+    const y = year ?? reviewYear();
     const mine = logs.filter((l) => l.day.startsWith(`${y}-`));
 
     const drinks = { beer: 0, shot: 0, mix: 0 };
