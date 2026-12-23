@@ -23,8 +23,11 @@ Hall of Fame, CSV-Export und Story-Bild.
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
 - [ ] Neuer Jahresrückblick (D-148) liegt als Entwurf unter
-      `/partykeller/dashboard?entwurf`: Nutzer entscheidet, ob er den heutigen
-      ersetzt (dann `reviewSlides` um die alten Seiten kürzen, README
+      `/partykeller/dashboard?entwurf`. Der Stil gefällt dem Nutzer noch nicht;
+      drei Richtungen (A Linie, B Schrift, C Bierdeckel) stehen in
+      [docs/inspiration/rueckblick-richtungen.html](docs/inspiration/rueckblick-richtungen.html)
+      zur Wahl (`node tools/mockups.mjs`). Danach entscheidet er, ob der neue
+      den heutigen ersetzt (dann `reviewSlides` um die alten Seiten kürzen, README
       mitziehen). Offen außerdem: Nach dem ersten Getränk 2027 zeigt der
       Rückblick 2027, das Jahr 2026 ist auf der Seite nicht mehr erreichbar.
 - Ideen zur Auswahl, noch nichts entschieden:
@@ -45,6 +48,10 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-23: **Rückblick-Entwurf nachgebessert** — Summe ohne Blasen und
+Schaum (läuft nur noch orange voll), über den Antworten steht „Rate mal: Wer
+trinkt am häufigsten mit dir?“. Drei Stilrichtungen als Vergleichsseite.
 
 Seit 2026-12-23: **Neuer Jahresrückblick als Entwurf** (D-148) — nur mit
 `?entwurf` am Dashboard, der heutige bleibt unverändert. Sechs Seiten:

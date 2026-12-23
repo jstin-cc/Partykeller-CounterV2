@@ -260,8 +260,8 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Filmkorn. (D-095, D-103, D-105, D-108, D-128, D-129)
 - **Neuer Rückblick als Entwurf** (`?entwurf` am Dashboard, `?entwurf=<typ>`
   zeigt einen bestimmten Trinktyp): sechs statt sieben Seiten. Summe als
-  Zahl, die wie ein Glas volläuft; bester Abend; Stempelkarte; Mittrinker zum
-  Raten; Trinktyp; Sammelkarte zum Umdrehen und Speichern. Getränk, Stunde,
+  Zahl, die mit Orange vollläuft; bester Abend; Stempelkarte; Mittrinker zum
+  Raten („Rate mal: …“ über den Antworten); Trinktyp; Sammelkarte zum Umdrehen und Speichern. Getränk, Stunde,
   Rivale und Platz gehen in Typ und Karte auf. Bei nur einem Abend entfallen
   bester Abend und Stempelkarte, ohne Mittrinker wird die stärkste Stunde
   geraten. Code in `js/review-draft.js`, `js/type-art.js`,
