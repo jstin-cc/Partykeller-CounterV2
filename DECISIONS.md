@@ -266,6 +266,9 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   bester Abend und Stempelkarte, ohne Mittrinker wird die stärkste Stunde
   geraten. Code in `js/review-draft.js`, `js/type-art.js`,
   `css/review-draft.css`, geladen nur mit `?entwurf`. (D-148)
+  Stil: Mittrinker aus Bierdeckeln (eigener Deckel, die Lösung dreht sich
+  daneben um, Antworten sind kleine Deckel), Typ als Strichzeichnung in der
+  Linie der Cup-Bilder, die Karte behält ihre flächigen Bilder. (D-149)
 - **Trinktyp:** Frühstarter, Nachteule, Bierbaron, Shot-Fraktion, Barkeeper
   nach der Eigenschaft, mit der jemand am weitesten über dem Schnitt aller
   Gäste liegt (an der Streuung gemessen, wenige Getränke zum Schnitt
@@ -746,3 +749,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-146 | 2026-12-23 | Cup-Spielleitung: Vorschau vor dem Werten, Startcheck vor dem ersten Spiel (durch D-147 zurückgenommen) |
 | D-147 | 2026-12-23 | Cup-Spielleitung bleibt simpel: Vorschau und Startcheck wieder entfernt |
 | D-148 | 2026-12-23 | Neuer Jahresrückblick als Entwurf: Mittrinker raten, Trinktyp, Sammelkarte |
+| D-149 | 2026-12-23 | Rückblick-Entwurf: Mittrinker als Bierdeckel, Typ als Strichzeichnung |
