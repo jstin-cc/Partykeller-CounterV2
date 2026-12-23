@@ -222,6 +222,10 @@ export function createDb(dbPath) {
     playerLogsAll: db.prepare(
       'SELECT drink, ts FROM drink_log WHERE player_id = ? ORDER BY ts'
     ),
+    // Alle Getränke eines Zeitraums, für Trinktyp und Mittrinker im Rückblick
+    logsBetween: db.prepare(
+      'SELECT player_id, drink, ts FROM drink_log WHERE ts >= ? AND ts < ? ORDER BY ts'
+    ),
     // Getränke-Protokoll im Admin (D-073): einzelne Einträge eines Abends
     dayLogEntries: db.prepare(
       'SELECT id, player_id, drink, ts FROM drink_log WHERE ts >= ? AND ts < ? ORDER BY ts DESC, id DESC'
@@ -795,6 +799,68 @@ export function createDb(dbPath) {
     };
   }
 
+  // --- Trinktyp und Mittrinker (Rückblick-Entwurf, D-148) --------------------
+  // Trinktyp: die Eigenschaft, mit der jemand am weitesten über dem Schnitt
+  // aller Gäste liegt, gemessen an der üblichen Streuung. Wer wenig getrunken
+  // hat, wird dabei zum Schnitt gezogen (TYPE_PRIOR gedachte Getränke), sonst
+  // entschiede ein einzelner Shot. Ohne klaren Ausschlag: Genießer.
+  const TYPE_TRAITS = {
+    early: { type: 'fruehstarter', test: (l, h) => h >= 6 && h < 21 },
+    late: { type: 'nachteule', test: (l, h) => h < 6 },
+    beer: { type: 'bierbaron', test: (l) => l.drink === 'beer' },
+    shot: { type: 'shotfraktion', test: (l) => l.drink === 'shot' },
+    mix: { type: 'barkeeper', test: (l) => l.drink === 'mix' },
+  };
+  const TYPE_PRIOR = 8;
+  const TYPE_MIN_DRINKS = 5;
+  const TYPE_MIN_Z = 0.5;
+  const MATE_WINDOW_MS = 3 * 60_000;
+  const MATE_MIN = 3;
+
+  function reviewType(id, byPlayer) {
+    const all = [...byPlayer.values()].flat();
+    const mine = byPlayer.get(id) ?? [];
+    let top = null;
+    for (const [trait, { type, test }] of Object.entries(TYPE_TRAITS)) {
+      const share = (list) => list.filter((l) => test(l, new Date(l.ts).getHours())).length;
+      const avg = share(all) / Math.max(1, all.length);
+      const smooth = (list) => (share(list) + TYPE_PRIOR * avg) / (list.length + TYPE_PRIOR) - avg;
+      const diffs = [...byPlayer.values()].map(smooth);
+      const spread = Math.max(0.04, Math.sqrt(diffs.reduce((s, d) => s + d * d, 0) / Math.max(1, diffs.length)));
+      const z = smooth(mine) / spread;
+      if (!top || z > top.z) top = { z, type, trait, share: share(mine) / Math.max(1, mine.length), avg };
+    }
+    if (mine.length < TYPE_MIN_DRINKS || top.z < TYPE_MIN_Z) return { type: 'geniesser' };
+    const pct = (x) => Math.round(x * 100);
+    return { type: top.type, trait: top.trait, share: pct(top.share), avg: pct(top.avg) };
+  }
+
+  // Mittrinker: mit wem am häufigsten binnen drei Minuten getippt wurde. Jedes
+  // Getränk zählt höchstens einmal je Paar, darum ist die Zahl für beide gleich.
+  function reviewMate(id, byPlayer) {
+    const mine = byPlayer.get(id) ?? [];
+    const myDays = new Set(mine.map((l) => partyDayString(l.ts)));
+    const others = [];
+    for (const [pid, list] of byPlayer) {
+      if (pid === id) continue;
+      let moments = 0;
+      for (let i = 0, j = 0; i < mine.length && j < list.length;) {
+        const d = mine[i].ts - list[j].ts;
+        if (Math.abs(d) <= MATE_WINDOW_MS) { moments += 1; i += 1; j += 1; } else if (d < 0) i += 1; else j += 1;
+      }
+      const nights = new Set(list.map((l) => partyDayString(l.ts)).filter((day) => myDays.has(day))).size;
+      others.push({ id: pid, moments, nights });
+    }
+    others.sort((a, b) => b.moments - a.moments || b.nights - a.nights || a.id.localeCompare(b.id));
+    const [best, ...rest] = others;
+    if (!best || best.moments < MATE_MIN) return null;
+    const name = (pid) => stmts.getPlayer.get(pid)?.name ?? '—';
+    // Zum Raten: die beiden, mit denen man sonst am meisten Abende teilt
+    const wrong = rest.filter((o) => o.nights > 0)
+      .sort((a, b) => b.nights - a.nights || b.moments - a.moments).slice(0, 2);
+    return { name: name(best.id), moments: best.moments, nights: best.nights, others: wrong.map((o) => name(o.id)) };
+  }
+
   // --- Jahresrückblick (L23, D-095) ------------------------------------------
   // Alles für die Story-Seiten einer Person in einem Kalenderjahr (nach
   // Party-Tagen, ein Abend bis 6 Uhr früh zählt zum Vortag). Ohne `year` das
@@ -869,6 +935,14 @@ export function createDb(dbPath) {
     }
     stamps.sort((a, b) => a.day.localeCompare(b.day));
 
+    // Getränke des Jahres je Person, Ausgeblendete zählen nicht mit
+    const byPlayer = new Map();
+    for (const l of stmts.logsBetween.all(new Date(y, 0, 1, 6).getTime(), new Date(y + 1, 0, 1, 6).getTime())) {
+      if (hidden.has(l.player_id) && l.player_id !== id) continue;
+      if (!byPlayer.has(l.player_id)) byPlayer.set(l.player_id, []);
+      byPlayer.get(l.player_id).push(l);
+    }
+
     const days = [...perDay.keys()].sort();
     return {
       year: y,
@@ -884,6 +958,8 @@ export function createDb(dbPath) {
       rival,
       wins,
       stamps,
+      type: reviewType(id, byPlayer),
+      mate: reviewMate(id, byPlayer),
     };
   }
 

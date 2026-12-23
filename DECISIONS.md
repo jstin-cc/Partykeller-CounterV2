@@ -258,6 +258,21 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   24-Stunden-Zifferblatt, Kräftemessen-Balken, gekreuzte Laufbänder (Orange
   und Creme) zum Abschluss; dazu ein Kringel unter „2027.“ und feines
   Filmkorn. (D-095, D-103, D-105, D-108, D-128, D-129)
+- **Neuer Rückblick als Entwurf** (`?entwurf` am Dashboard, `?entwurf=<typ>`
+  zeigt einen bestimmten Trinktyp): sechs statt sieben Seiten. Summe als
+  Zahl, die wie ein Glas volläuft; bester Abend; Stempelkarte; Mittrinker zum
+  Raten; Trinktyp; Sammelkarte zum Umdrehen und Speichern. Getränk, Stunde,
+  Rivale und Platz gehen in Typ und Karte auf. Bei nur einem Abend entfallen
+  bester Abend und Stempelkarte, ohne Mittrinker wird die stärkste Stunde
+  geraten. Code in `js/review-draft.js`, `js/type-art.js`,
+  `css/review-draft.css`, geladen nur mit `?entwurf`. (D-148)
+- **Trinktyp:** Frühstarter, Nachteule, Bierbaron, Shot-Fraktion, Barkeeper
+  nach der Eigenschaft, mit der jemand am weitesten über dem Schnitt aller
+  Gäste liegt (an der Streuung gemessen, wenige Getränke zum Schnitt
+  gezogen); ohne klaren Ausschlag oder unter fünf Getränken Genießer.
+  **Mittrinker:** wer am häufigsten binnen drei Minuten mitgetippt hat, ab
+  drei Mal; die Zahl ist für beide gleich. Ausgeblendete zählen nie mit.
+  (D-148)
 - **Fuß:** nur „Abmelden“ (beendet die Sitzung, gleitet in die Anmeldeliste);
   alles andere steht im Menü. (D-090, D-092)
 - **Onboarding** nach dem Anlegen eines Kontos (nicht beim Anmelden): drei
@@ -730,3 +745,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-145 | 2026-12-22 | Cup-Härtung vor Silvester (Pause, Gleichstand, Korrektur, Fragensatz), Cup in der Sicherung, laufende Sicherung mit Kopie, Sperre je Ziel, Tests |
 | D-146 | 2026-12-23 | Cup-Spielleitung: Vorschau vor dem Werten, Startcheck vor dem ersten Spiel (durch D-147 zurückgenommen) |
 | D-147 | 2026-12-23 | Cup-Spielleitung bleibt simpel: Vorschau und Startcheck wieder entfernt |
+| D-148 | 2026-12-23 | Neuer Jahresrückblick als Entwurf: Mittrinker raten, Trinktyp, Sammelkarte |

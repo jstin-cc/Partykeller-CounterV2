@@ -56,6 +56,8 @@ function themeColors() {
     beer: val('--beer', '#ff6b00'),
     shot: val('--shot', '#f4f4ed'),
     mix: val('--mixc', '#2c3650'),
+    mixText: val('--mix-text', '#9aa6c2'),
+    line: val('--surface-2', '#232a3a'),
   };
   probe.remove();
   return c;
@@ -776,3 +778,6 @@ export async function downloadReviewStory(r, name) {
   // Erst später freigeben: Safari bricht den Download sonst ab
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
+
+// Bausteine für die Sammelkarte des Rückblick-Entwurfs (js/review-draft.js)
+export { W, H, PAD_X, PAD_TOP, PAD_BOTTOM, INNER, SANS, SERIF, themeColors, loadSvg, tinted, setFont, capHeight, eyebrow, fitFont, roundRect, topBlock };

@@ -22,6 +22,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
+- [ ] Neuer Jahresrückblick (D-148) liegt als Entwurf unter
+      `/partykeller/dashboard?entwurf`: Nutzer entscheidet, ob er den heutigen
+      ersetzt (dann `reviewSlides` um die alten Seiten kürzen, README
+      mitziehen). Offen außerdem: Nach dem ersten Getränk 2027 zeigt der
+      Rückblick 2027, das Jahr 2026 ist auf der Seite nicht mehr erreichbar.
 - Ideen zur Auswahl, noch nichts entschieden:
   - [docs/INSPIRATION-LANDO-2.md](docs/INSPIRATION-LANDO-2.md): L6–L8,
     L10–L14, L16, L17, L19
@@ -40,6 +45,15 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-23: **Neuer Jahresrückblick als Entwurf** (D-148) — nur mit
+`?entwurf` am Dashboard, der heutige bleibt unverändert. Sechs Seiten:
+Summe (Zahl läuft mit Bier und Schaum voll), bester Abend, Stempelkarte,
+Mittrinker zum Raten mit anstoßenden Krügen, Trinktyp mit Walze und sechs
+eigenen Zeichnungen, Sammelkarte (umdrehen, neigen, als Bild speichern).
+`/review` liefert dazu `type` und `mate`. Geprüft in der Demo (375×812,
+360×640, langer Name, ein Abend, ohne Mittrinker) und mit
+`test/review.test.js`; offen: Blick auf einem echten Handy.
 
 Seit 2026-12-23: **Spielleitung auf dem iPad geprüft** — Hoch- und Querformat
 (744 bis 1180 px) passen ohne Umbau, am besten im Hochformat. Eingabefelder
