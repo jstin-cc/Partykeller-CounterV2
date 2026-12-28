@@ -22,18 +22,24 @@ const MAX_GAMES = 20;
 const DEFAULT_POINTS = [4, 3, 2, 1];
 
 const DEFAULT_TEAMS = ['Korken', 'Konfetti', 'Kater', 'Wunderkerze'];
-// [Name, Art, Wertung, Einheit]
+// [Name, Art, Wertung, Einheit, Bonus] — das Bonusspiel ist der Tiebreaker (D-151)
 const DEFAULT_GAMES = [
   ['Quiz', 'quiz', 'high', 'Punkte'],
-  ['Orte erraten', 'result', 'high', 'Punkte'],
+  ['Geo Guesser', 'result', 'high', 'Punkte'],
+  ['Lieder raten / Baseline', 'result', 'high', 'Punkte'],
   ['Turmbau', 'result', 'high', 'cm'],
-  ['Musikquiz', 'result', 'high', 'Punkte'],
-  ['Autorennen', 'result', 'place', ''],
-  ['Time Stop', 'timestop', 'low', 's'],
-  ['Geschicklichkeit', 'result', 'place', ''],
-  ['Brezel rausbrechen', 'result', 'place', ''],
-  ['Biersorten', 'result', 'high', 'richtig'],
+  ['Lukas Rennspiel', 'result', 'place', ''],
+  ['Bier erraten', 'result', 'high', 'richtig'],
+  ['Zeit Stoppen', 'timestop', 'low', 's'],
+  ['Blind Bauen', 'result', 'place', ''],
+  ['Brezel rausbrechen', 'result', 'place', '', 1],
 ];
+// Startplan vor D-151 -> neuer Name; die Reihenfolge ist die neue
+const OLD_PLAN = new Map([
+  ['Quiz', 'Quiz'], ['Orte erraten', 'Geo Guesser'], ['Musikquiz', 'Lieder raten / Baseline'],
+  ['Turmbau', 'Turmbau'], ['Autorennen', 'Lukas Rennspiel'], ['Biersorten', 'Bier erraten'],
+  ['Time Stop', 'Zeit Stoppen'], ['Geschicklichkeit', 'Blind Bauen'], ['Brezel rausbrechen', 'Brezel rausbrechen'],
+]);
 
 const validText = (s, max) => typeof s === 'string' && s.trim().length >= 1 && s.trim().length <= max;
 const isId = (n) => Number.isSafeInteger(n) && n > 0;
@@ -72,7 +78,8 @@ export function createCup(area, { sqlite, dataDir }) {
       mult     INTEGER NOT NULL DEFAULT 1,
       done_at  INTEGER,
       quiz_set TEXT NOT NULL DEFAULT 'probe',
-      quiz_pos INTEGER NOT NULL DEFAULT 0
+      quiz_pos INTEGER NOT NULL DEFAULT 0,
+      bonus    INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS cup_results (
       game_id INTEGER NOT NULL REFERENCES cup_games(id) ON DELETE CASCADE,
@@ -101,6 +108,9 @@ export function createCup(area, { sqlite, dataDir }) {
     );
   `);
 
+  const legacyPlan = !sqlite.prepare('PRAGMA table_info(cup_games)').all().some((c) => c.name === 'bonus');
+  if (legacyPlan) sqlite.exec('ALTER TABLE cup_games ADD COLUMN bonus INTEGER NOT NULL DEFAULT 0');
+
   const st = {
     teams: sqlite.prepare('SELECT id, name, color, pos FROM cup_teams ORDER BY pos, id'),
     team: sqlite.prepare('SELECT * FROM cup_teams WHERE id = ?'),
@@ -115,11 +125,13 @@ export function createCup(area, { sqlite, dataDir }) {
     setMember: sqlite.prepare(
       'INSERT INTO cup_members (player_id, team_id) VALUES (?, ?) ON CONFLICT(player_id) DO UPDATE SET team_id = excluded.team_id'),
     delMember: sqlite.prepare('DELETE FROM cup_members WHERE player_id = ?'),
-    games: sqlite.prepare('SELECT * FROM cup_games ORDER BY pos, id'),
+    games: sqlite.prepare('SELECT * FROM cup_games ORDER BY bonus, pos, id'),
     game: sqlite.prepare('SELECT * FROM cup_games WHERE id = ?'),
-    addGame: sqlite.prepare('INSERT INTO cup_games (pos, name, kind, scoring, unit) VALUES (?, ?, ?, ?, ?)'),
+    addGame: sqlite.prepare('INSERT INTO cup_games (pos, name, kind, scoring, unit, bonus) VALUES (?, ?, ?, ?, ?, ?)'),
     updGame: sqlite.prepare('UPDATE cup_games SET name = ?, kind = ?, scoring = ?, unit = ?, mult = 1, quiz_set = ? WHERE id = ?'),
     delGame: sqlite.prepare('DELETE FROM cup_games WHERE id = ?'),
+    migrateGame: sqlite.prepare('UPDATE cup_games SET name = ?, pos = ? WHERE id = ?'),
+    setBonus: sqlite.prepare('UPDATE cup_games SET bonus = 1 WHERE id = ?'),
     setPos: sqlite.prepare('UPDATE cup_games SET pos = ? WHERE id = ?'),
     // Zeitpunkt der ersten Wertung: Eine spätere Korrektur macht das Spiel
     // nicht zum zuletzt gespielten (D-145)
@@ -148,11 +160,35 @@ export function createCup(area, { sqlite, dataDir }) {
     const nums = raw.split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0);
     return nums.length ? nums : DEFAULT_POINTS;
   };
+  // Gleichstand an der Spitze, sobald alle normalen Spiele gewertet sind:
+  // Ids der Teams auf Platz 1, sonst leer. Nur dann gibt es das Bonusspiel,
+  // und nur diese Teams spielen es (D-151).
+  function tiedTeams() {
+    const games = st.games.all().filter((g) => !g.bonus);
+    if (!games.length || !games.every((g) => g.done_at)) return [];
+    const pts = ladder();
+    const regular = new Set(games.map((g) => g.id));
+    const totals = new Map(st.teams.all().map((t) => [t.id, 0]));
+    for (const r of st.results.all()) {
+      if (regular.has(r.gameId)) totals.set(r.teamId, totals.get(r.teamId) + (pts[r.place - 1] ?? 0));
+    }
+    const max = Math.max(...totals.values());
+    const top = [...totals].filter(([, n]) => n === max).map(([id]) => id);
+    return top.length > 1 ? top : [];
+  }
+  // Das Bonusspiel gilt nur als gewertet, wenn jedes gleichauf liegende Team
+  // ein Ergebnis hat (eine Korrektur kann den Gleichstand verschieben)
+  const bonusDone = (g, tied) => {
+    const has = new Set(st.results.all().filter((r) => r.gameId === g.id).map((r) => r.teamId));
+    return !!g.done_at && tied.length > 0 && tied.every((id) => has.has(id));
+  };
+
   // Aktuelles Spiel; ohne (gültige) Wahl das erste offene, damit die
   // Spielleitung immer bei einem Spiel startet
   const currentId = () => {
     const id = Number(db.getSetting('cup_current', '0')) || null;
-    const games = st.games.all();
+    const tied = tiedTeams();
+    const games = st.games.all().filter((g) => !g.bonus || tied.length);
     if (games.some((g) => g.id === id)) return id;
     return (games.find((g) => !g.done_at) ?? games[0])?.id ?? null;
   };
@@ -161,9 +197,25 @@ export function createCup(area, { sqlite, dataDir }) {
   function seedIfEmpty() {
     if (!st.teams.all().length) DEFAULT_TEAMS.forEach((n, i) => st.addTeam.run(n, i + 1, i + 1));
     if (!st.games.all().length) {
-      DEFAULT_GAMES.forEach(([n, kind, scoring, unit], i) => st.addGame.run(i + 1, n, kind, scoring, unit));
+      DEFAULT_GAMES.forEach(([n, kind, scoring, unit, bonus], i) => st.addGame.run(i + 1, n, kind, scoring, unit, bonus ?? 0));
     }
   }
+
+  // Plan von vor D-151 (Datenbank oder Sicherung) einmalig umstellen: Der
+  // unveränderte Startplan bekommt die neuen Namen und die neue Reihenfolge,
+  // in jedem Plan wird die Brezel zum Bonusspiel. Gewertetes bleibt, wie es ist.
+  function migratePlan() {
+    const games = st.games.all();
+    if (games.some((g) => g.bonus)) return;
+    const old = [...OLD_PLAN.keys()];
+    if (games.length === old.length && !games.some((g) => g.done_at || g.quiz_pos)
+      && old.every((n) => games.some((g) => g.name === n))) {
+      for (const g of games) st.migrateGame.run(OLD_PLAN.get(g.name), old.indexOf(g.name) + 1, g.id);
+    }
+    const pretzel = games.find((g) => /brezel/i.test(g.name) && g.kind === 'result' && !g.done_at);
+    if (pretzel && games.length > 1) st.setBonus.run(pretzel.id);
+  }
+  if (legacyPlan) sqlite.transaction(migratePlan)();
 
   // --- Laufende Phasen (nur im Speicher) ----------------------------------
   // Das Quiz läuft nach dem Start von selbst: Anlauf, dann je Frage 20 s,
@@ -245,16 +297,21 @@ export function createCup(area, { sqlite, dataDir }) {
     const games = st.games.all();
     const results = st.results.all();
     const totals = new Map(teams.map((t) => [t.id, 0]));
-    const gamesOut = games.map((g) => {
-      const rs = results.filter((r) => r.gameId === g.id)
-        .map((r) => ({ ...r, points: pts[r.place - 1] ?? 0 }))
+    const tied = tiedTeams();
+    const allGames = games.map((g) => {
+      const done = g.bonus ? bonusDone(g, tied) : !!g.done_at;
+      // Das Bonusspiel gibt keine Punkte, es entscheidet nur den Gleichstand
+      const rs = results.filter((r) => r.gameId === g.id && (!g.bonus || (done && tied.includes(r.teamId))))
+        .map((r) => ({ ...r, points: g.bonus ? 0 : pts[r.place - 1] ?? 0 }))
         .sort((a, b) => a.place - b.place);
-      if (g.done_at) rs.forEach((r) => totals.set(r.teamId, (totals.get(r.teamId) ?? 0) + r.points));
+      if (done) rs.forEach((r) => totals.set(r.teamId, (totals.get(r.teamId) ?? 0) + r.points));
       return {
         id: g.id, pos: g.pos, name: g.name, kind: g.kind, scoring: g.scoring, unit: g.unit,
-        done: !!g.done_at, doneAt: g.done_at, quizSet: g.quiz_set, quizPos: g.quiz_pos, results: rs,
+        done, doneAt: done ? g.done_at : null, quizSet: g.quiz_set, quizPos: g.quiz_pos, results: rs,
+        ...(g.bonus ? { bonus: true, teams: tied } : {}),
       };
     });
+    const gamesOut = allGames.filter((g) => !g.bonus || tied.length);
     const cur = gamesOut.find((g) => g.id === currentId()) ?? null;
     const sets = quizSets(dataDir);
     return {
@@ -269,6 +326,7 @@ export function createCup(area, { sqlite, dataDir }) {
         total: totals.get(t.id) ?? 0,
       })),
       games: gamesOut,
+      spare: allGames.filter((g) => !gamesOut.includes(g)),   // Bonusspiel, solange es keiner braucht (nur für den Plan)
       current: cur?.id ?? null,
       quizSets: sets.map((s) => ({ id: s.id, name: s.name, count: s.questions.length, bad: s.bad ?? 0 })),
       quizBroken: sets.broken,
@@ -409,7 +467,7 @@ export function createCup(area, { sqlite, dataDir }) {
       const games = st.games.all();
       if (games.length >= MAX_GAMES) throw new Error(`Höchstens ${MAX_GAMES} Spiele`);
       st.addGame.run((games.at(-1)?.pos ?? 0) + 1, name.trim(), kind,
-        kind === 'timestop' ? 'low' : kind === 'quiz' ? 'high' : 'place', kind === 'timestop' ? 's' : '');
+        kind === 'timestop' ? 'low' : kind === 'quiz' ? 'high' : 'place', kind === 'timestop' ? 's' : '', 0);
       return done();
     },
 
@@ -418,6 +476,7 @@ export function createCup(area, { sqlite, dataDir }) {
       const g = requireGame(id);
       if (!validText(name, 24)) throw new Error('Spielname: 1–24 Zeichen');
       if (!KINDS.includes(kind)) throw new Error('Unbekannte Spielart');
+      if (g.bonus && kind !== 'result') throw new Error('Das Bonusspiel wird per Ergebnis gewertet');
       if (!SCORINGS.includes(scoring)) throw new Error('Unbekannte Wertung');
       if (typeof unit !== 'string' || unit.trim().length > 10) throw new Error('Einheit: höchstens 10 Zeichen');
       const set = quizSet ?? g.quiz_set;
@@ -447,8 +506,9 @@ export function createCup(area, { sqlite, dataDir }) {
       requireAdmin(auth); requireOn();
       requireGame(id);
       if (dir !== -1 && dir !== 1) throw new Error('Richtung: -1 oder 1');
-      const games = st.games.all();
+      const games = st.games.all().filter((g) => !g.bonus);   // der Bonus steht immer am Ende
       const i = games.findIndex((g) => g.id === id);
+      if (i < 0) return false;
       const j = i + dir;
       if (j < 0 || j >= games.length) return false;
       [games[i], games[j]] = [games[j], games[i]];
@@ -458,7 +518,7 @@ export function createCup(area, { sqlite, dataDir }) {
 
     cupSetCurrent(auth, { id }) {
       requireAdmin(auth); requireOn();
-      requireGame(id);
+      if (requireGame(id).bonus && !tiedTeams().length) throw new Error('Kein Gleichstand an der Spitze');
       // Spielwechsel beendet, was im alten Spiel noch läuft
       if (quiz && quiz.gameId !== id) { stopQuizTimer(); quiz = null; }
       if (ts && ts.gameId !== id) ts = null;
@@ -476,6 +536,14 @@ export function createCup(area, { sqlite, dataDir }) {
         requireTeam(r?.teamId);
         if (seen.has(r.teamId)) throw new Error('Team doppelt');
         seen.add(r.teamId);
+      }
+      if (g.bonus) {
+        const tied = tiedTeams();
+        if (!tied.length) throw new Error('Kein Gleichstand an der Spitze');
+        if (seen.size !== tied.length || !tied.every((id) => seen.has(id))) {
+          throw new Error('Bonus: Ergebnis für alle Teams im Gleichstand eintragen');
+        }
+        if (!bonusDone(g, tied)) st.clearDone.run(g.id);   // überholte Wertung: zählt neu
       }
       let rows;
       if (g.scoring === 'place') {
@@ -689,7 +757,7 @@ export function createCup(area, { sqlite, dataDir }) {
   const BACKUP_COLS = {
     teams: ['cup_teams', ['id', 'name', 'color', 'pos']],
     members: ['cup_members', ['player_id', 'team_id']],
-    games: ['cup_games', ['id', 'pos', 'name', 'kind', 'scoring', 'unit', 'done_at', 'quiz_set', 'quiz_pos']],
+    games: ['cup_games', ['id', 'pos', 'name', 'kind', 'scoring', 'unit', 'done_at', 'quiz_set', 'quiz_pos', 'bonus']],
     results: ['cup_results', ['game_id', 'team_id', 'place', 'value']],
     quiz: ['cup_quiz', ['game_id', 'idx', 'team_id', 'answer', 'ms', 'points']],
     attempts: ['cup_attempts', ['id', 'game_id', 'team_id', 'player_id', 'name', 'target_ms', 'ms']],
@@ -714,7 +782,11 @@ export function createCup(area, { sqlite, dataDir }) {
     };
     if (data) {
       for (const key of Object.keys(BACKUP_COLS).reverse()) sqlite.prepare(`DELETE FROM ${BACKUP_COLS[key][0]}`).run();
-      for (const key of Object.keys(BACKUP_COLS)) insert(key, data[key]);
+      // Sicherung von vor D-151: kennt kein Bonusspiel
+      const legacy = data.games.some((g) => g.bonus === undefined);
+      const rows = { ...data, games: data.games.map((g) => ({ ...g, bonus: g.bonus ?? 0 })) };
+      for (const key of Object.keys(BACKUP_COLS)) insert(key, rows[key]);
+      if (legacy) migratePlan();
     } else {
       insert('members', before.members.filter((m) => db.getPlayer(m.player_id)));
       for (const [k, v] of settings) if (v !== null) db.setSetting(k, v);

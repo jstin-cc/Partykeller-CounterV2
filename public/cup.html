@@ -314,6 +314,7 @@ import { initNotches } from './js/lando.js';
 import {
   teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtSec, fmtTarget, fmtValue,
   standings, currentGame, syncClock, allDone, quizLeft, fitText,
+  gameOf, teamsIn,
 } from './js/cup-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -499,7 +500,7 @@ function resultList(g) {
     const t = teamById(r.teamId);
     if (!t) return '';
     return `<div class="res"><span class="pl num">${r.place}</span>${teamMark(t)}<span class="nm">${esc(t.name)}</span>
-      <span class="v num">${r.value != null ? esc(fmtValue(g, r.value)) : ''}</span><span class="p num">+${r.points}</span></div>`;
+      <span class="v num">${r.value != null ? esc(fmtValue(g, r.value)) : ''}</span><span class="p num">${g.bonus ? '' : `+${r.points}`}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -512,8 +513,9 @@ function draftFor(g) {
 
 function resultForm(g) {
   const d = draftFor(g);
-  const n = cup.teams.length;
-  const rows = cup.teams.map((t) => {
+  const teams = teamsIn(cup, g);
+  const n = teams.length;
+  const rows = teams.map((t) => {
     const input = g.scoring === 'place'
       ? `<div class="places" data-team="${t.color}">${Array.from({ length: n }, (_, i) => `<button type="button" data-place="${i + 1}" data-tid="${t.id}" class="${d.get(t.id) === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div>`
       : `<div class="val"><input class="field field--sm num" inputmode="decimal" data-tid="${t.id}" value="${esc(d.get(t.id) ?? '')}"><span class="u">${esc(g.unit)}</span></div>`;
@@ -521,11 +523,15 @@ function resultForm(g) {
   }).join('');
   return `<div class="rows" id="rf">${rows}</div>`;
 }
-const draftFilled = (g) => [...draftFor(g)].some(([teamId, v]) => teamById(teamId) && String(v).trim() !== '');
+// Beim Bonus müssen alle Teams im Gleichstand eingetragen sein
+const draftFilled = (g) => {
+  const filled = teamsIn(cup, g).filter((t) => String(draftFor(g).get(t.id) ?? '').trim() !== '').length;
+  return g.bonus ? filled === g.teams.length : filled > 0;
+};
 
 function saveResult(g) {
-  // Ohne inzwischen gelöschte Teams
-  const d = new Map([...draftFor(g)].filter(([teamId]) => teamById(teamId)));
+  // Ohne inzwischen gelöschte (beim Bonus: nicht beteiligte) Teams
+  const d = new Map([...draftFor(g)].filter(([teamId]) => teamsIn(cup, g).some((t) => t.id === teamId)));
   let results;
   if (g.scoring === 'place') {
     results = [...d].map(([teamId, place]) => ({ teamId, place }));
@@ -663,7 +669,7 @@ function drawGame() {
   paint(el, sig, `
     <div class="gp-nav">
       <button type="button" class="btn btn--icon btn--ghost" data-nav="-1" aria-label="Vorheriges Spiel"${i === 0 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--back"></span></button>
-      <div class="gp-t"><span class="eyebrow">Spiel ${i + 1} von ${cup.games.length}</span><h2 class="t-impact" data-fit>${esc(g.name)}</h2></div>
+      <div class="gp-t"><span class="eyebrow">${gameOf(cup, g)}</span><h2 class="t-impact" data-fit>${esc(g.name)}</h2></div>
       <button type="button" class="btn btn--icon btn--ghost" data-nav="1" aria-label="Nächstes Spiel"${i === cup.games.length - 1 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--fwd"></span></button>
     </div>
     <div class="seg stages">${stages.map(([v, l]) => `<button type="button" data-view="${v}" class="${cup.view === v ? 'on' : ''}${g.done && v !== 'board' ? ' done' : ''}">${l}</button>`).join('')}</div>
@@ -842,14 +848,17 @@ $('ladder').addEventListener('click', (e) => {
 });
 
 function drawPlan() {
-  const sig = JSON.stringify([cup.games.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken]);
-  paint($('plan'), sig, cup.games.map((g, i) => `
+  // Das Bonusspiel steht immer am Ende, auch solange es sonst nirgends auftaucht
+  const plan = [...cup.games, ...cup.spare];
+  const last = plan.filter((g) => !g.bonus).length - 1;
+  const sig = JSON.stringify([plan.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken]);
+  paint($('plan'), sig, plan.map((g, i) => `
     <div class="pg" data-gid="${g.id}">
-      <span class="n num">${i + 1}</span>
+      <span class="n num">${g.bonus ? '+' : i + 1}</span>
       <div>
         <div class="pg-f">
           <input class="field field--sm wide" data-f="name" maxlength="24" value="${esc(g.name)}" aria-label="Name">
-          <select class="field field--sm" data-f="kind" aria-label="Art">${Object.entries(KIND_LABEL).map(([k, l]) => `<option value="${k}"${g.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+          ${g.bonus ? '<span class="field field--sm fixed">Bonus bei Gleichstand</span>' : `<select class="field field--sm" data-f="kind" aria-label="Art">${Object.entries(KIND_LABEL).map(([k, l]) => `<option value="${k}"${g.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`}
           ${g.kind === 'result'
             ? `<select class="field field--sm" data-f="scoring" aria-label="Wertung">${Object.entries(SCORING_LABEL).map(([k, l]) => `<option value="${k}"${g.scoring === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
             : g.kind === 'quiz'
@@ -858,8 +867,8 @@ function drawPlan() {
           <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit">
         </div>
         <div class="pg-tools">
-          <button type="button" class="btn btn--sm btn--ghost" data-move="-1"${i === 0 ? ' disabled' : ''}>Hoch</button>
-          <button type="button" class="btn btn--sm btn--ghost" data-move="1"${i === cup.games.length - 1 ? ' disabled' : ''}>Runter</button>
+          ${g.bonus ? '' : `<button type="button" class="btn btn--sm btn--ghost" data-move="-1"${i === 0 ? ' disabled' : ''}>Hoch</button>
+          <button type="button" class="btn btn--sm btn--ghost" data-move="1"${i === last ? ' disabled' : ''}>Runter</button>`}
           <button type="button" class="btn btn--sm btn--danger" data-gdel>Löschen</button>
         </div>
       </div>
@@ -868,12 +877,12 @@ function drawPlan() {
 $('plan').addEventListener('change', (e) => {
   const row = e.target.closest('[data-gid]');
   if (!row) return;
-  const g = cup.games.find((x) => x.id === Number(row.dataset.gid));
+  const g = [...cup.games, ...cup.spare].find((x) => x.id === Number(row.dataset.gid));
   const v = (f) => row.querySelector(`[data-f="${f}"]`)?.value;
   const name = v('name').trim();
   if (!name) { toast('Spielname fehlt'); return; }
   send({
-    type: 'cupGameUpdate', id: g.id, name, kind: v('kind'), scoring: v('scoring') ?? g.scoring,
+    type: 'cupGameUpdate', id: g.id, name, kind: v('kind') ?? g.kind, scoring: v('scoring') ?? g.scoring,
     unit: v('unit'), quizSet: v('quizSet') ?? g.quizSet,
   });
   if (e.target.tagName === 'SELECT') e.target.blur();

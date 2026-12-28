@@ -586,6 +586,15 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Einweisung kann die Show leiten. (D-137) Dafür so wenige Schritte wie
   möglich: Werten speichert mit einem Tipp, ohne Vorschau, und es gibt
   keinen Startcheck. (D-147)
+- **Bonusspiel als Tiebreaker:** Höchstens ein Spiel trägt `cup_games.bonus`
+  (Startplan: Brezel rausbrechen) und steht immer am Ende. Der Server gibt es
+  erst in `games` aus, wenn alle normalen Spiele gewertet sind und mehrere
+  Teams auf Platz 1 stehen, sonst nur in `spare` für den Plan. Es spielen nur
+  diese Teams, es gibt 0 Punkte und ordnet nur den Gleichstand. Löst eine
+  Korrektur ihn auf, verschwindet es wieder. Pläne und Sicherungen von vorher
+  werden einmalig umgestellt: unveränderter Startplan auf Namen und
+  Reihenfolge von Silvester 2026, in jedem Plan die ungewertete Brezel als
+  Bonus. (D-151)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 - **Richtig/falsch** in der Quiz-Auflösung (TV und Handy) mit eigenen,
@@ -748,3 +757,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-148 | 2026-12-23 | Neuer Jahresrückblick als Entwurf: Mittrinker raten, Trinktyp, Sammelkarte |
 | D-149 | 2026-12-23 | Rückblick-Entwurf: Mittrinker als Bierdeckel, Typ als Strichzeichnung |
 | D-150 | 2026-12-23 | Neuer Rückblick ersetzt den alten, Schlussseite bleibt die alte; Jahr wechselt am 1. Februar |
+| D-151 | 2026-12-28 | Cup: endgültiger Spielplan, Brezel als Bonusspiel nur bei Gleichstand an der Spitze |

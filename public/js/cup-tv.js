@@ -1,6 +1,7 @@
 import {
   teamMark, esc, ICON_OK, ICON_BAD, KIND_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
   standings, standingsBefore, lastDone, currentGame, syncClock, serverNow, allDone, quizLeft, fitText,
+  gameNo, gameCount, gameOf, teamsIn,
 } from './cup-ui.js';
 import { gameArt } from './cup-art.js';
 import { initNotches, countUp } from './lando.js';
@@ -86,8 +87,7 @@ export function mountCupTv(root) {
   // --- Kopfzeile: Spiel x von n, Uhr bis Mitternacht ---------------------
   function drawRound() {
     const cur = currentGame(cup);
-    const idx = cur ? cup.games.indexOf(cur) + 1 : 0;
-    const label = cup.view === 'final' ? 'Endstand' : cur ? `Spiel ${idx} von ${cup.games.length}` : `${cup.games.length} Spiele`;
+    const label = cup.view === 'final' ? 'Endstand' : cur ? gameOf(cup, cur) : `${gameCount(cup)} Spiele`;
     $('cv-round').innerHTML = `<span class="eyebrow">${label}</span><div class="cv-dots">${cup.games.map((g) =>
       `<i class="${g.done ? 'done' : g.id === cup.current ? 'now' : ''}"></i>`).join('')}</div>`;
   }
@@ -142,7 +142,9 @@ export function mountCupTv(root) {
     const idx = pad2(cup.games.indexOf(g) + 1);
     return `
       <div class="cv-intro">
-        <div class="cv-bignum cv-in"><span class="eyebrow">Spiel</span><div class="digits">${idx[0]}<span>${idx[1]}</span></div></div>
+        ${g.bonus
+          ? `<div class="cv-bignum cv-in"><span class="eyebrow">Bonus · Gleichstand</span><div class="cv-tied" style="--s:${g.teams.length > 4 ? 200 : 260}px">${teamsIn(cup, g).map((t) => teamMark(t)).join('')}</div></div>`
+          : `<div class="cv-bignum cv-in"><span class="eyebrow">Spiel</span><div class="digits">${idx[0]}<span>${idx[1]}</span></div></div>`}
         <div class="cv-intro-r">
           <h2 class="t-impact cv-in" data-fit style="--ts:${titleSize(g.name, [200, 150, 120, 96])}px">${esc(g.name)}</h2>
           <div class="cv-intro-art cv-in">${gameArt(g, 'draw')}</div>
@@ -154,13 +156,14 @@ export function mountCupTv(root) {
   // der Schritt „Spiel starten“ auf dem TV sichtbar etwas tut — Titel oben,
   // Zeichnung klein daneben, unten die Teams mit ihren Spielern
   function vPlay(g) {
-    const teams = cup.teams.filter((t) => t.members.length);
-    const list = teams.length ? teams : cup.teams;
+    const playing = teamsIn(cup, g);
+    const teams = playing.filter((t) => t.members.length);
+    const list = teams.length && !g.bonus ? teams : playing;
     return `
       <div class="cv-play">
         <div class="cv-play-top">
           <div class="cv-play-t cv-in">
-            <span class="cv-live eyebrow"><i></i>Spiel ${cup.games.indexOf(g) + 1} läuft</span>
+            <span class="cv-live eyebrow"><i></i>${gameNo(cup, g)} läuft</span>
             <h2 class="t-impact" data-fit style="--ts:${titleSize(g.name, [176, 140, 112, 96])}px">${esc(g.name)}</h2>
           </div>
           <div class="cv-play-art cv-in">${gameArt(g, 'draw')}</div>
@@ -180,7 +183,7 @@ export function mountCupTv(root) {
     return `
       <div class="cv-res">
         <div class="cv-res-l cv-in">
-          <span class="eyebrow">Ergebnis · Spiel ${cup.games.indexOf(g) + 1}</span>
+          <span class="eyebrow">Ergebnis · ${gameNo(cup, g)}</span>
           <h2 class="t-impact" data-fit style="--ts:${titleSize(g.name, [160, 120, 96, 80])}px">${esc(g.name)}</h2>
         </div>
         <div class="cv-rows">${rows.map((r, i) => {
@@ -191,7 +194,7 @@ export function mountCupTv(root) {
             <span class="pos num">${r.place}</span><span class="strip"></span>
             <span class="name" data-fit>${esc(t.name)}</span>
             <span class="val num">${val}</span>
-            <span class="cupp num${r.points ? '' : ' zero'}">+${r.points}</span>
+            ${g.bonus ? '<span></span>' : `<span class="cupp num${r.points ? '' : ' zero'}">+${r.points}</span>`}
           </div>`;
         }).join('')}</div>
       </div>`;
@@ -346,13 +349,13 @@ export function mountCupTv(root) {
         </div>
         <div class="cv-board-r">
           ${last ? `<article class="cv-card cv-in" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--surface)">
-            <span class="eyebrow">Spiel ${idx + 1}</span><div class="t-h3">${esc(last.name)}</div>
-            <div>${last.results.map((r) => { const t = team(r.teamId); return t ? `<div class="cv-last-row" data-team="${t.color}"><span class="p">${r.place}.</span><span class="tdot"></span><span>${esc(t.name)}</span><span class="num">+${r.points}</span></div>` : ''; }).join('')}</div>
+            <span class="eyebrow">${gameNo(cup, last)}</span><div class="t-h3">${esc(last.name)}</div>
+            <div>${last.results.map((r) => { const t = team(r.teamId); return t ? `<div class="cv-last-row" data-team="${t.color}"><span class="p">${r.place}.</span><span class="tdot"></span><span>${esc(t.name)}</span><span class="num">${last.bonus ? '' : `+${r.points}`}</span></div>` : ''; }).join('')}</div>
             <span class="notch-tag">Gewertet</span></article>` : ''}
           ${next ? `<article class="cv-card cv-next cv-in" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--accent)">
-            <span class="eyebrow">Als Nächstes · Spiel ${cup.games.indexOf(next) + 1}</span>
+            <span class="eyebrow">Als Nächstes · ${gameNo(cup, next)}</span>
             <div class="t-impact" data-fit style="--ts:${titleSize(next.name, [72, 60, 48, 40])}px">${esc(next.name)}</div>
-            <span class="notch-tag">${esc(KIND_LABEL[next.kind])}</span></article>` : ''}
+            <span class="notch-tag">${next.bonus ? 'Gleichstand' : esc(KIND_LABEL[next.kind])}</span></article>` : ''}
         </div>
       </div>`;
   }

@@ -51,16 +51,21 @@ function reachedAt(cup, skip) {
 }
 
 // Tabellenstand: nach Gesamtpunkten, bei Gleichstand gleicher Platz; vorne
-// steht, wer den Stand zuerst erreicht hat (der Aufholende überholt nicht)
+// steht, wer den Stand zuerst erreicht hat (der Aufholende überholt nicht).
+// Ein gewertetes Bonusspiel entscheidet den Gleichstand an der Spitze (D-151).
 export function standings(cup, skip = null) {
   const at = reachedAt(cup, skip);
-  const sorted = [...cup.teams].sort((a, b) => b.total - a.total
+  const bonus = cup.games.find((g) => g.bonus && g.done && g.id !== skip);
+  const bp = new Map((bonus?.results ?? []).map((r) => [r.teamId, r.place]));
+  const rank = (t) => bp.get(t.id) ?? 0;
+  const sorted = [...cup.teams].sort((a, b) => b.total - a.total || rank(a) - rank(b)
     || (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0) || a.pos - b.pos);
   let place = 0;
   let prev = null;
   return sorted.map((t, i) => {
-    if (t.total !== prev) place = i + 1;
-    prev = t.total;
+    const key = `${t.total}|${rank(t)}`;
+    if (key !== prev) place = i + 1;
+    prev = key;
     return { ...t, place };
   });
 }
@@ -93,6 +98,13 @@ export function fitText(root) {
     }
   }
 }
+
+// „Spiel 3“ bzw. „Bonus“; das Bonusspiel zählt nicht als eigene Nummer
+export const gameNo = (cup, g) => (g?.bonus ? 'Bonus' : `Spiel ${cup.games.indexOf(g) + 1}`);
+export const gameCount = (cup) => cup.games.filter((g) => !g.bonus).length;
+export const gameOf = (cup, g) => (g?.bonus ? 'Bonus' : `${gameNo(cup, g)} von ${gameCount(cup)}`);
+// Teams, die mitspielen: beim Bonus nur die im Gleichstand
+export const teamsIn = (cup, g) => (g?.bonus ? cup.teams.filter((t) => g.teams.includes(t.id)) : cup.teams);
 
 // Alle Spiele gewertet: aus dem Zwischenstand wird der Endstand
 export const allDone = (cup) => cup.games.length > 0 && cup.games.every((g) => g.done);
