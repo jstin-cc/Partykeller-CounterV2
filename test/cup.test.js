@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { placesFrom } from '../server/cup.js';
+import { createCup, placesFrom } from '../server/cup.js';
 import { quizSets } from '../server/cup-quiz.js';
 import { standings, lastDone } from '../public/js/cup-ui.js';
 import { testArea, startCup } from './helpers.js';
@@ -80,4 +80,67 @@ test('Ein laufendes Quiz behält seinen Satz, wenn die Datei verschwindet', (t) 
   assert.equal(ctx.snap().live.setName, 'A');
   assert.equal(ctx.snap().live.count, 1);
   ctx.cup('cupQuizPause');
+});
+
+// Alle acht Spiele werten: Team 1 und 2 im Wechsel vorn
+function playAll(ctx, orders) {
+  ctx.snap().games.filter((g) => !g.bonus).forEach((g, i) => {
+    const ids = ctx.snap().teams.map((x) => x.id);
+    ctx.cup('cupGameUpdate', { id: g.id, name: g.name, kind: 'result', scoring: 'place', unit: '' });
+    ctx.cup('cupResultSave', { gameId: g.id, results: orders(i).map((t, k) => ({ teamId: ids[t], place: k + 1 })) });
+  });
+}
+const place = (ctx) => standings(ctx.snap()).map((x) => [x.pos, x.place]);
+
+test('Bonus bleibt ohne Gleichstand an der Spitze unsichtbar', (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  assert.equal(ctx.snap().games.length, 8);
+  const bonus = ctx.snap().spare[0];
+  assert.equal(bonus.name, 'Brezel rausbrechen');
+  // Gleichstand nur um Platz 2
+  playAll(ctx, (i) => (i % 2 ? [0, 1, 2, 3] : [0, 2, 1, 3]));
+  assert.equal(ctx.snap().games.length, 8);
+  assert.throws(() => ctx.cup('cupSetCurrent', { id: bonus.id }), /Kein Gleichstand/);
+  assert.throws(() => ctx.cup('cupResultSave', { gameId: bonus.id, results: [] }), /Kein/);
+});
+
+test('Bonus entscheidet den Gleichstand, ohne Punkte zu geben', (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  playAll(ctx, (i) => (i % 2 ? [0, 1, 2, 3] : [1, 0, 2, 3]));
+  const bonus = ctx.snap().games.at(-1);
+  const [a, b, c] = ctx.snap().teams.map((x) => x.id);
+  assert.equal(bonus.bonus, true);
+  assert.deepEqual(bonus.teams, [a, b]);
+  const before = ctx.snap().teams.map((x) => x.total);
+  const save = (rows) => ctx.cup('cupResultSave', { gameId: bonus.id, results: rows.map((id, k) => ({ teamId: id, place: k + 1 })) });
+  assert.throws(() => save([b]), /alle Teams/);
+  assert.throws(() => save([b, a, c]), /alle Teams/);
+  save([b, a]);
+  assert.deepEqual(ctx.snap().teams.map((x) => x.total), before);
+  assert.deepEqual(place(ctx), [[2, 1], [1, 2], [3, 3], [4, 4]]);
+  assert.equal(lastDone(ctx.snap()).id, bonus.id);
+  // Eine Korrektur löst den Gleichstand auf: Bonus verschwindet wieder
+  const g = ctx.snap().games[0];
+  ctx.cup('cupResultSave', { gameId: g.id, results: [a, b, c].map((id, k) => ({ teamId: id, place: k + 1 })) });
+  assert.equal(ctx.snap().games.length, 8);
+  assert.equal(standings(ctx.snap())[0].id, a);
+});
+
+test('Alter Startplan wird umgestellt, auch aus einer alten Sicherung', (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  const old = ['Quiz', 'Orte erraten', 'Turmbau', 'Musikquiz', 'Autorennen', 'Time Stop', 'Geschicklichkeit', 'Brezel rausbrechen', 'Biersorten'];
+  const names = () => [...ctx.snap().games, ...ctx.snap().spare].map((g) => g.name);
+  const want = names();
+  const data = ctx.area.cup.exportData();
+  data.games = old.map((name, i) => ({ id: i + 1, pos: i + 1, name, kind: 'result', scoring: 'place', unit: '', done_at: null, quiz_set: 'probe', quiz_pos: 0 }));
+  ctx.area.cup.restore(data, () => {});
+  assert.deepEqual(names(), want);
+  // Datenbank von vor D-151: Spalte fehlt
+  ctx.db.sqlite.exec('ALTER TABLE cup_games DROP COLUMN bonus');
+  old.forEach((n, i) => ctx.db.sqlite.prepare('UPDATE cup_games SET name = ?, pos = ? WHERE id = ?').run(n, i + 1, i + 1));
+  const cup = createCup({ id: 'partykeller', db: ctx.db }, { sqlite: ctx.db.sqlite, dataDir: ctx.dir });
+  assert.deepEqual([...cup.snapshot().games, ...cup.snapshot().spare].map((g) => g.name), want);
 });

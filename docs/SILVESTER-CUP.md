@@ -45,13 +45,25 @@ teilt sie Teams zu. Im Dashboard erscheint dann unter den Getränken die Karte
 „Dein Team“ mit Platz, Punkten und Rückstand. Teamfarben sind die Tokens `--t1` …
 `--t6` in `theme.css`, jedes Team hat ein Strich-Zeichen.
 
+## Spielplan (D-151)
+
+1. Quiz · 2. Geo Guesser · 3. Lieder raten / Baseline · 4. Turmbau ·
+5. Lukas Rennspiel · 6. Bier erraten · 7. Zeit Stoppen · 8. Blind Bauen
+
+**Bonus: Brezel rausbrechen** ist der Tiebreaker. Er erscheint auf TV,
+Handy und im Reiter „Spiel“ erst, wenn alle acht Spiele gewertet sind und
+mehrere Teams auf Platz 1 stehen; vorher steht er nur im Reiter „Plan“ am
+Ende. Nur die Teams im Gleichstand spielen mit. Er gibt keine Cup-Punkte,
+sondern entscheidet allein die Reihenfolge dieser Teams. Gleichstand weiter
+hinten löst ihn nicht aus.
+
 ## Spielarten
 
 | Art | Spiele (Startplan) | Wertung |
 | --- | --- | --- |
-| Ergebnis | Orte erraten, Turmbau, Musikquiz, Autorennen, Geschicklichkeit, Brezel rausbrechen, Biersorten | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
+| Ergebnis | Geo Guesser, Lieder raten / Baseline, Turmbau, Lukas Rennspiel, Bier erraten, Blind Bauen, Bonus: Brezel rausbrechen | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
 | Quiz | Quiz | Punkte aus den Fragen, höher gewinnt |
-| Time Stop | Time Stop | mittlere Abweichung von der Zielzeit, weniger gewinnt |
+| Time Stop | Zeit Stoppen | mittlere Abweichung von der Zielzeit, weniger gewinnt |
 
 Aus der Spielwertung ergibt sich die Platzierung (Gleichstand = gleicher
 Platz), daraus die Cup-Punkte nach „Punkte je Platz“. Alle Spiele zählen
@@ -120,8 +132,8 @@ Spiel) · Spiel (Quiz, Time Stop; Ergebnis-Spiele zeigen „Spiel läuft“ mit
 Titel, Zeichnung und den Teams samt Spielern, nach dem Werten das Ergebnis)
 · Zwischenstand mit Zuwachs und Platzwechseln, nach dem letzten Spiel
 „Endstand“ · Sieger mit Lorbeer und Feuerwerk (bei Gleichstand alle Ersten). Die Zeichnung ergibt sich
-aus dem Spielnamen (Quiz, Orte, Turm, Musik, Auto/Rennen, Time Stop/Zeit,
-Geschicklichkeit, Brezel, Bier), sonst aus der Art (Ergebnis-Spiele: Pokal),
+aus dem Spielnamen (Quiz, Orte/Geo, Turm, Musik/Lieder, Auto/Rennen, Time Stop/Zeit,
+Geschicklichkeit, Blind, Brezel, Bier), sonst aus der Art (Ergebnis-Spiele: Pokal),
 `public/js/cup-art.js`. Große Titel brechen nie mitten im Wort, sie werden
 kleiner. Die Höhenlinien reichen über den ganzen Bildschirm, auch neben der
 16:9-Bühne. Der Cup liegt als eigene

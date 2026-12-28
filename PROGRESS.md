@@ -17,8 +17,7 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 - [ ] Silvester Cup (D-133, [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)):
       echte Quizfragen kurz vorher in `data/cup-quiz.json` einbauen (geheim,
-      nie ins Repo); endgültiger Spielplan kommt noch vom Nutzer (wird vor
-      Silvester abgestimmt); Durchlauf mit echten Handys am TV.
+      nie ins Repo); Durchlauf mit echten Handys am TV.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
@@ -40,6 +39,13 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-28: **Endgültiger Spielplan, Brezel als Tiebreaker** (D-151) —
+acht Spiele in der Reihenfolge des Nutzers; „Brezel rausbrechen“ erscheint als
+Bonus nur bei Gleichstand auf Platz 1, nur für diese Teams und ohne Punkte.
+Vorhandene Pläne werden beim Start umgestellt. Neue Zeichnung für „Blind
+Bauen“. Geprüft mit `npm test` und in einer Demo-Instanz (Spielleitung und TV
+von Spiel 8 über den Bonus bis zur Siegerehrung).
 
 Seit 2026-12-23: **Neuer Jahresrückblick für alle** (D-150) — ersetzt den
 alten, `?entwurf` gibt es nicht mehr. Statt der Sammelkarte steht am Ende

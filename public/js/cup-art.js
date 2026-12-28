@@ -57,6 +57,12 @@ const ART = {
     <path d="M140 102h66l-10 112h-46z"/>
     <path class="a" d="M138 102c-2-16 12-24 24-18 6-12 26-12 32 0 12-6 26 2 22 18"/>
     <path class="a" d="M166 140v.5M182 162v.5M164 184v.5"/>`,
+  blind: `
+    <path d="M20 218h200"/>
+    <rect x="44" y="174" width="72" height="44" rx="3"/><rect x="124" y="174" width="72" height="44" rx="3"/>
+    <rect x="84" y="130" width="72" height="44" rx="3"/>
+    <path class="a" d="M36 52c22 30 52 44 84 44s62-14 84-44"/>
+    <path class="a" d="M120 96v20M80 88l-10 18M160 88l10 18M50 68L34 82M190 68l16 14"/>`,
   trophy: `
     <path d="M74 36h92v44c0 32-20 56-46 56S74 112 74 80z"/>
     <path d="M74 54H48c0 28 12 44 30 46M166 54h26c0 28-12 44-30 46"/>
@@ -66,6 +72,7 @@ const ART = {
 
 const RULES = [
   [/brezel|breze/, 'pretzel'],
+  [/blind/, 'blind'],
   [/bier|pils|weizen/, 'beer'],
   [/musik|song|lied/, 'music'],
   [/time ?stop|stoppuhr|zeit/, 'watch'],

@@ -157,6 +157,8 @@ function parseCup(cup, playerIds) {
     done_at: g.done_at === null ? null : id(g.done_at, 'Zeitpunkt'),
     quiz_set: text(g.quiz_set, 20, 'Fragensatz'),
     quiz_pos: int(g.quiz_pos, 0, 10000, 'Quiz'),
+    // fehlt in Sicherungen von vor D-151 (dann stellt cup.restore den Plan um)
+    bonus: g.bonus === undefined ? undefined : int(g.bonus, 0, 1, 'Bonus'),
   }));
   const gameIds = new Set(games.map((g) => g.id));
   return {
