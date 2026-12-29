@@ -601,7 +601,8 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   ein Ergebnis-Spiel. Die Karte liegt in einer eigenen Ebene, wird einmal
   gebaut und nur ein- und ausgeblendet, nie bewegt oder skaliert. Der Schritt
   steht in `quiz_pos` und übersteht einen Neustart. Bilder und Lösungen
-  liegen geheim in `data/cup-geo/` (gitignored); Name und Lage gehen erst bei
+  liegen geheim in `data/cup-geo/` (gitignored); den Ort zeigt eine
+  Stecknadel, deren Spitze genau darin steckt; Name und Lage gehen erst bei
   der Auflösung an die Geräte, abrufbar ist nur das Bild des aktuellen Orts.
   Ohne Datei drei gezeichnete Probebilder, bei kaputter Datei kein
   Ausweichen. Karte: Natural Earth (gemeinfrei) in Miller-Projektion, einmal
