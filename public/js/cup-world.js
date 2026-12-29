@@ -24,8 +24,6 @@ export function project(lat, lon) {
   return { x: ((((lon - CUT) % 360) + 360) % 360) / 360 * WORLD_W, y: R * (miller(LAT_MAX) - miller(lat)) };
 }
 
-// Stecknadel als SVG-Inhalt, die Spitze liegt auf 0/0, der Kopf darüber (bis
-// y = -120). Der helle Punkt an der Spitze macht den Ort von Weitem sichtbar. Farben in css/cup.css (.pin-*).
-export const PIN = `
-  <path class="pin-needle" d="M-1.2 0L-4 -72H4L1.2 0Z"/><circle class="pin-tip" r="3.5"/>
-  <circle class="pin-head" cy="-92" r="26"/><circle class="pin-shine" cx="-9" cy="-101" r="6"/>`;
+// Markierung für einen Ort: Punkt und weiße Linie nach unten, deren unteres
+// Ende genau auf 0/0 liegt. len: Länge der Linie. Farben in css/cup.css.
+export const pin = (len = 103) => `<path class="pin-line" d="M0 ${-len}V0"/><circle class="pin-head" cy="${-len}" r="17"/>`;

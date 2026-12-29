@@ -145,25 +145,13 @@
 .cv-geo[data-phase="map"] .cv-geo-map, .cv-geo[data-phase="solution"] .cv-geo-map { opacity: 1; }
 .cv-geo-map .land { fill: color-mix(in srgb, var(--mixc) 70%, var(--mix-text)); }
 .cv-geo-map .borders { fill: none; stroke: var(--bg-deep); stroke-width: 1.5; stroke-linejoin: round; }
-.cv-geo-map .ring { display: none; fill: none; stroke: var(--accent); stroke-width: 5; }
-/* Stecknadel (PIN in cup-world.js), auch auf der Karte von „Spiele einrichten“ */
-/* paint-order: der dunkle Rand liegt hinter der Fläche */
-.pin-needle, .pin-tip { fill: var(--ink); stroke: var(--bg-deep); stroke-width: 2; paint-order: stroke; }
-.pin-head { fill: var(--accent); stroke: var(--bg-deep); stroke-width: 3; }
-.pin-shine { fill: var(--ink); opacity: 0.75; }
-@keyframes geo-stick {
-  0% { transform: translateY(-150px); opacity: 0; animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6); }
-  50% { transform: none; opacity: 1; }
-  65% { transform: rotate(-7deg); }
-  82% { transform: rotate(3deg); }
-  100% { transform: none; }
-}
-@keyframes geo-ring { 0% { transform: scale(0.1); opacity: 0; } 8% { opacity: 1; } 100% { transform: none; opacity: 0; } }
+/* Ort: Punkt mit weißer Linie nach unten (pin() in cup-world.js), auch auf der
+   Karte von „Spiele einrichten“ */
+.pin-line { fill: none; stroke: var(--ink); stroke-width: 3; }
+.pin-head { fill: var(--accent); }
+@keyframes geo-drop { from { transform: translateY(-60px); opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  /* Stecknadel fällt in den Ort, zwei Wellen, dann der Name */
-  .cv-geo-map .needle { animation: geo-stick 1s ease-in-out 0.3s both; }
-  .cv-geo-map .ring { display: inline; animation: geo-ring 1.8s var(--ease-out) 0.8s 2 both; }
-  .cv-geo-map .r2 { animation-delay: 1.4s; }
+  .cv-geo-map .drop { animation: geo-drop 0.6s var(--ease-out) 0.3s both; }
   .cv-geo-t .solved { animation: cup-pop 0.6s var(--ease-spring) 0.9s both; }
 }
 
