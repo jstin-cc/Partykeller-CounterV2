@@ -16,9 +16,9 @@ Hall of Fame, CSV-Export und Story-Bild.
 ## Offen
 
 - [ ] Silvester Cup (D-133, [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)):
-      echte Quizfragen kurz vorher in `data/cup-quiz.json` einbauen (geheim,
-      nie ins Repo); Bilder und `orte.json` für den Geo Guesser in
-      `data/cup-geo/` legen (ebenso geheim); Durchlauf mit echten Handys am TV.
+      echte Quizfragen und Orte auf der Seite „Spiele einrichten“ eintragen
+      (`/partykeller/spiele`, auf dem Rechner, der an Silvester läuft; geheim,
+      nie ins Repo); Durchlauf mit echten Handys am TV.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
@@ -40,6 +40,13 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-29: **Seite „Spiele einrichten“** (D-153) — eigene Bilder
+hochladen, den Ort auf der Weltkarte antippen, Quizfragen schreiben; alles
+speichert sich selbst in dieselben Dateien wie bisher von Hand. Geprüft mit
+`npm test` und in einer Demo-Instanz (Upload, Karte mit Maus und zwei Fingern,
+Quiz, zweites Gerät, Server-Neustart, danach gespielt; 390 und 820 px).
+Offen: Upload mit echten iPhone-Fotos.
 
 Seit 2026-12-29: **Geo Guesser mit Bild und Weltkarte** (D-152) — je Ort
 erst das Bild, dann die Weltkarte zum Bekleben mit echten Stickern, dann die
