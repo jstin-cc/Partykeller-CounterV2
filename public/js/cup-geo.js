@@ -5,14 +5,14 @@ import { WORLD_W, WORLD_H, pin, project } from './cup-world.js';
 // Geo Guesser auf dem TV (D-152): erst das Bild, dann die Weltkarte, auf die
 // die Gäste echte Sticker kleben, dann die Auflösung. Die Karte darf sich
 // zwischen Kleben und Auflösung keinen Pixel bewegen: Sie wird einmal gebaut,
-// nur ein- und ausgeblendet und nie verschoben oder skaliert.
+// nur ein- und ausgeblendet und nie verschoben oder skaliert. Ohne
+// Ländergrenzen, damit das Raten schwerer ist.
 
 export function mountGeo(stage, root, title) {
   root.innerHTML = `
     <img class="cv-geo-img" alt="">
     <svg class="cv-geo-map" viewBox="0 0 ${WORLD_W} ${WORLD_H}" aria-hidden="true">
       <use class="land" href="assets/world.svg#land"/>
-      <use class="borders" href="assets/world.svg#borders"/>
       <g class="pin"></g>
     </svg>`;
   const img = root.querySelector('.cv-geo-img');
