@@ -15,6 +15,7 @@ der App steckt; reine Entwürfe stehen in den INSPIRATION-Dateien.
 | ws | Live-Updates per WebSocket | [npm: ws](https://www.npmjs.com/package/ws) | MIT |
 | better-sqlite3 | Datenbank | [npm: better-sqlite3](https://www.npmjs.com/package/better-sqlite3) | MIT |
 | dotenv | `.env` lesen | [npm: dotenv](https://www.npmjs.com/package/dotenv) | BSD-2 |
+| Weltkarte (`public/assets/world.svg`) | Cup, Geo Guesser (D-152) | [Natural Earth](https://www.naturalearthdata.com/) 1:50 Mio. über [npm: world-atlas](https://www.npmjs.com/package/world-atlas) | gemeinfrei (Paket: ISC) |
 | Stable Fluids (Jos Stam, 1999) | Höhenlinien-Leuchten (`public/js/topo-fluid.js`) | Verfahren aus der Fachliteratur, eigene Umsetzung in WebGL2 | – |
 
 ## Bilder vom Verein

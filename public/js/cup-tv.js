@@ -4,6 +4,7 @@ import {
   gameNo, gameCount, gameOf, teamsIn,
 } from './cup-ui.js';
 import { gameArt } from './cup-art.js';
+import { mountGeo } from './cup-geo.js';
 import { initNotches, countUp } from './lando.js';
 import { createSeasonFx } from './seasonfx.js';
 import { now, newYear } from './season.js';
@@ -30,17 +31,20 @@ export function mountCupTv(root) {
     <div class="cup-stage" id="cup-stage">
       <div class="cv-bar">
         <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+        <div class="cv-geo-t" id="cv-geo-t"></div>
         <div class="cv-bar-r">
           <div class="cv-round" id="cv-round"></div>
           <div class="cv-clock" id="cv-clock" hidden><span class="eyebrow" id="cv-clock-l"></span><span class="num" id="cv-clock-n"></span></div>
         </div>
       </div>
       <div class="cv-body" id="cv-body"></div>
+      <section class="cv-geo" id="cv-geo" hidden></section>
     </div>`;
   const stage = root.querySelector('#cup-stage');
   const body = root.querySelector('#cv-body');
   const $ = (id) => root.querySelector(`#${id}`);
   const fx = createSeasonFx(stage);
+  const geo = mountGeo(stage, $('cv-geo'), $('cv-geo-t'));
   let fwTimer = 0;
 
   const fit = () => {
@@ -312,13 +316,20 @@ export function mountCupTv(root) {
       </div>`;
   }
 
+  // Geo Guesser läuft: Bild und Karte liegen in einer eigenen Ebene, die nie
+  // neu aufgebaut wird (cup-geo.js), der Inhalt darunter ist leer
+  const geoLive = () => {
+    const g = currentGame(cup);
+    return cup.view === 'game' && g?.kind === 'geo' && !g.done && cup.live?.phase !== 'idle' ? cup.live : null;
+  };
+
   function vGame() {
     const g = currentGame(cup);
     if (!g) return vTeams();
     if (g.done) return vResult(g);
     if (g.kind === 'quiz') return vQuiz(g);
     if (g.kind === 'timestop') return vTimestop();
-    return vPlay(g);
+    return geoLive() ? '' : vPlay(g);
   }
 
   function vBoard() {
@@ -450,7 +461,7 @@ export function mountCupTv(root) {
       const wasShown = !root.hidden;
       root.hidden = !show;
       document.documentElement.classList.toggle('cup-show', show);
-      if (!show) { sig = ''; sceneKey = ''; stepKey = ''; finalFired = false; clearTimeout(fwTimer); fx.clear(); return; }
+      if (!show) { sig = ''; sceneKey = ''; stepKey = ''; geo.update(null); finalFired = false; clearTimeout(fwTimer); fx.clear(); return; }
       const view = VIEWS[cup.view] ? cup.view : VIEW_GAME_FALLBACK;
       drawRound();
       drawClock();
@@ -460,7 +471,7 @@ export function mountCupTv(root) {
       curView = view;
       // Nachträge innerhalb eines Schritts (Team eingeloggt) ohne Animation
       const L = cup.live;
-      const scene = [view, cup.current, currentGame(cup)?.done].join('|');
+      const scene = [view, cup.current, currentGame(cup)?.done, !!geoLive()].join('|');
       const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId].join('|');
       const newScene = scene !== sceneKey;
       const newStep = step !== stepKey;
@@ -470,9 +481,10 @@ export function mountCupTv(root) {
         body.classList.toggle('vt', morphed);
         body.classList.toggle('enter', newScene || (newStep && !morphed));
         body.innerHTML = VIEWS[curView]();
+        geo.update(geoLive());
         afterRender(curView, newScene);
       };
-      if ((newScene || newStep) && wasShown && canMorph()) morph(paint, newScene);
+      if ((newScene || (newStep && !geoLive())) && wasShown && canMorph()) morph(paint, newScene);
       else paint(false);
     },
   };

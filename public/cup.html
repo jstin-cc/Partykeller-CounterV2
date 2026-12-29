@@ -197,7 +197,7 @@
   @media (min-width: 620px) { .pg-f { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.8fr); } }
   .pg-f .fixed { color: var(--ink-muted); line-height: 1.2; display: flex; align-items: center; }
   .pg-f .wide { grid-column: 1 / -1; }
-  .pg-f .warn { grid-column: 1 / -1; }
+  .pg-f .warn, .pg-f .note { grid-column: 1 / -1; }
   .eyebrow.warn { color: var(--danger); }
   @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } }
   .pg-tools { display: flex; gap: 8px; margin-top: 8px; }
@@ -290,7 +290,7 @@
             <div class="ts-set">
               <label><span class="lbl">Neues Spiel</span><input id="new-name" class="field field--sm" maxlength="24"></label>
               <select id="new-kind" class="field field--sm" style="width:auto">
-                <option value="result">Ergebnis</option><option value="quiz">Quiz</option><option value="timestop">Time Stop</option>
+                <option value="result">Ergebnis</option><option value="quiz">Quiz</option><option value="timestop">Time Stop</option><option value="geo">Geo Guesser</option>
               </select>
               <button id="new-add" type="button" class="btn btn--icon" aria-label="Spiel hinzufügen"><span class="i-plus"></span></button>
             </div>
@@ -314,7 +314,7 @@ import { initNotches } from './js/lando.js';
 import {
   teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtSec, fmtTarget, fmtValue,
   standings, currentGame, syncClock, allDone, quizLeft, fitText,
-  gameOf, teamsIn,
+  gameOf, teamsIn, byHand,
 } from './js/cup-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -325,6 +325,14 @@ let cup = null;
 let players = [];
 let tab = 'spiel';
 const drafts = new Map();     // gameId -> Map(teamId -> place|value-Text)
+// Beim Geo Guesser zählen die Punkte über alle Orte mit: Eingetragenes
+// übersteht deshalb ein Neuladen der Seite (das iPad wirft Tabs gern weg)
+const DRAFT_KEY = `${AREA.keyPrefix}_cup_drafts`;
+try {
+  for (const [id, d] of JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? '[]')) drafts.set(id, new Map(d));
+} catch { /* unlesbar: leer anfangen */ }
+const keepDrafts = () => sessionStorage.setItem(DRAFT_KEY, JSON.stringify(
+  [...drafts].filter(([id]) => cup?.games?.some((g) => g.id === id && !g.done)).map(([id, d]) => [id, [...d]])));
 let target = 10000;           // Time-Stop-Zielzeit in ms
 const tsSeen = new Map();     // Time Stop: gameId -> letzte bekannte Versuchs-id
 let rolling = 0;
@@ -422,11 +430,25 @@ const liveBusy = () => {
   const L = cup.live;
   return (L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle';
 };
+// Geo Guesser: je Ort Bild → Karte → Auflösung, nach dem letzten Ort (oder
+// nach „Hier aufhören“) wird gewertet. Ohne brauchbare Orte bleibt nur das Werten.
+const geoEnd = new Set();     // „Spiel:Ort“, nach dem Schluss ist
+const geoKey = (g) => `${g.id}:${cup.live?.idx}`;
+const probeAsk = (g) => (g.kind === 'geo' && cup.geo.probe && !cup.live?.step ? 'Mit Probebildern starten?' : '');
+const geoTo = (to) => ({ type: 'cupGeoStep', to });
+function geoNext(g, L) {
+  if (L?.kind !== 'geo' || !L.count || L.step >= L.count * 3) return null;
+  if (L.phase === 'solution' && geoEnd.has(geoKey(g))) return null;
+  const label = { idle: 'Ersten Ort zeigen', photo: 'Karte zeigen', map: 'Auflösen', solution: 'Nächster Ort' }[L.phase];
+  return { key: `geo${L.step}`, label, confirm: probeAsk(g), msgs: [geoTo(L.step + 1)] };
+}
 function scoreStep(g) {
   if (cup.view !== 'game') return null;
   const L = cup.live?.kind === g.kind ? cup.live : null;
-  if (g.kind === 'result') {
+  if (byHand(g)) {
     if (g.done && !editing.has(g.id)) return null;
+    const geo = g.done ? null : geoNext(g, L);
+    if (geo) return geo;
     return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g), run: () => saveResult(g) };
   }
   if (g.done) return null;
@@ -458,6 +480,9 @@ function nextStep() {
     }
     if (cup.view === 'intro') {
       const quiz = g.kind === 'quiz' && L?.kind === 'quiz' && !L.asked;
+      if (g.kind === 'geo' && L?.kind === 'geo' && L.count && !L.step) {
+        return { key: 'go', label: 'Spiel starten', confirm: probeAsk(g), msgs: [geoTo(1)] };
+      }
       return {
         key: 'go', disabled: quiz && !L.setName, confirm: quiz && g.quizSet === 'probe' ? 'Mit Probefragen starten?' : '', label: quiz ? 'Quiz starten' : 'Spiel starten',
         msgs: [{ type: 'cupSetView', view: 'game' }, ...(quiz ? [{ type: 'cupQuizStart' }] : [])],
@@ -486,6 +511,9 @@ function drawNext() {
 }
 $('next').addEventListener('click', (e) => {
   if (!step || step.disabled || !e.target.closest('button')) return;
+  // iOS lässt beim Tipp auf einen Knopf den Fokus im Punktefeld, dann stünde
+  // die Spielkarte still (paint)
+  if (document.activeElement?.matches('input')) document.activeElement.blur();
   if (step.confirm && !armed(e.target.closest('button'), step.confirm)) return;
   if (step.run) { step.run(); return; }
   for (const m of step.msgs) send(m);
@@ -546,6 +574,34 @@ function saveResult(g) {
   }
   if (!results.length) { toast('Noch nichts eingetragen'); return; }
   send({ type: 'cupResultSave', gameId: g.id, results, ref: `save${g.id}` });
+}
+
+function geoPanel(g) {
+  const L = cup.live?.kind === 'geo' ? cup.live : null;
+  if (!L) return '';
+  const status = { idle: 'Bereit', photo: 'Bild', map: 'Karte, Sticker kleben', solution: 'Aufgelöst' }[L.phase];
+  const prog = Array.from({ length: L.count }, (_, i) => `<i class="${i === L.idx ? 'now' : i < L.idx ? 'done' : ''}"></i>`).join('');
+  const { text, warn } = geoNote();
+  const more = L.phase === 'solution' && L.step < L.count * 3;
+  return `
+    <div class="live">
+      <div class="live-top"><span class="eyebrow">${status}</span>${warn ? `<span class="eyebrow warn">${text}</span>` : ''}</div>
+      <span class="big">${L.phase === 'idle' ? (L.count === 1 ? '1 Ort' : `${L.count} Orte`) : `Ort ${L.idx + 1}/${L.count}`}</span>
+      ${L.phase === 'solution' ? `<span>${esc([L.name, L.country].filter(Boolean).join(', '))}</span>` : ''}
+      <div class="q-prog">${prog}</div>
+    </div>
+    ${L.step > 1 ? `<div class="acts">
+      <button type="button" class="btn btn--ghost" data-geo-back>${L.phase === 'map' ? 'Bild nochmal zeigen' : 'Zurück'}</button>
+      ${more ? `<button type="button" class="btn btn--ghost" data-geo-end>${geoEnd.has(geoKey(g)) ? 'Doch weiter' : 'Hier aufhören'}</button>` : ''}
+    </div>` : ''}
+    ${resultForm(g)}`;
+}
+// Was mit den Orten los ist, für Spielkarte und Plan
+function geoNote() {
+  const { count, probe, bad, broken } = cup.geo;
+  if (broken) return { text: 'orte.json ist fehlerhaft', warn: true };
+  if (probe) return { text: 'Probebilder', warn: true };
+  return { text: `${count} ${count === 1 ? 'Ort' : 'Orte'}${bad ? `, ${bad} fehlerhaft` : ''}`, warn: bad > 0 };
 }
 
 function quizPanel(g) {
@@ -649,18 +705,19 @@ function drawGame() {
   if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
   const live = cup.live;
   const sig = JSON.stringify([cup.view, cup.games.indexOf(g), cup.games.length, g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
-    g.kind === 'result' ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id)]);
+    byHand(g) ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id), g.kind === 'geo' ? [cup.geo, geoEnd.has(geoKey(g))] : null]);
   let body;
-  if (g.done && g.kind !== 'result') body = resultList(g);
+  if (g.done && !byHand(g)) body = resultList(g);
   else if (g.kind === 'quiz') body = quizPanel(g);
   else if (g.kind === 'timestop') body = tsPanel(g);
   else if (g.done && !editing.has(g.id)) body = resultList(g);
+  else if (g.kind === 'geo' && !g.done) body = geoPanel(g);
   else body = resultForm(g);
   let doneActs = '';
-  if (g.done && g.kind === 'result' && editing.has(g.id)) {
+  if (g.done && byHand(g) && editing.has(g.id)) {
     doneActs = '<div class="acts"><button type="button" class="btn btn--ghost" id="rf-cancel">Abbrechen</button></div>';
   } else if (g.done) {
-    doneActs = `<div class="acts">${g.kind === 'result' ? '<button type="button" class="btn btn--ghost" id="rf-edit">Ändern</button>' : ''}
+    doneActs = `<div class="acts">${byHand(g) ? '<button type="button" class="btn btn--ghost" id="rf-edit">Ändern</button>' : ''}
       <button type="button" class="btn btn--danger" data-act="cupGameReset">Wertung verwerfen</button></div>`;
   }
   const i = cup.games.indexOf(g);
@@ -703,6 +760,8 @@ $('game').addEventListener('click', (e) => {
   if (act === 'cupQuizStart' && g.quizSet === 'probe' && !cup.live?.asked
     && !armed(e.target.closest('[data-act]'), 'Mit Probefragen starten?')) return;
   if (act) { send({ type: act }); return; }
+  if (e.target.closest('[data-geo-back]')) { send(geoTo(cup.live.step - 1)); return; }
+  if (e.target.closest('[data-geo-end]')) { if (!geoEnd.delete(geoKey(g))) geoEnd.add(geoKey(g)); render(); return; }
   if (e.target.closest('#rf-edit')) { editing.add(g.id); render(); return; }
   if (e.target.closest('#rf-cancel')) { editing.delete(g.id); drafts.delete(g.id); render(); return; }
 
@@ -728,7 +787,7 @@ $('game').addEventListener('click', (e) => {
 });
 $('game').addEventListener('input', (e) => {
   const g = currentGame(cup);
-  if (g && e.target.matches('.val input')) { draftFor(g).set(Number(e.target.dataset.tid), e.target.value); drawNext(); }
+  if (g && e.target.matches('.val input')) { draftFor(g).set(Number(e.target.dataset.tid), e.target.value); keepDrafts(); drawNext(); }
 });
 $('game').addEventListener('change', (e) => { if (e.target.id === 'ts-target') readTarget(); });
 // Zufallsziel 5 bis 25 s: das Feld läuft kurz durch, dann steht die Zahl.
@@ -851,7 +910,7 @@ function drawPlan() {
   // Das Bonusspiel steht immer am Ende, auch solange es sonst nirgends auftaucht
   const plan = [...cup.games, ...cup.spare];
   const last = plan.filter((g) => !g.bonus).length - 1;
-  const sig = JSON.stringify([plan.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken]);
+  const sig = JSON.stringify([plan.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken, cup.geo]);
   paint($('plan'), sig, plan.map((g, i) => `
     <div class="pg" data-gid="${g.id}">
       <span class="n num">${g.bonus ? '+' : i + 1}</span>
@@ -859,12 +918,13 @@ function drawPlan() {
         <div class="pg-f">
           <input class="field field--sm wide" data-f="name" maxlength="24" value="${esc(g.name)}" aria-label="Name">
           ${g.bonus ? '<span class="field field--sm fixed">Bonus bei Gleichstand</span>' : `<select class="field field--sm" data-f="kind" aria-label="Art">${Object.entries(KIND_LABEL).map(([k, l]) => `<option value="${k}"${g.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`}
-          ${g.kind === 'result'
+          ${byHand(g)
             ? `<select class="field field--sm" data-f="scoring" aria-label="Wertung">${Object.entries(SCORING_LABEL).map(([k, l]) => `<option value="${k}"${g.scoring === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
             : g.kind === 'quiz'
               ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.some((s) => s.id === g.quizSet) ? '' : `<option value="${esc(g.quizSet)}" selected>Fragensatz fehlt</option>`}${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}${s.bad ? ` (${s.bad} fehlerhaft)` : ''}</option>`).join('')}</select>${cup.quizBroken ? '<span class="eyebrow warn">cup-quiz.json ist fehlerhaft</span>' : ''}`
               : `<span class="field field--sm fixed">${SCORING_LABEL[g.scoring]}</span>`}
           <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit">
+          ${g.kind === 'geo' ? `<span class="eyebrow note${geoNote().warn ? ' warn' : ''}">${geoNote().text}</span>` : ''}
         </div>
         <div class="pg-tools">
           ${g.bonus ? '' : `<button type="button" class="btn btn--sm btn--ghost" data-move="-1"${i === 0 ? ' disabled' : ''}>Hoch</button>
@@ -927,6 +987,7 @@ function render() {
   drawAssign();
   drawLadder();
   drawPlan();
+  keepDrafts();
 }
 
 function start() {
