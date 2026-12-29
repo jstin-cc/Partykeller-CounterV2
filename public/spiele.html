@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SV Partykeller – Spiele einrichten</title>
+<script>document.documentElement.classList.add('js-motion');</script>
+<link rel="icon" href="assets/icon-192.png">
+<meta name="theme-color" content="#0f131c">
+<link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/cup.css">
+<link rel="stylesheet" href="css/cup-admin.css">
+<style>
+  /* Spiele einrichten (D-153): eigene Orte für den Geo Guesser und eigene
+     Quizfragen, nur mit Admin-Token — hier stehen die Lösungen */
+  #saved { min-height: 44px; display: flex; align-items: center; }
+  /* Am Handy immer eine eigene Zeile, sonst springt die Seite beim Speichern */
+  @media (max-width: 619px) { #saved { flex: 0 0 100%; min-height: 16px; } }
+  #saved.warn, .warn { color: var(--danger); }
+  .item { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .item-top { display: flex; align-items: center; gap: 8px; }
+  .item-top .n { font-weight: 900; font-size: var(--fs-21); line-height: 1; }
+  .item-top .todo { flex: 1; min-width: 0; }
+  .i-up { transform: rotate(-45deg); }
+  .i-down { transform: rotate(135deg); }
+  .item-top .ico { width: 18px; height: 18px; }
+  .item .btn:disabled { opacity: 0.3; }
+  .hint { padding: 20px; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
+  .foot { margin-top: 12px; }
+  input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  label.btn:focus-within, .thumb:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* Ort: links Bild, daneben die Karte mit dem Punkt, darunter die Felder */
+  .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .thumb, .mini {
+    position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer;
+    background: var(--surface-alt); border: 1px solid var(--line-control); padding: 0; display: grid; place-items: center;
+    color: var(--ink); font: 700 var(--fs-12)/1.2 var(--font-sans); text-align: center;
+  }
+  .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .mini i { position: absolute; left: 0; right: 0; top: 50%; aspect-ratio: 1920 / 962; transform: translateY(-50%); }
+  .mini i::before { content: ''; position: absolute; inset: 0; background: var(--mixc); -webkit-mask: url(assets/world.svg) center / 100% 100% no-repeat; mask: url(assets/world.svg) center / 100% 100% no-repeat; }
+  .mini b { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); }
+  .mini span { position: relative; }
+  .fields { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 620px) { .fields { grid-template-columns: 1.4fr 1fr 1.2fr; } }
+  .fields label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+  /* Frage: vier Antworten, der Buchstabe markiert die richtige */
+  .sets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .set-name { display: flex; gap: 8px; align-items: flex-end; }
+  .set-name label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  textarea.field { resize: none; line-height: 1.4; }
+  .ans { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 620px) { .ans { grid-template-columns: 1fr 1fr; } }
+  .ans > div { display: flex; gap: 8px; }
+  .ans button {
+    flex: none; width: 44px; height: 44px; border-radius: var(--radius-sm); cursor: pointer;
+    border: 1px solid var(--line-control); background: transparent; color: var(--ink-2); font: 800 var(--fs-15)/1 var(--font-sans);
+  }
+  .ans button.on { background: var(--right); border-color: var(--right); color: var(--right-ink); }
+
+  /* Karte im Vollbild (cup-map-picker.js) */
+  .mp { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; }
+  .mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: max(16px, env(safe-area-inset-top)) 20px 16px; }
+  .mp-head b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-17); }
+  .mp-pos { flex: none; font-size: var(--fs-13); color: var(--ink-muted); }
+  .mp-box { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--bg-deep); touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+  .mp-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .mp-map .land { fill: color-mix(in srgb, var(--mixc) 70%, var(--mix-text)); }
+  .mp-map .borders { fill: none; stroke: var(--bg-deep); stroke-width: var(--sw); }
+  .mp-dot { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--accent); border: 3px solid var(--ink); pointer-events: none; }
+  .mp-zoom { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .mp-zoom .btn { font-size: var(--fs-21); }
+  .mp-foot { display: flex; gap: 8px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); }
+  .mp-foot .btn { flex: 1; }
+</style>
+</head>
+<body>
+<div class="screen">
+  <div class="screen-inner cb">
+    <header class="topbar cb-top">
+      <div class="brand">
+        <span class="wordmark"><span class="wm-top">Silvester</span><span class="wm-bottom">Cup</span></span>
+      </div>
+      <a class="back" href="cup">Spielleitung</a>
+    </header>
+
+    <form id="login" class="login card" data-notch="tabW:150;tabH:34;r:14;slant:20" hidden>
+      <label class="lbl" for="login-pw">Admin-Passwort</label>
+      <input id="login-pw" class="field" type="password" autocomplete="current-password" required>
+      <div id="login-error" class="error-banner" hidden></div>
+      <button class="btn btn--lg btn--block" type="submit">Anmelden <span class="i-arrow"></span></button>
+      <span class="notch-tag">Silvester <span class="hl">Cup</span></span>
+    </form>
+
+    <div id="board" hidden>
+      <section class="cb-hero">
+        <h1 class="t-impact cb-title">Spiele <span class="t-serif t-accent">einrichten</span></h1>
+        <span id="saved" class="eyebrow" role="status"></span>
+      </section>
+
+      <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 2">
+        <div class="tab-indicator"></div>
+        <button type="button" class="tab-btn active" data-tab="geo">Geo Guesser</button>
+        <button type="button" class="tab-btn" data-tab="quiz">Quiz</button>
+      </div>
+
+      <div class="pane" data-pane="geo" style="margin-top:16px">
+        <div id="geo-broken" class="error-banner" hidden>orte.json lässt sich nicht lesen. Beim ersten Speichern hier entsteht eine neue, die alte bleibt als Kopie im Ordner.</div>
+        <div id="geo-empty" class="card hint" hidden>Noch keine eigenen Orte. Bis dahin laufen die Probebilder.</div>
+        <div id="places" class="pane"></div>
+        <label class="btn btn--lg btn--block" id="add-pics"><span>Bilder hinzufügen</span> <span class="i-plus"></span><input type="file" accept="image/*" multiple></label>
+      </div>
+
+      <div class="pane" data-pane="quiz" style="margin-top:16px" hidden>
+        <div id="quiz-broken" class="error-banner" hidden>cup-quiz.json lässt sich nicht lesen. Beim ersten Speichern hier entsteht eine neue, die alte bleibt als Kopie im Ordner.</div>
+        <div id="quiz-empty" class="card hint" hidden>Noch kein eigener Fragensatz. Bis dahin laufen die Probefragen.</div>
+        <div id="sets" class="sets"></div>
+        <div id="set-head"></div>
+        <div id="questions" class="pane"></div>
+        <button id="add-q" type="button" class="btn btn--lg btn--block">Frage hinzufügen <span class="i-plus"></span></button>
+      </div>
+
+      <p class="eyebrow foot">Gilt für Partykeller und Youngstars</p>
+    </div>
+  </div>
+</div>
+<div id="toast" class="cb-toast" role="alert" hidden></div>
+
+<script type="module">
+import { AREA } from './js/area.js';
+import { armed, toast, savedToken, mountLogin } from './js/cup-admin.js';
+import { esc } from './js/cup-ui.js';
+import { icon } from './js/icons.js';
+import { project, WORLD_W, WORLD_H } from './js/cup-world.js';
+import { pickPlace, parsePos } from './js/cup-map-picker.js';
+
+const $ = (id) => document.getElementById(id);
+const API = `${AREA.base}/api/cup-config`;
+let token = savedToken();
+let cfg = null;        // { quiz: { rev, sets, used, broken }, geo: { rev, places, broken } }
+let setId = null;      // gerade bearbeiteter Fragensatz
+
+async function api(path, { method = 'GET', json, blob } = {}) {
+  const headers = { Authorization: `Bearer ${token}` };
+  if (json) headers['Content-Type'] = 'application/json';
+  if (blob) headers['Content-Type'] = 'image/jpeg';
+  const res = await fetch(API + path, { method, headers, body: json ? JSON.stringify(json) : blob });
+  if (res.ok) return res;
+  const err = new Error((await res.json().catch(() => ({}))).error ?? `Fehler ${res.status}`);
+  err.status = res.status;
+  throw err;
+}
+
+// --- Speichern: jede Änderung von selbst, kurz nach dem letzten Tippen ------
+const LIST = { geo: 'places', quiz: 'sets' };
+const dirty = new Set();
+let timer = 0;
+let busy = false;
+function status(text, warn = false) {
+  $('saved').textContent = text;
+  $('saved').classList.toggle('warn', warn);
+}
+function changed(kind, wait = 500) {
+  dirty.add(kind);
+  status('Speichert …');
+  clearTimeout(timer);
+  timer = setTimeout(flush, wait);
+}
+async function flush() {
+  if (busy || !dirty.size) return;
+  busy = true;
+  const kind = [...dirty][0];
+  dirty.delete(kind);
+  let retry = 0;
+  try {
+    const now = await (await api(`/${kind}`, { method: 'PUT', json: { rev: cfg[kind].rev, [LIST[kind]]: cfg[kind][LIST[kind]] } })).json();
+    cfg[kind].rev = now[kind].rev;
+    cfg[kind].broken = false;
+    cfg.quiz.used = now.quiz.used;
+    drawNotes();
+    if (!dirty.size) status('Gespeichert');
+  } catch (err) {
+    if (err.status === 409) {
+      dirty.clear();
+      toast('Auf einem anderen Gerät geändert, neu geladen');
+      busy = false;
+      load();
+      return;
+    }
+    status('Nicht gespeichert', true);
+    dirty.add(kind);
+    if (err.status === 403) login.show();
+    else if (err.status) toast(err.message);
+    else retry = 3000;   // WLAN weg oder Server startet neu
+  }
+  busy = false;
+  if (retry) timer = setTimeout(flush, retry);
+  else if (dirty.size && !$('saved').classList.contains('warn')) flush();
+}
+addEventListener('beforeunload', (e) => { if (dirty.size || busy) e.preventDefault(); });
+
+// --- Reiter -----------------------------------------------------------------
+function showTab(tab) {
+  const btns = [...$('tabs').querySelectorAll('.tab-btn')];
+  btns.forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
+  $('tabs').dataset.pos = btns.findIndex((x) => x.dataset.tab === tab);
+  document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+}
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab-btn');
+  if (!b) return;
+  showTab(b.dataset.tab);
+  history.replaceState(null, '', `#${b.dataset.tab}`);
+});
+if (location.hash === '#quiz') showTab('quiz');
+
+// Kopf eines Eintrags: Nummer, was noch fehlt, verschieben, löschen
+const itemTop = (i, n, todo) => `
+  <div class="item-top"><span class="n num">${i + 1}</span><span class="todo eyebrow warn">${todo}</span>
+    <button type="button" class="btn btn--icon btn--ghost" data-move="-1" aria-label="Nach oben"${i ? '' : ' disabled'}><span class="i-arrow i-up"></span></button>
+    <button type="button" class="btn btn--icon btn--ghost" data-move="1" aria-label="Nach unten"${i < n - 1 ? '' : ' disabled'}><span class="i-arrow i-down"></span></button>
+    <button type="button" class="btn btn--icon btn--danger" data-del aria-label="Löschen">${icon('trash')}</button></div>`;
+const missing = (parts) => (parts.length ? `${parts.join(', ').replace(/, ([^,]*)$/, ' und $1')} fehl${parts.length > 1 || parts[0] === 'Antworten' ? 'en' : 't'}` : '');
+// Verschieben und Löschen, für Orte und Fragen gleich; true: Liste geändert
+function editList(e, list, i) {
+  const mv = e.target.closest('[data-move]');
+  if (mv) {
+    const j = i + Number(mv.dataset.move);
+    [list[i], list[j]] = [list[j], list[i]];
+    return true;
+  }
+  const del = e.target.closest('[data-del]');
+  if (!del || !armed(del)) return false;
+  list.splice(i, 1);
+  return true;
+}
+const indexOf = (e) => Number(e.target.closest('[data-i]')?.dataset.i ?? -1);
+
+// --- Geo Guesser --------------------------------------------------------------
+const thumbs = new Map();   // Dateiname -> Promise<Blob-Adresse | null>; <img> kann kein Token schicken
+function thumb(img) {
+  if (!thumbs.has(img)) {
+    thumbs.set(img, api(`/image/${encodeURIComponent(img)}`).then((r) => r.blob()).then((b) => URL.createObjectURL(b)).catch(() => null));
+  }
+  return thumbs.get(img);
+}
+const noPic = new Set();    // Bilddatei liegt nicht im Ordner
+const placeTodo = (p) => missing([!p.img || noPic.has(p.img) ? 'Bild' : '', p.name.trim() ? '' : 'Name', parsePos(p.pos) ? '' : 'Lage'].filter(Boolean));
+
+function miniMap(p) {
+  const pos = parsePos(p.pos);
+  if (!pos) return '<i></i><span>Ort auf der Karte setzen</span>';
+  const { x, y } = project(pos.lat, pos.lon);
+  return `<i><b style="left:${x / WORLD_W * 100}%; top:${y / WORLD_H * 100}%"></b></i>`;
+}
+function drawPlaces() {
+  const list = cfg.geo.places;
+  $('places').innerHTML = list.map((p, i) => `
+    <article class="item card" data-i="${i}">
+      ${itemTop(i, list.length, placeTodo(p))}
+      <div class="pics">
+        <label class="thumb"><span>Bild wählen</span><input type="file" accept="image/*" aria-label="Bild tauschen"></label>
+        <button type="button" class="mini" data-map aria-label="Ort auf der Karte setzen">${miniMap(p)}</button>
+      </div>
+      <div class="fields">
+        <label><span class="lbl">Name</span><input class="field field--sm" data-f="name" maxlength="40" value="${esc(p.name)}"></label>
+        <label><span class="lbl">Land</span><input class="field field--sm" data-f="country" maxlength="30" value="${esc(p.country)}"></label>
+        <label><span class="lbl">Lage</span><input class="field field--sm num" data-f="pos" maxlength="60" value="${esc(p.pos)}" placeholder="aus Google Maps"></label>
+      </div>
+    </article>`).join('');
+  list.forEach(async (p, i) => {
+    if (!p.img) return;
+    const url = await thumb(p.img);
+    if (url) noPic.delete(p.img); else noPic.add(p.img);
+    const card = $('places').children[i];
+    if (cfg.geo.places[i] !== p || !card) return;   // inzwischen neu gezeichnet
+    if (url && !card.querySelector('.thumb img')) card.querySelector('.thumb').insertAdjacentHTML('beforeend', `<img src="${url}" alt="">`);
+    card.querySelector('.todo').textContent = placeTodo(p);
+  });
+  drawNotes();
+}
+function placeChanged(i, card) {
+  const p = cfg.geo.places[i];
+  card.querySelector('.todo').textContent = placeTodo(p);
+  card.querySelector('.mini').innerHTML = miniMap(p);
+  changed('geo');
+}
+$('places').addEventListener('input', (e) => {
+  const i = indexOf(e);
+  if (!e.target.dataset.f) return;
+  cfg.geo.places[i][e.target.dataset.f] = e.target.value;
+  placeChanged(i, e.target.closest('.item'));
+});
+$('places').addEventListener('click', (e) => {
+  const i = indexOf(e);
+  if (i < 0) return;
+  if (e.target.closest('[data-map]')) {
+    const p = cfg.geo.places[i];
+    const card = e.target.closest('.item');
+    pickPlace({
+      title: p.name.trim() || `Ort ${i + 1}`, pos: p.pos,
+      onPick(pos) { p.pos = pos; card.querySelector('[data-f="pos"]').value = pos; placeChanged(i, card); },
+    });
+    return;
+  }
+  if (editList(e, cfg.geo.places, i)) { drawPlaces(); changed('geo'); }
+});
+
+// Bild auf TV-Größe verkleinern und als JPEG hochladen: Handyfotos haben
+// sonst viele Megabyte, außerdem fällt so der Aufnahmeort aus den Bilddaten weg
+const MAX_SIDE = 2560;
+async function upload(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    try { await img.decode(); } catch {
+      throw new Error(`${file.name}: Dieses Format kann der Browser nicht lesen, bitte als JPG speichern`);
+    }
+    const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * k));
+    c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => { c.toBlob(r, 'image/jpeg', 0.86); });
+    if (!blob) throw new Error(`${file.name}: Bild ist zu groß`);
+    return (await (await api('/image', { method: 'POST', blob })).json()).img;
+  } finally { URL.revokeObjectURL(url); }
+}
+const uploadFailed = (err) => { if (err.status === 403) login.show(); else toast(err.message); };
+$('add-pics').addEventListener('change', async (e) => {
+  const files = [...e.target.files];
+  const label = $('add-pics').querySelector('span');
+  e.target.disabled = true;
+  const first = cfg.geo.places.length;
+  for (const [k, file] of files.entries()) {
+    label.textContent = files.length > 1 ? `Bild ${k + 1} von ${files.length}` : 'Lädt hoch …';
+    try {
+      const img = await upload(file);
+      cfg.geo.places.push({ img, name: '', country: '', pos: '' });
+      drawPlaces();
+      changed('geo', 0);
+    } catch (err) { uploadFailed(err); }
+  }
+  label.textContent = 'Bilder hinzufügen';
+  e.target.disabled = false;
+  e.target.value = '';
+  $('places').children[first]?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('places').addEventListener('change', async (e) => {
+  if (e.target.type !== 'file' || !e.target.files[0]) return;
+  const p = cfg.geo.places[indexOf(e)];
+  e.target.disabled = true;
+  try {
+    p.img = await upload(e.target.files[0]);
+    changed('geo', 0);
+  } catch (err) { uploadFailed(err); }
+  drawPlaces();
+});
+
+// --- Quiz ---------------------------------------------------------------------
+const KEYS = ['A', 'B', 'C', 'D'];
+const curSet = () => cfg.quiz.sets.find((s) => s.id === setId) ?? null;
+const questionTodo = (x) => missing([x.q.trim() ? '' : 'Frage', x.a.every((v) => v.trim()) ? '' : 'Antworten', x.ok === null ? 'Lösung' : ''].filter(Boolean));
+const newQuestion = () => ({ q: '', a: ['', '', '', ''], ok: null });
+
+function drawQuiz() {
+  const { sets } = cfg.quiz;
+  if (!curSet()) setId = (sets.find((s) => cfg.quiz.used.includes(s.id)) ?? sets[0])?.id ?? null;
+  const s = curSet();
+  $('sets').innerHTML = s ? `${sets.map((x) => `<button type="button" class="btn btn--sm${x === s ? '' : ' btn--quiet'}" data-set="${esc(x.id)}" aria-pressed="${x === s}">${esc(x.name || 'Ohne Namen')}</button>`).join('')}
+    <button type="button" class="btn btn--sm btn--ghost" data-new>Neuer Satz <span class="i-plus"></span></button>` : '';
+  $('set-head').innerHTML = !s ? '' : `<div class="blk">
+    <div class="set-name"><label><span class="lbl">Name des Fragensatzes</span><input id="set-name" class="field field--sm" maxlength="30" value="${esc(s.name)}"></label>
+      <button type="button" class="btn btn--danger" id="set-del">Löschen</button></div>
+    <span class="eyebrow" id="set-note"></span></div>`;
+  $('questions').innerHTML = (s?.questions ?? []).map((x, i, all) => `
+    <article class="item card" data-i="${i}">
+      ${itemTop(i, all.length, questionTodo(x))}
+      <textarea class="field field--sm" data-q rows="2" maxlength="200" placeholder="Frage" aria-label="Frage">${esc(x.q)}</textarea>
+      <div class="ans">${KEYS.map((k, a) => `<div>
+        <button type="button" data-ok="${a}" class="${x.ok === a ? 'on' : ''}" aria-pressed="${x.ok === a}" aria-label="${k} ist richtig">${k}</button>
+        <input class="field field--sm" data-a="${a}" maxlength="60" value="${esc(x.a[a])}" aria-label="Antwort ${k}"></div>`).join('')}</div>
+    </article>`).join('');
+  drawNotes();
+}
+function drawNotes() {
+  $('geo-broken').hidden = !cfg.geo.broken;
+  $('geo-empty').hidden = cfg.geo.places.length > 0 || cfg.geo.broken;
+  $('quiz-broken').hidden = !cfg.quiz.broken;
+  $('quiz-empty').hidden = cfg.quiz.sets.length > 0 || cfg.quiz.broken;
+  const s = curSet();
+  if (!s || !$('set-note')) return;
+  const n = s.questions.filter((x) => !questionTodo(x)).length;
+  $('set-note').textContent = `${n} ${n === 1 ? 'Frage' : 'Fragen'} fertig${!n || !cfg.quiz.used.length ? '' : cfg.quiz.used.includes(s.id) ? ' · wird gespielt' : ' · nicht im Spielplan'}`;
+}
+function addSet() {
+  const s = { id: `s${Math.random().toString(36).slice(2, 10)}`, name: `Satz ${cfg.quiz.sets.length + 1}`, questions: [] };
+  cfg.quiz.sets.push(s);
+  setId = s.id;
+}
+$('sets').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if ('new' in b.dataset) { addSet(); changed('quiz', 0); } else setId = b.dataset.set;
+  drawQuiz();
+});
+$('set-head').addEventListener('input', (e) => {
+  curSet().name = e.target.value;
+  $('sets').querySelector('[aria-pressed="true"]').textContent = e.target.value || 'Ohne Namen';
+  changed('quiz');
+});
+$('set-head').addEventListener('click', (e) => {
+  const b = e.target.closest('#set-del');
+  if (!b || !armed(b, 'Wirklich löschen?')) return;
+  cfg.quiz.sets = cfg.quiz.sets.filter((s) => s.id !== setId);
+  drawQuiz();
+  changed('quiz', 0);
+});
+function questionChanged(i, card) {
+  card.querySelector('.todo').textContent = questionTodo(curSet().questions[i]);
+  drawNotes();
+  changed('quiz');
+}
+$('questions').addEventListener('input', (e) => {
+  const i = indexOf(e), x = curSet().questions[i];
+  if ('q' in e.target.dataset) x.q = e.target.value.replace(/\s*\n\s*/g, ' ');
+  else x.a[Number(e.target.dataset.a)] = e.target.value;
+  questionChanged(i, e.target.closest('.item'));
+});
+$('questions').addEventListener('click', (e) => {
+  const i = indexOf(e);
+  if (i < 0) return;
+  const ok = e.target.closest('[data-ok]');
+  if (ok) {
+    const card = ok.closest('.item');
+    curSet().questions[i].ok = Number(ok.dataset.ok);
+    card.querySelectorAll('[data-ok]').forEach((b) => { b.classList.toggle('on', b === ok); b.setAttribute('aria-pressed', b === ok); });
+    questionChanged(i, card);
+    return;
+  }
+  if (editList(e, curSet().questions, i)) { drawQuiz(); changed('quiz'); }
+});
+$('add-q').addEventListener('click', () => {
+  if (!curSet()) addSet();
+  curSet().questions.push(newQuestion());
+  drawQuiz();
+  $('questions').lastElementChild.querySelector('textarea').focus();
+  changed('quiz');
+});
+
+// --- Laden ----------------------------------------------------------------------
+async function load() {
+  // Nach einer abgelaufenen Anmeldung: erst sichern, was noch offen ist
+  if (cfg && dirty.size) { $('board').hidden = false; flush(); return; }
+  try {
+    cfg = await (await api('')).json();
+  } catch (err) {
+    if (err.status === 403) login.show(); else { toast(err.message); setTimeout(load, 3000); }
+    return;
+  }
+  $('board').hidden = false;
+  status('');
+  drawPlaces();
+  drawQuiz();
+}
+const login = mountLogin((t) => { token = t; load(); });
+if (token) load(); else login.show();
+</script>
+</body>
+</html>

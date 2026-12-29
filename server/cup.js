@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { quizSets } from './cup-quiz.js';
 import { geoPlaces } from './cup-geo.js';
 
@@ -139,6 +140,7 @@ export function createCup(area, { sqlite, dataDir }) {
     // nicht zum zuletzt gespielten (D-145)
     setDone: sqlite.prepare('UPDATE cup_games SET done_at = COALESCE(done_at, ?) WHERE id = ?'),
     clearDone: sqlite.prepare('UPDATE cup_games SET done_at = NULL WHERE id = ?'),
+    setQuizSet: sqlite.prepare('UPDATE cup_games SET quiz_set = ? WHERE id = ?'),
     setQuizPos: sqlite.prepare('UPDATE cup_games SET quiz_pos = ? WHERE id = ?'),
     results: sqlite.prepare('SELECT game_id AS gameId, team_id AS teamId, place, value FROM cup_results'),
     addResult: sqlite.prepare('INSERT INTO cup_results (game_id, team_id, place, value) VALUES (?, ?, ?, ?)'),
@@ -200,7 +202,38 @@ export function createCup(area, { sqlite, dataDir }) {
     if (!st.teams.all().length) DEFAULT_TEAMS.forEach((n, i) => st.addTeam.run(n, i + 1, i + 1));
     if (!st.games.all().length) {
       DEFAULT_GAMES.forEach(([n, kind, scoring, unit, bonus], i) => st.addGame.run(i + 1, n, kind, scoring, unit, bonus ?? 0));
+      adoptQuizSet();
     }
+  }
+
+  // Eigene Fragen verdrängen die Probe (D-153): Ein Quiz, das noch auf dem
+  // Probesatz steht oder dessen Satz weg ist, bekommt den ersten eigenen.
+  // Angefangene und gewertete Quizspiele bleiben, wie sie sind.
+  function adoptQuizSet() {
+    const sets = quizSets(dataDir);
+    const own = sets.find((s) => s.id !== 'probe' && s.questions.length);
+    for (const g of st.games.all()) {
+      if (g.kind !== 'quiz' || g.done_at || g.quiz_pos || quiz?.gameId === g.id) continue;
+      const known = g.quiz_set !== 'probe' && sets.some((s) => s.id === g.quiz_set);
+      if (!known) st.setQuizSet.run(own?.id ?? 'probe', g.id);
+    }
+  }
+
+  // Um eine Änderung an Fragen und Orten herum (D-153): Ein laufender Geo
+  // Guesser bleibt beim selben Bild, auch wenn sich die Reihenfolge ändert.
+  // Ist der Ort weg, geht es an seiner Stelle mit dem nächsten weiter.
+  function changeContent(write) {
+    const was = geoPlaces(dataDir);
+    const held = st.games.all().filter((g) => g.kind === 'geo' && !g.done_at && g.quiz_pos)
+      .map((g) => ({ id: g.id, ...geoStep(g) })).filter((h) => h.step);
+    write();
+    const now = geoPlaces(dataDir);
+    for (const h of held) {
+      const idx = now.places.findIndex((p) => p.img === h.place.img);
+      const step = now.probe !== was.probe ? 0 : idx < 0 ? h.idx * 3 : idx * 3 + (h.step - 1) % 3 + 1;
+      st.setQuizPos.run(step, h.id);
+    }
+    if (!quizSets(dataDir).broken) adoptQuizSet();
   }
 
   // Plan von vor D-151 (Datenbank oder Sicherung) einmalig umstellen: Der
@@ -397,8 +430,11 @@ export function createCup(area, { sqlite, dataDir }) {
     }
     if (game.kind === 'geo') {
       // Name und Lage erst bei der Auflösung, das Bild holt sich der TV (geoImage)
-      const { step, phase, idx, count, place } = geoStep(st.game.get(game.id));
+      const { step, phase, idx, count, dir, place } = geoStep(st.game.get(game.id));
       const out = { kind: 'geo', gameId: game.id, step, phase, idx, count };
+      // Kennung des Bilds: Sonst zeigt der TV nach einer Änderung an den Orten
+      // unter derselben Nummer noch das alte aus seinem Speicher
+      if (place) out.v = crypto.createHash('sha1').update(dir + place.img).digest('hex').slice(0, 8);
       if (phase === 'solution') Object.assign(out, { name: place.name, country: place.country, lat: place.lat, lon: place.lon });
       return out;
     }
@@ -662,6 +698,7 @@ export function createCup(area, { sqlite, dataDir }) {
       if (quiz?.phase === 'question') { quiz.hold = false; return done(); }
       const set = quizSet(g);
       if (!set) throw new Error('Fragensatz fehlt');
+      if (!set.questions.length) throw new Error('Keine Fragen im Satz');
       if (!set.questions[g.quiz_pos]) {
         if (!finishQuiz(g)) throw new Error('Keine Fragen im Satz');
         return done();
@@ -860,5 +897,8 @@ export function createCup(area, { sqlite, dataDir }) {
     return result;
   });
 
-  return { handlers, snapshot, isOn, geoImage, exportData, restore };
+  // Sätze, die ein Quiz im Plan benutzt
+  const quizUsed = () => [...new Set(st.games.all().filter((g) => g.kind === 'quiz').map((g) => g.quiz_set))];
+
+  return { handlers, snapshot, isOn, dataDir, geoImage, quizUsed, changeContent, exportData, restore };
 }

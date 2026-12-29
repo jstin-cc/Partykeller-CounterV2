@@ -37,6 +37,29 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
   - **Plan:** Punkte je Platz (Standard 4 · 3 · 2 · 1), Spielplan mit Art,
     Wertung, Einheit und beim Quiz dem Fragensatz;
     „Alle Wertungen löschen“ (Teams und Plan bleiben).
+- **Spiele einrichten** (`/<bereich>/spiele`, D-153): eigene Orte für den Geo
+  Guesser und eigene Quizfragen direkt im Browser, siehe unten. Erreichbar
+  aus dem Admin (auch bei ausgeschaltetem Cup) und aus dem Plan, nur mit
+  Admin-Passwort. **Hier stehen alle Lösungen**, wer mitspielt, schaut nicht
+  hinein.
+
+## Spiele einrichten
+
+- Jede Änderung speichert sich selbst; oben rechts steht „Gespeichert“ oder
+  „Nicht gespeichert“ (dann versucht es die Seite weiter). Gilt für
+  Partykeller und Youngstars gemeinsam.
+- **Geo Guesser:** „Bilder hinzufügen“ nimmt mehrere Fotos auf einmal, der
+  Browser verkleinert sie auf TV-Größe. Den Ort auf der Weltkarte antippen
+  (ziehen, mit zwei Fingern, Mausrad oder +/− zoomen) oder die Zahlen aus
+  Google Maps bei „Lage“ einfügen. Dazu Name und, wenn gewünscht, Land.
+- **Quiz:** Frage, vier Antworten, die richtige über ihren Buchstaben
+  markieren. Mehrere Fragensätze sind möglich, welcher gespielt wird, steht im
+  Plan. Steht dort noch der Probe-Satz, übernimmt der erste eigene Satz mit
+  einer fertigen Frage von selbst.
+- Was noch fehlt, steht rot am Eintrag. Unvollständiges bleibt gespeichert,
+  wird aber nicht gespielt.
+- HEIC-Fotos vom iPhone am besten direkt am iPhone hochladen (Safari kann sie
+  lesen); andere Browser melden, wenn sie ein Format nicht öffnen können.
 
 ## Teams
 
@@ -91,13 +114,14 @@ Spiel nicht zum zuletzt gespielten.
   wieder frei), „Weiter“ macht mit Anlauf weiter. „Frage verwerfen“ nimmt
   die laufende Frage aus der Wertung und springt zur nächsten. „Quiz werten“
   unten beendet ein angehaltenes Quiz auch vorzeitig.
-- **Fragensätze:** eingebaut ist nur der Probe-Satz. Weitere Sätze liegen in
+- **Fragensätze:** eingebaut ist nur der Probe-Satz. Eigene schreibt man auf
+  der Seite „Spiele einrichten“ oder von Hand in die Datei; sie liegen in
   `data/cup-quiz.json` (gitignored, nie ins Repo) und erscheinen in der
   Satzauswahl des Plans. Format:
   `{ "sets": [ { "name": "…", "questions": [ { "q": "…", "a": ["…","…","…","…"], "ok": 0 } ] } ] }`
   (Frage bis 200, Antworten bis 60 Zeichen, `ok` 0–3). Die Datei wird bei
   jedem Zugriff neu gelesen, ein laufendes Quiz behält seinen Satz. Der Plan
-  zeigt, wie viele Fragen fehlerhaft sind und ob die Datei kaputt ist. Fehlt
+  zeigt, wie viele Fragen unvollständig sind und ob die Datei kaputt ist. Fehlt
   der gewählte Satz, startet das Quiz nicht; Probefragen brauchen einen
   zweiten Tipp auf den Startknopf. Frage und Antworten gehen erst beim Stellen an
   die Geräte, die Lösung erst bei der Auflösung.
@@ -121,7 +145,8 @@ Spiel nicht zum zuletzt gespielten.
   nach dem letzten Ort (oder nach „Hier aufhören“) wird gewertet.
 - **Die Spielleitung spielt mit:** Sie sieht Name und Land erst bei der
   Auflösung.
-- **Eigene Orte:** Ordner `data/cup-geo/` anlegen (gitignored, nie ins Repo),
+- **Eigene Orte:** am einfachsten auf der Seite „Spiele einrichten“. Von Hand
+  geht es auch: Ordner `data/cup-geo/` anlegen (gitignored, nie ins Repo),
   Bilder hineinlegen und daneben `orte.json`:
 
   ```json
@@ -135,10 +160,11 @@ Spiel nicht zum zuletzt gespielten.
   Ort, dann auf die Zahlen). Name bis 40, Land bis 30 Zeichen (`country` darf
   fehlen). Bilder als JPG, PNG, WebP, AVIF oder GIF; **HEIC vom iPhone vorher
   umwandeln**. Gespielt wird in der Reihenfolge der Datei. Sie wird bei jedem
-  Zugriff neu gelesen, also während des Spiels nicht umsortieren. Orte in der
+  Zugriff neu gelesen; von Hand während des Spiels nicht umsortieren (über
+  „Spiele einrichten“ geht das, das laufende Bild bleibt). Orte in der
   Antarktis liegen nicht auf der Karte.
-- Der Plan zeigt, wie viele Orte da sind und wie viele fehlerhaft (Bild
-  fehlt, `pos` unlesbar …). Ohne `orte.json` gibt es drei gezeichnete
+- Der Plan zeigt, wie viele Orte da sind und wie viele unvollständig (Bild
+  fehlt, `pos` unlesbar …). Ohne eigene Orte gibt es drei gezeichnete
   Probebilder, sie brauchen einen zweiten Tipp auf den Startknopf. Ist die
   Datei kaputt, lässt sich das Spiel nur noch werten.
 
@@ -186,10 +212,16 @@ während Fragen und Antworten wechseln.
   `cup_results`, `cup_quiz`, `cup_attempts` je Bereich), Quiz-Sätze in
   `server/cup-quiz.js`, Orte in `server/cup-geo.js`; das Bild kommt über
   `GET /<bereich>/api/cup-geo/<nr>`, nur für den Ort, der gerade dran ist.
+- „Spiele einrichten“: `server/cup-config.js` (liest und schreibt dieselben
+  Dateien), `GET/PUT /<bereich>/api/cup-config…` und Bild-Upload nur mit
+  Admin-Token.
 - Ein öffentlicher WS-Stand `{ type: 'cup', … }` für alle Geräte.
-- Frontend: `public/cup.html` (Spielleitung), `public/js/cup-tv.js`,
+- Frontend: `public/cup.html` (Spielleitung), `public/spiele.html` mit
+  `public/js/cup-map-picker.js` (Ort antippen), beide mit
+  `public/js/cup-admin.js` und `public/css/cup-admin.css`; `public/js/cup-tv.js`,
   `public/js/cup-geo.js` (Bild und Karte), `public/js/cup-world.js`
   (Projektion), `public/js/cup-phone.js`, `public/js/cup-ui.js`, `public/js/cup-art.js`,
   `public/css/cup.css`.
 - Der Cup steht in der Vollsicherung und in der automatischen Sicherung
-  (D-145), Quizfragen und Geo-Guesser-Bilder nicht.
+  (D-145), Quizfragen und Geo-Guesser-Bilder nicht: dafür
+  `data/cup-quiz.json` und `data/cup-geo/` kopieren.

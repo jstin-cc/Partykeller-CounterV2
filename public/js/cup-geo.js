@@ -34,7 +34,7 @@ export function mountGeo(stage, root, title) {
 
   // L: laufender Stand (Phase photo, map oder solution), null blendet alles aus
   function update(L) {
-    const key = JSON.stringify(L && [L.gameId, L.step, L.count, L.lat, L.lon, L.name, L.country]);
+    const key = JSON.stringify(L && [L.gameId, L.step, L.count, L.v, L.lat, L.lon, L.name, L.country]);
     if (key === shown) return;
     shown = key;
     root.hidden = !L;
@@ -46,7 +46,7 @@ export function mountGeo(stage, root, title) {
       return;
     }
     root.dataset.phase = L.phase;
-    const src = `${AREA.base}/api/cup-geo/${L.idx}`;
+    const src = `${AREA.base}/api/cup-geo/${L.idx}?v=${L.v}`;
     if (img.getAttribute('src') !== src) {
       img.classList.remove('ready');
       img.src = src;

@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { setIds } from './cup-config.js';
 
 // Fragen fürs Cup-Quiz (D-133). Im Repo liegt nur der Probesatz — dieselben
 // Wegwerf-Fragen wie im Probelauf (docs/inspiration/quiz-probelauf.html).
 // Die echten Sätze liegen geheim in data/cup-quiz.json (gitignored) und
-// werden bei jedem Zugriff frisch gelesen: Kurz vor Silvester hineinlegen
-// reicht, ohne Neustart. Ein laufendes Quiz behält seinen Satz (cup.js).
+// werden bei jedem Zugriff frisch gelesen, ohne Neustart; bearbeiten lassen
+// sie sich auf der Seite „Spiele einrichten“ (cup-config.js) oder von Hand. Ein laufendes Quiz behält seinen Satz (cup.js).
 //
 // Format data/cup-quiz.json:
 //   { "sets": [ { "name": "Satz A", "questions": [
@@ -37,7 +38,7 @@ const validQuestion = (x) => x && typeof x.q === 'string' && x.q.trim().length >
   && Array.isArray(x.a) && x.a.length === 4 && x.a.every((s) => typeof s === 'string' && s.trim() && s.length <= 60)
   && Number.isInteger(x.ok) && x.ok >= 0 && x.ok < 4;
 
-// Alle Sätze: Probe plus die aus der Datei. Unbrauchbare Fragen fallen raus,
+// Alle Sätze: Probe plus die aus der Datei. Unvollständige Fragen fallen raus,
 // `bad` zählt sie je Satz; eine kaputte Datei meldet sich einmal im Log und
 // steht als `broken` am Ergebnis (D-145).
 export function quizSets(dataDir) {
@@ -47,15 +48,15 @@ export function quizSets(dataDir) {
   let raw;
   try { raw = fs.readFileSync(file, 'utf8'); } catch { return sets; }
   try {
-    const data = JSON.parse(raw);
-    (Array.isArray(data?.sets) ? data.sets : []).forEach((s, i) => {
+    const data = JSON.parse(raw.replace(/^\uFEFF/, ''));
+    if (!Array.isArray(data?.sets)) throw new Error('„sets“ fehlt');
+    const ids = setIds(data.sets);
+    data.sets.forEach((s, i) => {
       const all = Array.isArray(s?.questions) ? s.questions : [];
       const questions = all.filter(validQuestion);
-      if (!questions.length) { sets.broken = true; return; }
       const name = typeof s.name === 'string' && s.name.trim() ? s.name.trim().slice(0, 30) : `Satz ${i + 1}`;
-      sets.push({ id: `f${i}`, name, questions, bad: all.length - questions.length });
+      sets.push({ id: ids[i], name, questions, bad: all.length - questions.length });
     });
-    if (sets.length === 1) sets.broken = true;
   } catch (err) {
     sets.broken = true;
     if (!quizSets.warned) console.warn(`cup-quiz.json lässt sich nicht lesen: ${err.message}`);

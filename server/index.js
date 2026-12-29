@@ -12,6 +12,9 @@ import { validName, validPin } from './validate.js';
 import { validDayString } from './db.js';
 import { archiveCsv } from './csv.js';
 import { parseBackup } from './backup.js';
+import {
+  loadQuiz, saveQuiz, loadGeo, saveGeo, saveImage, imageFile, ConfigError, MAX_IMAGE_BYTES,
+} from './cup-config.js';
 import { loginLimiter, createRateLimiter } from './ratelimit.js';
 
 // Datum fürs Dateinamens-Suffix der Sicherung (lokal, nicht UTC)
@@ -28,11 +31,14 @@ const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 
 const app = express();
 
 // Body-Parser: normal knapp gehalten, nur die eingespielte Vollsicherung darf
-// groß sein (ein Log über mehrere Jahre sprengt sonst das Standardlimit).
+// groß sein (ein Log über mehrere Jahre sprengt sonst das Standardlimit) und
+// die Fragensätze etwas mehr als normal.
 const smallJson = express.json({ limit: '100kb' });
 const backupJson = express.json({ limit: '20mb' });
+const configJson = express.json({ limit: '3mb' });
 app.use((req, res, next) =>
-  (req.path.endsWith('/api/import/backup') ? backupJson : smallJson)(req, res, next));
+  (req.path.endsWith('/api/import/backup') ? backupJson
+    : req.path.includes('/api/cup-config/') ? configJson : smallJson)(req, res, next));
 
 // Rate-Limit gegen PIN-Raten: max. 5 Fehlversuche pro Minute und IP,
 // danach 60 Sekunden Sperre. Erfolgreicher Login setzt zurück.
@@ -196,6 +202,41 @@ function createApiRouter(area) {
     res.sendFile(img.file, { root: img.dir });
   });
 
+  // Seite „Spiele einrichten“ (D-153): Fragen und Orte bearbeiten, nur für
+  // Admins — hier stehen die Lösungen. Beide Bereiche teilen sich die Dateien,
+  // deshalb geht jede Änderung durch den Cup beider Bereiche.
+  const { dataDir } = area.cup;
+  const configState = () => ({ quiz: { ...loadQuiz(dataDir), used: area.cup.quizUsed() }, geo: loadGeo(dataDir) });
+  const changeConfig = (save) => (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const shared = areas.filter((a) => a.cup.dataDir === dataDir);
+    try {
+      shared.reduce((write, a) => () => a.cup.changeContent(write), () => save(dataDir, req.body ?? {}))();
+    } catch (err) {
+      if (!(err instanceof ConfigError)) throw err;
+      return res.status(err.status).json({ error: err.message });
+    }
+    for (const a of shared) a.broadcastCup();
+    res.json(configState());
+  };
+  router.get('/cup-config', (req, res) => { if (requireAdmin(req, res)) res.json(configState()); });
+  router.put('/cup-config/quiz', changeConfig(saveQuiz));
+  router.put('/cup-config/geo', changeConfig(saveGeo));
+  // Erst das Token prüfen, dann das Bild annehmen
+  router.post('/cup-config/image', (req, res, next) => { if (requireAdmin(req, res)) next(); },
+    express.raw({ type: 'image/jpeg', limit: MAX_IMAGE_BYTES }), (req, res) => {
+      try { res.status(201).json({ img: saveImage(dataDir, req.body) }); } catch (err) {
+        if (!(err instanceof ConfigError)) throw err;
+        res.status(err.status).json({ error: err.message });
+      }
+    });
+  router.get('/cup-config/image/:img', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    const img = imageFile(dataDir, req.params.img);
+    if (!img) return res.status(404).json({ error: 'Kein Bild' });
+    res.sendFile(img.file, { root: img.root });
+  });
+
   // Persönliche Statistik + Achievements fürs Nutzer-Dashboard
   router.get('/players/:id/stats', (req, res) => {
     if (!db.getPlayer(req.params.id)) return res.status(404).json({ error: 'Nutzer nicht gefunden' });
@@ -343,7 +384,7 @@ for (const area of areas) {
     sendPage(area, 'index.html')(req, res);
   });
   app.get(`${area.base}/index.html`, sendPage(area, 'index.html'));
-  for (const page of ['dashboard', 'onboarding', 'tv', 'admin', 'abende', 'cup']) {
+  for (const page of ['dashboard', 'onboarding', 'tv', 'admin', 'abende', 'cup', 'spiele']) {
     app.get(`${area.base}/${page}`, sendPage(area, `${page}.html`));
   }
   const mf = JSON.stringify(manifest(area));

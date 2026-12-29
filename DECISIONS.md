@@ -608,6 +608,18 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   erzeugt mit `tools/gen-world.mjs`, keine neue Abhängigkeit. Ein
   vorhandenes, ungewertetes „Geo Guesser“ wird einmal umgestellt
   (`settings.cup_geo_plan`). (D-152)
+- **Spiele einrichten:** eigene Seite `/<bereich>/spiele` für Orte und
+  Quizfragen, nur mit Admin-Token und getrennt von der Spielleitung, weil dort
+  die Lösungen stehen. Gespeichert wird in dieselben Dateien wie von Hand
+  (`data/cup-quiz.json`, `data/cup-geo/`), beide Bereiche teilen sie sich.
+  Der Stand der Datei (`rev`) geht mit: Hat ein anderes Gerät dazwischen
+  gespeichert, lädt die Seite neu statt zu überschreiben. Unvollständige
+  Einträge werden gespeichert, aber nicht gespielt; eine unlesbare Datei
+  bleibt als Kopie liegen. Fragensätze tragen eine feste `id`, auf die der
+  Plan zeigt. Bilder verkleinert der Browser auf höchstens 2560 px und
+  schickt JPEG (ohne Aufnahmeort), der Server vergibt den Namen und löscht nur
+  selbst Hochgeladenes. Ein laufender Geo Guesser bleibt beim selben Bild,
+  der erste fertige eigene Fragensatz löst die Probe ab. (D-153)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 - **Richtig/falsch** in der Quiz-Auflösung (TV und Handy) mit eigenen,
@@ -772,3 +784,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-150 | 2026-12-23 | Neuer Rückblick ersetzt den alten, Schlussseite bleibt die alte; Jahr wechselt am 1. Februar |
 | D-151 | 2026-12-28 | Cup: endgültiger Spielplan, Brezel als Bonusspiel nur bei Gleichstand an der Spitze |
 | D-152 | 2026-12-29 | Cup: Geo Guesser mit Bild, Weltkarte für echte Sticker und Auflösung |
+| D-153 | 2026-12-29 | Cup: Seite „Spiele einrichten“ für eigene Orte und Quizfragen |

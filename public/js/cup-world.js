@@ -12,6 +12,13 @@ const miller = (lat) => 1.25 * Math.asinh(Math.tan(0.8 * lat * Math.PI / 180));
 export const WORLD_W = 1920;
 export const WORLD_H = Math.round(R * (miller(LAT_MAX) - miller(LAT_MIN)));
 
+// Punkt auf der Karte -> Breite und Länge in Grad (Seite „Spiele einrichten“)
+export function unproject(x, y) {
+  const m = miller(LAT_MAX) - y / R;
+  const lon = (((x / WORLD_W * 360 + CUT + 180) % 360) + 360) % 360 - 180;
+  return { lat: Math.atan(Math.sinh(m / 1.25)) / 0.8 * 180 / Math.PI, lon };
+}
+
 // Breite und Länge in Grad -> Punkt auf der Karte
 export function project(lat, lon) {
   return { x: ((((lon - CUT) % 360) + 360) % 360) / 360 * WORLD_W, y: R * (miller(LAT_MAX) - miller(lat)) };

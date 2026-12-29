@@ -9,55 +9,9 @@
 <meta name="theme-color" content="#0f131c">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/cup.css">
+<link rel="stylesheet" href="css/cup-admin.css">
 <style>
   /* Spielleitung des Silvester Cups (D-133): eigene Seite, nur mit Admin-Token */
-  .cb { max-width: 760px; }
-  .i-plus { position: relative; display: inline-block; width: 12px; height: 12px; flex: none; }
-  .i-plus::before, .i-plus::after { content: ''; position: absolute; background: currentColor; border-radius: 1px; }
-  .i-plus::before { left: 0; right: 0; top: 50%; height: var(--stem); transform: translateY(-50%); }
-  .i-plus::after { top: 0; bottom: 0; left: 50%; width: var(--stem); transform: translateX(-50%); }
-  .cb-top .brand { display: flex; align-items: center; gap: 12px; }
-  .lbl { font-weight: 600; font-size: var(--fs-11); line-height: 1.1; color: var(--ink-muted); text-transform: uppercase; letter-spacing: var(--track-caps); }
-  .field--sm { font-size: var(--fs-15); padding: 8px 12px; min-height: 44px; }
-  /* iOS zoomt bei Feldern unter 16 px in die Seite, auch auf dem iPad */
-  @media (pointer: coarse) { .field--sm { font-size: var(--fs-17); } }
-  select.field { cursor: pointer; }
-  .back {
-    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
-    font-size: var(--fs-11); font-weight: 700; text-transform: uppercase; letter-spacing: var(--track-caps-bold);
-    color: var(--ink-muted); text-decoration: none;
-  }
-  .back:hover { color: var(--accent-text); }
-  @media (pointer: coarse) {
-    .back { position: relative; }
-    .back::after { content: ''; position: absolute; inset: min(0px, calc(50% - 22px)); }
-  }
-
-  /* Unter ~340 px rutscht der Schalter unter den Titel statt über den Rand */
-  .cb-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-top: 4px; }
-  .cb-title { font-size: clamp(32px, 9vw, 56px); line-height: 0.9; margin: 0; }
-  .cb-sw { display: flex; align-items: center; gap: 12px; min-height: 44px; white-space: nowrap; }
-  .switch {
-    appearance: none; -webkit-appearance: none; margin: 0; flex: none; cursor: pointer;
-    width: 46px; height: 26px; border-radius: 999px; position: relative;
-    background: var(--surface-2); border: 1px solid var(--line-strong);
-    transition: background-color 0.35s var(--ease), border-color 0.35s var(--ease);
-  }
-  .switch::after {
-    content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
-    background: var(--ink-muted); transition: transform 0.45s var(--ease), background-color 0.35s ease;
-  }
-  .switch:checked { background: var(--accent); border-color: var(--accent); }
-  .switch:checked::after { transform: translateX(20px); background: var(--accent-ink); }
-  .btn.armed { --btn-bg: var(--danger); --btn-ink: var(--lando-black); --btn-line: var(--danger); }
-  .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-
-  .blk { display: flex; flex-direction: column; gap: 12px; }
-  .blk + .blk { margin-top: 12px; }
-  .blk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-  .pane { display: flex; flex-direction: column; gap: 16px; }
-  .pane[hidden] { display: none; }
-
   /* TV-Ansicht: sechs Knöpfe, die aktive in Orange */
   .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius); }
   @media (min-width: 620px) { .seg { grid-template-columns: repeat(6, 1fr); } }
@@ -114,9 +68,6 @@
   .val { display: flex; align-items: center; gap: 8px; }
   .val .field { width: 120px; text-align: right; }
   .val .u { font-size: var(--fs-13); color: var(--ink-muted); min-width: 28px; }
-  .acts { display: flex; flex-wrap: wrap; gap: 8px; }
-  .acts .btn { flex: 1 1 140px; }
-
   .res { display: grid; grid-template-columns: 32px 28px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
   .res:first-child { border-top: none; }
   .res .pl { font-size: var(--fs-21); font-weight: 900; }
@@ -202,19 +153,6 @@
   @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } }
   .pg-tools { display: flex; gap: 8px; margin-top: 8px; }
 
-  .cb-toast {
-    /* über dem klebenden Knopf „nächster Schritt“ */
-    position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50;
-    max-width: calc(100% - 40px); padding: 12px 16px; border-radius: var(--radius);
-    background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
-    color: var(--ink); font-size: var(--fs-13); font-weight: 600;
-  }
-  .error-banner {
-    background: color-mix(in srgb, var(--danger) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
-    color: var(--ink); border-radius: var(--radius); padding: 12px; font-size: var(--fs-13); font-weight: 600;
-  }
-  .login { padding: 20px 20px 48px; display: flex; flex-direction: column; gap: 12px; }
   .off { padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
 </style>
 </head>
@@ -285,6 +223,10 @@
             <div id="ladder" class="ladder"></div>
           </section>
           <section class="blk">
+            <span class="eyebrow">Fragen und Orte</span>
+            <a class="btn btn--quiet btn--block" href="spiele">Eigene Fragen und Orte (mit Lösungen) <span class="i-arrow"></span></a>
+          </section>
+          <section class="blk">
             <span class="eyebrow">Spielplan</span>
             <div id="plan"></div>
             <div class="ts-set">
@@ -308,7 +250,7 @@
 
 <script type="module">
 import { AREA } from './js/area.js';
-import { post } from './js/api.js';
+import { armed, toast, savedToken, mountLogin } from './js/cup-admin.js';
 import { connectState } from './js/ws-client.js';
 import { initNotches } from './js/lando.js';
 import {
@@ -318,8 +260,7 @@ import {
 } from './js/cup-ui.js';
 
 const $ = (id) => document.getElementById(id);
-const TOKEN_KEY = `${AREA.keyPrefix}_admin_token`;
-let token = sessionStorage.getItem(TOKEN_KEY);
+let token = savedToken();
 let ws = null;
 let cup = null;
 let players = [];
@@ -339,52 +280,6 @@ let rolling = 0;
 
 const VIEWS = [['off', 'Aus'], ['teams', 'Teams'], ['intro', 'Ansage'], ['game', 'Spiel'], ['board', 'Stand'], ['final', 'Sieger']];
 
-// --- Anmeldung -------------------------------------------------------------
-function showLogin() {
-  $('board').hidden = true;
-  $('login').hidden = false;
-  initNotches($('login').parentElement);
-  $('login-pw').focus();
-}
-$('login').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  try {
-    const res = await post('/api/admin/login', { password: $('login-pw').value });
-    token = res.token;
-    sessionStorage.setItem(TOKEN_KEY, token);
-    $('login').hidden = true;
-    start();
-  } catch (err) {
-    $('login-error').textContent = err.message === 'Falsches Passwort' ? 'Falsches Passwort.' : err.message;
-    $('login-error').hidden = false;
-  }
-});
-
-// Rückfrage im Knopf selbst statt confirm()/prompt() — die fehlen in
-// manchen Browsern (z. B. eingebetteten) und liefern dort sofort „Abbrechen“.
-// Erster Tipp schärft den Knopf, ein zweiter binnen 4 s führt aus.
-function armed(btn, label) {
-  if (btn.dataset.armed) return true;
-  btn.dataset.armed = '1';
-  const old = btn.innerHTML;
-  if (label) btn.innerHTML = label;
-  btn.classList.add('armed');
-  setTimeout(() => {
-    if (!btn.isConnected) return;
-    delete btn.dataset.armed;
-    btn.innerHTML = old;
-    btn.classList.remove('armed');
-  }, 4000);
-  return false;
-}
-
-let toastTimer;
-function toast(text) {
-  $('toast').textContent = text;
-  $('toast').hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4000);
-}
 const send = (msg) => ws?.send({ ...msg, token });
 
 // --- Neu zeichnen ohne laufende Eingaben zu überschreiben --------------------
@@ -484,7 +379,7 @@ function nextStep() {
         return { key: 'go', label: 'Spiel starten', confirm: probeAsk(g), msgs: [geoTo(1)] };
       }
       return {
-        key: 'go', disabled: quiz && !L.setName, confirm: quiz && g.quizSet === 'probe' ? 'Mit Probefragen starten?' : '', label: quiz ? 'Quiz starten' : 'Spiel starten',
+        key: 'go', disabled: quiz && !L.count, confirm: quiz && g.quizSet === 'probe' ? 'Mit Probefragen starten?' : '', label: quiz ? 'Quiz starten' : 'Spiel starten',
         msgs: [{ type: 'cupSetView', view: 'game' }, ...(quiz ? [{ type: 'cupQuizStart' }] : [])],
       };
     }
@@ -601,7 +496,7 @@ function geoNote() {
   const { count, probe, bad, broken } = cup.geo;
   if (broken) return { text: 'orte.json ist fehlerhaft', warn: true };
   if (probe) return { text: 'Probebilder', warn: true };
-  return { text: `${count} ${count === 1 ? 'Ort' : 'Orte'}${bad ? `, ${bad} fehlerhaft` : ''}`, warn: bad > 0 };
+  return { text: `${count} ${count === 1 ? 'Ort' : 'Orte'}${bad ? `, ${bad} unvollständig` : ''}`, warn: bad > 0 };
 }
 
 function quizPanel(g) {
@@ -636,7 +531,7 @@ function quizPanel(g) {
     <div class="acts">
       ${running
         ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizPause">Pause</button>'
-        : L.setName && (L.asked || cup.view === 'game') ? `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>` : ''}
+        : L.count && (L.asked || cup.view === 'game') ? `<button type="button" class="btn btn--lg" data-act="cupQuizStart">${L.asked ? 'Weiter' : 'Quiz starten'} <span class="i-arrow"></span></button>` : ''}
       ${L.phase === 'question' ? '<button type="button" class="btn btn--lg btn--ghost" data-act="cupQuizSkip">Frage verwerfen</button>' : ''}
     </div>
     <div class="rows">${scores}</div>`;
@@ -921,7 +816,7 @@ function drawPlan() {
           ${byHand(g)
             ? `<select class="field field--sm" data-f="scoring" aria-label="Wertung">${Object.entries(SCORING_LABEL).map(([k, l]) => `<option value="${k}"${g.scoring === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
             : g.kind === 'quiz'
-              ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.some((s) => s.id === g.quizSet) ? '' : `<option value="${esc(g.quizSet)}" selected>Fragensatz fehlt</option>`}${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}${s.bad ? ` (${s.bad} fehlerhaft)` : ''}</option>`).join('')}</select>${cup.quizBroken ? '<span class="eyebrow warn">cup-quiz.json ist fehlerhaft</span>' : ''}`
+              ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.some((s) => s.id === g.quizSet) ? '' : `<option value="${esc(g.quizSet)}" selected>Fragensatz fehlt</option>`}${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}${s.bad ? ` (${s.bad} unvollständig)` : ''}</option>`).join('')}</select>${cup.quizBroken ? '<span class="eyebrow warn">cup-quiz.json ist fehlerhaft</span>' : ''}`
               : `<span class="field field--sm fixed">${SCORING_LABEL[g.scoring]}</span>`}
           <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit">
           ${g.kind === 'geo' ? `<span class="eyebrow note${geoNote().warn ? ' warn' : ''}">${geoNote().text}</span>` : ''}
@@ -1014,13 +909,14 @@ function start() {
       render();
     },
     onError(message, { code } = {}) {
-      if (code === 'auth') { sessionStorage.removeItem(TOKEN_KEY); token = null; ws?.close(); showLogin(); return; }
+      if (code === 'auth') { token = null; ws?.close(); login.show(); return; }
       toast(message);
     },
   });
 }
 
-if (token) start(); else showLogin();
+const login = mountLogin((t) => { token = t; start(); });
+if (token) start(); else login.show();
 </script>
 </body>
 </html>
