@@ -144,7 +144,6 @@
 .cv-geo[data-phase="photo"] .cv-geo-img.ready,
 .cv-geo[data-phase="map"] .cv-geo-map, .cv-geo[data-phase="solution"] .cv-geo-map { opacity: 1; }
 .cv-geo-map .land { fill: color-mix(in srgb, var(--mixc) 70%, var(--mix-text)); }
-.cv-geo-map .borders { fill: none; stroke: var(--bg-deep); stroke-width: 1.5; stroke-linejoin: round; }
 /* Ort: Punkt mit weißer Linie nach unten (pin() in cup-world.js), auch auf der
    Karte von „Spiele einrichten“ */
 .pin-line { fill: none; stroke: var(--ink); stroke-width: 3; }
