@@ -26,4 +26,4 @@ export function project(lat, lon) {
 
 // Markierung für einen Ort: Punkt und weiße Linie nach unten, deren unteres
 // Ende genau auf 0/0 liegt. len: Länge der Linie. Farben in css/cup.css.
-export const pin = (len = 103) => `<path class="pin-line" d="M0 ${-len}V0"/><circle class="pin-head" cy="${-len}" r="17"/>`;
+export const pin = (len = 60) => `<path class="pin-line" d="M0 ${-len}V0"/><circle class="pin-head" cy="${-len}" r="17"/>`;

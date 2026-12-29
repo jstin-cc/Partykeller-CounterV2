@@ -24,7 +24,7 @@ export function mountGeo(stage, root, title) {
   // die Linie kürzer, damit der Punkt im Bild bleibt.
   function drawPin(L) {
     const { x, y } = project(L.lat, L.lon);
-    mark.innerHTML = `<g transform="translate(${x} ${y})"><g class="drop">${pin(Math.max(20, Math.min(110, y - 21)))}</g></g>`;
+    mark.innerHTML = `<g transform="translate(${x} ${y})"><g class="drop">${pin(Math.max(20, Math.min(63, y - 21)))}</g></g>`;
   }
 
   // L: laufender Stand (Phase photo, map oder solution), null blendet alles aus
