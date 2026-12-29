@@ -189,6 +189,13 @@ function createApiRouter(area) {
     res.json(counts);
   });
 
+  // Geo Guesser (D-152): Bild des Orts, der gerade auf dem TV dran ist
+  router.get('/cup-geo/:idx', (req, res) => {
+    const img = area.cup.geoImage(Number(req.params.idx));
+    if (!img) return res.status(404).json({ error: 'Kein Bild' });
+    res.sendFile(img.file, { root: img.dir });
+  });
+
   // Persönliche Statistik + Achievements fürs Nutzer-Dashboard
   router.get('/players/:id/stats', (req, res) => {
     if (!db.getPlayer(req.params.id)) return res.status(404).json({ error: 'Nutzer nicht gefunden' });

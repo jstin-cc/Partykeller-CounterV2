@@ -1,4 +1,5 @@
 import { validName, validFactTitle, validFactText } from './validate.js';
+import { KINDS } from './cup.js';
 
 // Vollsicherung eines Bereichs (D-034): alles, was nötig ist, um den Bereich
 // nach einem Laptop-/SD-Karten-Tausch identisch weiterlaufen zu lassen —
@@ -151,7 +152,7 @@ function parseCup(cup, playerIds) {
     id: id(g.id, 'Spiel'),
     pos: int(g.pos, 0, 1000, 'Spiel'),
     name: text(g.name, 24, 'Spielname'),
-    kind: ['result', 'quiz', 'timestop'].includes(g.kind) ? g.kind : bad('Spielart'),
+    kind: KINDS.includes(g.kind) ? g.kind : bad('Spielart'),
     scoring: ['place', 'high', 'low'].includes(g.scoring) ? g.scoring : bad('Wertung'),
     unit: text(g.unit, 10, 'Einheit'),
     done_at: g.done_at === null ? null : id(g.done_at, 'Zeitpunkt'),

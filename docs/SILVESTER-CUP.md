@@ -61,8 +61,9 @@ hinten löst ihn nicht aus.
 
 | Art | Spiele (Startplan) | Wertung |
 | --- | --- | --- |
-| Ergebnis | Geo Guesser, Lieder raten / Baseline, Turmbau, Lukas Rennspiel, Bier erraten, Blind Bauen, Bonus: Brezel rausbrechen | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
+| Ergebnis | Lieder raten / Baseline, Turmbau, Lukas Rennspiel, Bier erraten, Blind Bauen, Bonus: Brezel rausbrechen | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
 | Quiz | Quiz | Punkte aus den Fragen, höher gewinnt |
+| Geo Guesser | Geo Guesser | Punkte je Team von Hand, höher gewinnt (umstellbar) |
 | Time Stop | Zeit Stoppen | mittlere Abweichung von der Zielzeit, weniger gewinnt |
 
 Aus der Spielwertung ergibt sich die Platzierung (Gleichstand = gleicher
@@ -105,6 +106,42 @@ Spiel nicht zum zuletzt gespielten.
   Haken und Punkte, Kreuz oder Strich (keine Antwort); am Handy steht unten
   ein großes Banner „Richtig +Punkte“, „Falsch“ oder „Keine Antwort“.
 
+### Geo Guesser
+
+- **Ablauf je Ort**, jeder Schritt ein Tipp auf den Knopf unten in der
+  Spielleitung: Bild des Orts auf dem TV → „Karte zeigen“: Weltkarte, jeder
+  klebt einen **echten Sticker** auf den Bildschirm → „Auflösen“: Fadenkreuz
+  und Punkt am Ort, oben Name und Land → Sticker ab, „Nächster Ort“.
+- Die Karte steht zwischen Kleben und Auflösung pixelgenau still. Am Browser
+  des TVs deshalb zwischendurch weder Zoom noch Fenstergröße ändern.
+- „Bild nochmal zeigen“ bzw. „Zurück“ geht einen Schritt zurück. Ein
+  Neustart des Servers macht an derselben Stelle weiter.
+- **Wertung:** Wer am nächsten dran ist, entscheidet ihr am Bildschirm. Die
+  Punkte je Team trägt die Spielleitung während des Spiels in der Karte ein;
+  nach dem letzten Ort (oder nach „Hier aufhören“) wird gewertet.
+- **Die Spielleitung spielt mit:** Sie sieht Name und Land erst bei der
+  Auflösung.
+- **Eigene Orte:** Ordner `data/cup-geo/` anlegen (gitignored, nie ins Repo),
+  Bilder hineinlegen und daneben `orte.json`:
+
+  ```json
+  { "places": [
+    { "img": "1.jpg", "name": "Machu Picchu", "country": "Peru", "pos": "-13.1631, -72.5450" },
+    { "img": "2.jpg", "name": "Uluru", "country": "Australien", "pos": "-25.3444, 131.0369" }
+  ] }
+  ```
+
+  `pos` ist Breite, Länge, wie Google Maps sie kopiert (Rechtsklick auf den
+  Ort, dann auf die Zahlen). Name bis 40, Land bis 30 Zeichen (`country` darf
+  fehlen). Bilder als JPG, PNG, WebP, AVIF oder GIF; **HEIC vom iPhone vorher
+  umwandeln**. Gespielt wird in der Reihenfolge der Datei. Sie wird bei jedem
+  Zugriff neu gelesen, also während des Spiels nicht umsortieren. Orte in der
+  Antarktis liegen nicht auf der Karte.
+- Der Plan zeigt, wie viele Orte da sind und wie viele fehlerhaft (Bild
+  fehlt, `pos` unlesbar …). Ohne `orte.json` gibt es drei gezeichnete
+  Probebilder, sie brauchen einen zweiten Tipp auf den Startknopf. Ist die
+  Datei kaputt, lässt sich das Spiel nur noch werten.
+
 ### Time Stop
 
 - Eine Person je Team kommt nach vorn und steht mit dem Rücken zum TV.
@@ -128,7 +165,7 @@ Spiel nicht zum zuletzt gespielten.
 ## TV-Ansichten
 
 Teams mit Aufstellung · Ansage (Spielnummer, Name, eine Zeichnung zum
-Spiel) · Spiel (Quiz, Time Stop; Ergebnis-Spiele zeigen „Spiel läuft“ mit
+Spiel) · Spiel (Quiz, Geo Guesser, Time Stop; Ergebnis-Spiele zeigen „Spiel läuft“ mit
 Titel, Zeichnung und den Teams samt Spielern, nach dem Werten das Ergebnis)
 · Zwischenstand mit Zuwachs und Platzwechseln, nach dem letzten Spiel
 „Endstand“ · Sieger mit Lorbeer und Feuerwerk (bei Gleichstand alle Ersten). Die Zeichnung ergibt sich
@@ -147,10 +184,12 @@ während Fragen und Antworten wechseln.
 
 - Server: `server/cup.js` (Tabellen `cup_teams`, `cup_members`, `cup_games`,
   `cup_results`, `cup_quiz`, `cup_attempts` je Bereich), Quiz-Sätze in
-  `server/cup-quiz.js`.
+  `server/cup-quiz.js`, Orte in `server/cup-geo.js`; das Bild kommt über
+  `GET /<bereich>/api/cup-geo/<nr>`, nur für den Ort, der gerade dran ist.
 - Ein öffentlicher WS-Stand `{ type: 'cup', … }` für alle Geräte.
 - Frontend: `public/cup.html` (Spielleitung), `public/js/cup-tv.js`,
-  `public/js/cup-phone.js`, `public/js/cup-ui.js`, `public/js/cup-art.js`,
+  `public/js/cup-geo.js` (Bild und Karte), `public/js/cup-world.js`
+  (Projektion), `public/js/cup-phone.js`, `public/js/cup-ui.js`, `public/js/cup-art.js`,
   `public/css/cup.css`.
 - Der Cup steht in der Vollsicherung und in der automatischen Sicherung
-  (D-145), die Quizfragen nicht.
+  (D-145), Quizfragen und Geo-Guesser-Bilder nicht.

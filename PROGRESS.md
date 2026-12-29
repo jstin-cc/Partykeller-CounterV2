@@ -17,7 +17,8 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 - [ ] Silvester Cup (D-133, [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)):
       echte Quizfragen kurz vorher in `data/cup-quiz.json` einbauen (geheim,
-      nie ins Repo); Durchlauf mit echten Handys am TV.
+      nie ins Repo); Bilder und `orte.json` für den Geo Guesser in
+      `data/cup-geo/` legen (ebenso geheim); Durchlauf mit echten Handys am TV.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
       voraussichtlich auf einem Laptop statt auf dem Pi), dabei Höhenlinien
       und Einblendungen im Kiosk-Chromium; Test auf einem echten iPhone.
@@ -39,6 +40,14 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-29: **Geo Guesser mit Bild und Weltkarte** (D-152) — je Ort
+erst das Bild, dann die Weltkarte zum Bekleben mit echten Stickern, dann die
+Auflösung mit Fadenkreuz, Name und Land; Steuerung über den Knopf „nächster
+Schritt“, Punkte trägt die Spielleitung ein. Geprüft mit `npm test` und in
+einer Demo-Instanz (Probebilder und eigene Orte, Hochkant-Bild, Neustart
+mitten in der Karte, Spielleitung bei 390 und 820 px). Offen: eigene Bilder,
+Blick auf dem echten TV.
 
 Seit 2026-12-28: **Endgültiger Spielplan, Brezel als Tiebreaker** (D-151) —
 acht Spiele in der Reihenfolge des Nutzers; „Brezel rausbrechen“ erscheint als

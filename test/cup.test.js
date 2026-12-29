@@ -4,6 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createCup, placesFrom } from '../server/cup.js';
 import { quizSets } from '../server/cup-quiz.js';
+import { geoPlaces } from '../server/cup-geo.js';
+import { parseBackup } from '../server/backup.js';
+import { project, WORLD_W, WORLD_H } from '../public/js/cup-world.js';
 import { standings, lastDone } from '../public/js/cup-ui.js';
 import { testArea, startCup } from './helpers.js';
 
@@ -143,4 +146,86 @@ test('Alter Startplan wird umgestellt, auch aus einer alten Sicherung', (t) => {
   old.forEach((n, i) => ctx.db.sqlite.prepare('UPDATE cup_games SET name = ?, pos = ? WHERE id = ?').run(n, i + 1, i + 1));
   const cup = createCup({ id: 'partykeller', db: ctx.db }, { sqlite: ctx.db.sqlite, dataDir: ctx.dir });
   assert.deepEqual([...cup.snapshot().games, ...cup.snapshot().spare].map((g) => g.name), want);
+});
+
+// Geo Guesser mit zwei brauchbaren Orten als aktuelles Spiel
+function geoGame(ctx) {
+  startCup(ctx);
+  const dir = path.join(ctx.dir, 'cup-geo');
+  fs.mkdirSync(dir);
+  for (const f of ['1.jpg', '2.jpg']) fs.writeFileSync(path.join(dir, f), 'x');
+  const places = [
+    { img: '1.jpg', name: 'Machu Picchu', country: 'Peru', pos: '-13.1631, -72.5450' },
+    { img: 'fehlt.jpg', name: 'Ohne Bild', pos: '1, 1' },
+    { img: '../1.jpg', name: 'Pfad', pos: '1, 1' },
+    { img: '1.jpg', name: 'Ohne Lage', pos: 'Peru' },
+    { img: '1.jpg', name: 'Südpol', pos: '-90, 0' },
+    { img: '2.jpg', name: 'Uluru', pos: '-25.34,131.03' },
+  ];
+  fs.writeFileSync(path.join(dir, 'orte.json'), `\uFEFF${JSON.stringify({ places })}`);
+  const g = ctx.snap().games.find((x) => x.kind === 'geo');
+  ctx.cup('cupSetCurrent', { id: g.id });
+  return g;
+}
+
+test('Geo Guesser: Bild, Karte, Auflösung, Lösung erst am Schluss', (t) => {
+  const ctx = testArea(t);
+  const g = geoGame(ctx);
+  assert.deepEqual(ctx.snap().geo, { count: 2, probe: false, bad: 4, broken: false });
+  assert.equal(ctx.snap().live.phase, 'idle');
+  assert.equal(ctx.area.cup.geoImage(0), null);
+  const step = (to) => { ctx.cup('cupGeoStep', { to }); return ctx.snap().live; };
+  assert.throws(() => step(3), /ein Schritt/);
+  assert.equal(step(1).phase, 'photo');
+  assert.equal(ctx.snap().view, 'game');
+  assert.equal(step(1).step, 1);   // doppelter Tipp schaltet nicht weiter
+  assert.equal(ctx.area.cup.geoImage(0).file, '1.jpg');
+  assert.equal(ctx.area.cup.geoImage(1), null);
+  assert.equal(step(2).phase, 'map');
+  assert.doesNotMatch(JSON.stringify(ctx.snap()), /Machu|13\.16/);
+  // Neustart mitten in der Karte: gleiche Stelle
+  const again = createCup({ id: 'partykeller', db: ctx.db }, { sqlite: ctx.db.sqlite, dataDir: ctx.dir });
+  assert.equal(again.snapshot().live.phase, 'map');
+  const solved = step(3);
+  assert.deepEqual([solved.name, solved.country, solved.lat, solved.lon], ['Machu Picchu', 'Peru', -13.1631, -72.545]);
+  assert.equal(step(4).idx, 1);
+  step(5); step(6);
+  assert.throws(() => step(7), /Ungültiger Schritt/);
+  assert.throws(() => ctx.cup('cupGeoStep', { to: 5 }, { role: 'player' }), /Admins/);
+  // Werten wie ein Ergebnis-Spiel, Verwerfen beginnt von vorn
+  ctx.cup('cupResultSave', { gameId: g.id, results: ctx.snap().teams.map((x, i) => ({ teamId: x.id, value: i })) });
+  assert.equal(ctx.snap().games.find((x) => x.id === g.id).results[0].teamId, ctx.snap().teams[3].id);
+  assert.throws(() => step(5), /gewertet/);
+  parseBackup(JSON.parse(JSON.stringify(ctx.area.exportBackup())));
+  ctx.cup('cupGameReset', { gameId: g.id });
+  assert.equal(ctx.snap().live.phase, 'idle');
+});
+
+test('Geo Guesser: ohne Datei Probebilder, kaputte Datei ohne Ausweichen', (t) => {
+  const { dir } = testArea(t);
+  const probe = geoPlaces(dir);
+  assert.equal(probe.probe, true);
+  for (const p of probe.places) assert.ok(fs.existsSync(path.join(probe.dir, p.img)));
+  fs.mkdirSync(path.join(dir, 'cup-geo'));
+  fs.writeFileSync(path.join(dir, 'cup-geo', 'orte.json'), '{ kaputt');
+  assert.deepEqual(geoPlaces(dir).places, []);
+  assert.equal(geoPlaces(dir).broken, true);
+});
+
+test('Geo Guesser im bestehenden Plan wird einmal umgestellt', (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  const kind = (cup) => cup.snapshot().games.find((g) => g.name === 'Geo Guesser').kind;
+  const reopen = () => createCup({ id: 'partykeller', db: ctx.db }, { sqlite: ctx.db.sqlite, dataDir: ctx.dir });
+  ctx.db.sqlite.exec("UPDATE cup_games SET kind = 'result' WHERE kind = 'geo'");
+  assert.equal(kind(reopen()), 'result');   // eigene Wahl bleibt
+  ctx.db.sqlite.exec("DELETE FROM settings WHERE key = 'cup_geo_plan'");
+  assert.equal(kind(reopen()), 'geo');
+});
+
+test('Weltkarte: Orte liegen, wo sie hingehören', () => {
+  const berlin = project(52.52, 13.4), sydney = project(-33.86, 151.2), alaska = project(64.8, -147.7);
+  assert.ok(berlin.x > WORLD_W * 0.48 && berlin.x < WORLD_W * 0.53 && berlin.y < WORLD_H / 2);
+  assert.ok(sydney.x > WORLD_W * 0.85 && sydney.y > WORLD_H / 2);
+  assert.ok(alaska.x < WORLD_W * 0.1);
 });

@@ -7,4 +7,5 @@ data/backups/
 promo/work/
 promo/out/
 data/cup-quiz.json
+data/cup-geo/
 data/*.log

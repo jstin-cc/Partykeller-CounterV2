@@ -128,6 +128,42 @@
   .cv-body.enter .cv-art.draw .af { animation: cup-draw 1.4s var(--ease) calc(0.9s + var(--vt-d, 0s)) both, cup-fill 0.5s var(--ease) calc(1.6s + var(--vt-d, 0s)) both; }
 }
 
+/* --- Geo Guesser (D-152): Bild, Weltkarte, Auflösung. Die Karte füllt die
+   Bühne unter der schmaleren Kopfleiste und steht fest: Auf dem Bildschirm
+   kleben Sticker, deshalb hier nur Deckkraft animieren, nie Lage oder Größe --- */
+.cup-stage > .cv-bar { transition: transform 0.7s var(--ease); }
+.cup-stage.geo > .cv-bar { transform: translateY(-39px); }
+/* linksbündig: mittig würde der Titel mit der Breite der Uhr zittern */
+.cv-geo-t { flex: 1; min-width: 0; padding: 0 48px 0 80px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.cv-geo-t .eyebrow { font-size: 22px; }
+.cv-geo-t b { font-size: 52px; font-weight: 800; letter-spacing: var(--track-display); line-height: 1; white-space: nowrap; }
+.cup-stage > .cv-geo { position: absolute; left: 0; top: 118px; width: 1920px; height: 962px; background: var(--bg-deep); }
+.cv-geo[hidden] { display: none; }
+.cv-geo-img, .cv-geo-map { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.7s var(--ease); }
+.cv-geo-img { object-fit: contain; }
+.cv-geo[data-phase="photo"] .cv-geo-img.ready,
+.cv-geo[data-phase="map"] .cv-geo-map, .cv-geo[data-phase="solution"] .cv-geo-map { opacity: 1; }
+.cv-geo-map .land { fill: color-mix(in srgb, var(--mixc) 70%, var(--mix-text)); }
+.cv-geo-map .borders { fill: none; stroke: var(--bg-deep); stroke-width: 1.5; stroke-linejoin: round; }
+.cv-geo-map .lx, .cv-geo-map .ly { stroke: var(--accent); stroke-width: 3; }
+.cv-geo-map .dot { fill: var(--accent); stroke: var(--ink); stroke-width: 5; }
+.cv-geo-map .ring { fill: none; stroke: var(--accent); stroke-width: 5; }
+.cv-geo-map .r2 { display: none; }
+@keyframes geo-x { from { transform: scaleX(0); } }
+@keyframes geo-y { from { transform: scaleY(0); } }
+@keyframes geo-ring { from { transform: scale(0.12); opacity: 1; } to { transform: none; opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Fadenkreuz wächst aus dem Ort, dann Punkt und Name */
+  .cv-geo-map .pin * { transform-origin: inherit; }
+  .cv-geo-map .lx { animation: geo-x 1.1s var(--ease) both; }
+  .cv-geo-map .ly { animation: geo-y 1.1s var(--ease) both; }
+  .cv-geo-map .dot { animation: cup-pop 0.5s var(--ease-spring) 0.9s both; }
+  .cv-geo-map .r2 { display: inline; }
+  .cv-geo-map .ring { animation: geo-ring 2.4s var(--ease-out) 1.1s infinite both; }
+  .cv-geo-map .r2 { animation-delay: 2.3s; }
+  .cv-geo-t .solved { animation: cup-pop 0.6s var(--ease-spring) 0.9s both; }
+}
+
 /* --- Ergebnis-Spiel läuft --- */
 .cv-play { flex: 1; display: flex; flex-direction: column; gap: 48px; min-height: 0; margin-top: 24px; }
 .cv-play-top { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 64px; align-items: center; min-height: 0; }

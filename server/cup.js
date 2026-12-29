@@ -1,4 +1,5 @@
 import { quizSets } from './cup-quiz.js';
+import { geoPlaces } from './cup-geo.js';
 
 // Silvester Cup (D-133): Minigame-Show mit Teams, im Admin zuschaltbar und
 // sonst unsichtbar. Teams, Spiele und Ergebnisse liegen in eigenen Tabellen
@@ -11,7 +12,7 @@ import { quizSets } from './cup-quiz.js';
 // fremde Antworten nur als „eingeloggt".
 
 export const CUP_VIEWS = ['off', 'teams', 'intro', 'game', 'board', 'final'];
-const KINDS = ['result', 'quiz', 'timestop'];
+export const KINDS = ['result', 'quiz', 'timestop', 'geo'];
 const SCORINGS = ['place', 'high', 'low'];
 const QUIZ_SECONDS = 20;
 const REVEAL_SECONDS = 8;     // Auflösung steht so lange, dann kommt die nächste Frage
@@ -25,7 +26,7 @@ const DEFAULT_TEAMS = ['Korken', 'Konfetti', 'Kater', 'Wunderkerze'];
 // [Name, Art, Wertung, Einheit, Bonus] — das Bonusspiel ist der Tiebreaker (D-151)
 const DEFAULT_GAMES = [
   ['Quiz', 'quiz', 'high', 'Punkte'],
-  ['Geo Guesser', 'result', 'high', 'Punkte'],
+  ['Geo Guesser', 'geo', 'high', 'Punkte'],
   ['Lieder raten / Baseline', 'result', 'high', 'Punkte'],
   ['Turmbau', 'result', 'high', 'cm'],
   ['Lukas Rennspiel', 'result', 'place', ''],
@@ -130,6 +131,7 @@ export function createCup(area, { sqlite, dataDir }) {
     addGame: sqlite.prepare('INSERT INTO cup_games (pos, name, kind, scoring, unit, bonus) VALUES (?, ?, ?, ?, ?, ?)'),
     updGame: sqlite.prepare('UPDATE cup_games SET name = ?, kind = ?, scoring = ?, unit = ?, mult = 1, quiz_set = ? WHERE id = ?'),
     delGame: sqlite.prepare('DELETE FROM cup_games WHERE id = ?'),
+    geoGame: sqlite.prepare("UPDATE cup_games SET kind = 'geo' WHERE name = 'Geo Guesser' AND kind = 'result' AND bonus = 0 AND done_at IS NULL"),
     migrateGame: sqlite.prepare('UPDATE cup_games SET name = ?, pos = ? WHERE id = ?'),
     setBonus: sqlite.prepare('UPDATE cup_games SET bonus = 1 WHERE id = ?'),
     setPos: sqlite.prepare('UPDATE cup_games SET pos = ? WHERE id = ?'),
@@ -217,6 +219,16 @@ export function createCup(area, { sqlite, dataDir }) {
   }
   if (legacyPlan) sqlite.transaction(migratePlan)();
 
+  // Plan von vor D-152: „Geo Guesser“ zeigt jetzt Bilder und Weltkarte. Nur
+  // einmal, damit eine spätere eigene Wahl im Plan stehen bleibt; der Merker
+  // steht in den Einstellungen und kommt so auch mit der Sicherung.
+  function migrateGeo() {
+    if (db.getSetting('cup_geo_plan', '0') === '1') return;
+    st.geoGame.run();
+    db.setSetting('cup_geo_plan', '1');
+  }
+  migrateGeo();
+
   // --- Laufende Phasen (nur im Speicher) ----------------------------------
   // Das Quiz läuft nach dem Start von selbst: Anlauf, dann je Frage 20 s,
   // Auflösung 8 s, nächste Frage, nach der letzten wird gewertet. Die
@@ -244,6 +256,18 @@ export function createCup(area, { sqlite, dataDir }) {
     return quizSets(dataDir).find((s) => s.id === game.quiz_set) ?? null;
   }
   const quizQuestion = (game, idx) => quizSet(game)?.questions[idx] ?? null;
+
+  // Geo Guesser (D-152): Der Schritt steht in quiz_pos und damit in der DB —
+  // auf dem Bildschirm kleben echte Sticker, ein Neustart muss an derselben
+  // Stelle weitermachen. 0 = noch nicht gestartet, dann je Ort drei Schritte:
+  // Bild, Karte, Auflösung.
+  function geoStep(g) {
+    const { dir, places } = geoPlaces(dataDir);
+    const step = Math.min(g.quiz_pos, places.length * 3);
+    if (!step) return { step, phase: 'idle', count: places.length };
+    const idx = Math.floor((step - 1) / 3);
+    return { step, phase: ['photo', 'map', 'solution'][(step - 1) % 3], idx, count: places.length, dir, place: places[idx] };
+  }
 
   // Teams, die überhaupt antworten können (mit mindestens einem Handy)
   function teamsWithMembers() {
@@ -314,6 +338,7 @@ export function createCup(area, { sqlite, dataDir }) {
     const gamesOut = allGames.filter((g) => !g.bonus || tied.length);
     const cur = gamesOut.find((g) => g.id === currentId()) ?? null;
     const sets = quizSets(dataDir);
+    const geo = geoPlaces(dataDir);
     return {
       type: 'cup',
       on: true,
@@ -330,6 +355,7 @@ export function createCup(area, { sqlite, dataDir }) {
       current: cur?.id ?? null,
       quizSets: sets.map((s) => ({ id: s.id, name: s.name, count: s.questions.length, bad: s.bad ?? 0 })),
       quizBroken: sets.broken,
+      geo: { count: geo.places.length, probe: geo.probe, bad: geo.bad, broken: geo.broken },
       live: cur ? liveFor(cur) : null,
     };
   }
@@ -369,7 +395,23 @@ export function createCup(area, { sqlite, dataDir }) {
       }
       return out;
     }
+    if (game.kind === 'geo') {
+      // Name und Lage erst bei der Auflösung, das Bild holt sich der TV (geoImage)
+      const { step, phase, idx, count, place } = geoStep(st.game.get(game.id));
+      const out = { kind: 'geo', gameId: game.id, step, phase, idx, count };
+      if (phase === 'solution') Object.assign(out, { name: place.name, country: place.country, lat: place.lat, lon: place.lon });
+      return out;
+    }
     return { kind: 'result', gameId: game.id };
+  }
+
+  // Bild des Orts, der gerade dran ist, sonst null: Künftige Orte lassen sich
+  // nicht vorab abrufen
+  function geoImage(idx) {
+    const g = isOn() ? st.game.get(currentId()) : null;
+    if (g?.kind !== 'geo') return null;
+    const cur = geoStep(g);
+    return cur.place && cur.idx === idx ? { dir: cur.dir, file: cur.place.img } : null;
   }
 
   // --- Ergebnisse festschreiben ------------------------------------------
@@ -467,7 +509,8 @@ export function createCup(area, { sqlite, dataDir }) {
       const games = st.games.all();
       if (games.length >= MAX_GAMES) throw new Error(`Höchstens ${MAX_GAMES} Spiele`);
       st.addGame.run((games.at(-1)?.pos ?? 0) + 1, name.trim(), kind,
-        kind === 'timestop' ? 'low' : kind === 'quiz' ? 'high' : 'place', kind === 'timestop' ? 's' : '', 0);
+        kind === 'timestop' ? 'low' : kind === 'quiz' || kind === 'geo' ? 'high' : 'place',
+        kind === 'timestop' ? 's' : kind === 'geo' ? 'Punkte' : '', 0);
       return done();
     },
 
@@ -489,6 +532,8 @@ export function createCup(area, { sqlite, dataDir }) {
       // Art festgelegt: quiz wertet immer nach Punkten, Time Stop nach Abweichung
       const sc = kind === 'quiz' ? 'high' : kind === 'timestop' ? 'low' : scoring;
       st.updGame.run(name.trim(), kind, sc, unit.trim(), set, id);
+      // quiz_pos heißt beim Geo Guesser etwas anderes als beim Quiz
+      if (kind !== g.kind && [kind, g.kind].includes('geo')) st.setQuizPos.run(0, id);
       if (set !== g.quiz_set && !g.done_at) { st.setQuizPos.run(0, id); st.quizClear.run(id); }
       return done();
     },
@@ -679,6 +724,25 @@ export function createCup(area, { sqlite, dataDir }) {
       return false;
     },
 
+    // --- Geo Guesser ---
+    // Ein Schritt vor oder zurück; `to` ist das Ziel, damit ein doppelter Tipp
+    // nicht zwei Schritte macht und aus Versehen auflöst
+    cupGeoStep(auth, { to }) {
+      requireAdmin(auth); requireOn();
+      const g = requireGame(currentId());
+      if (g.kind !== 'geo') throw new Error('Aktuelles Spiel ist kein Geo Guesser');
+      if (g.done_at) throw new Error('Geo Guesser ist schon gewertet');
+      const { step, count } = geoStep(g);
+      if (!count) throw new Error('Orte fehlen');
+      if (!Number.isInteger(to) || to < 1 || to > count * 3) throw new Error('Ungültiger Schritt');
+      if (to !== step) {
+        if (Math.abs(to - step) !== 1) throw new Error('Nur ein Schritt auf einmal');
+        st.setQuizPos.run(to, g.id);
+      }
+      db.setSetting('cup_view', 'game');
+      return done();
+    },
+
     // --- Time Stop ---
     cupTsCall(auth, { playerId, target }) {
       requireAdmin(auth); requireOn();
@@ -773,7 +837,7 @@ export function createCup(area, { sqlite, dataDir }) {
   // der Konten, die es noch gibt. Alles in einer Transaktion.
   const restore = sqlite.transaction((data, importPlayers) => {
     const before = exportData();
-    const settings = ['cup_on', 'cup_view', 'cup_points', 'cup_current'].map((k) => [k, db.getSetting(k, null)]);
+    const settings = ['cup_on', 'cup_view', 'cup_points', 'cup_current', 'cup_geo_plan'].map((k) => [k, db.getSetting(k, null)]);
     const result = importPlayers();
     const insert = (key, rows) => {
       const [table, cols] = BACKUP_COLS[key];
@@ -787,6 +851,7 @@ export function createCup(area, { sqlite, dataDir }) {
       const rows = { ...data, games: data.games.map((g) => ({ ...g, bonus: g.bonus ?? 0 })) };
       for (const key of Object.keys(BACKUP_COLS)) insert(key, rows[key]);
       if (legacy) migratePlan();
+      migrateGeo();
     } else {
       insert('members', before.members.filter((m) => db.getPlayer(m.player_id)));
       for (const [k, v] of settings) if (v !== null) db.setSetting(k, v);
@@ -795,5 +860,5 @@ export function createCup(area, { sqlite, dataDir }) {
     return result;
   });
 
-  return { handlers, snapshot, isOn, exportData, restore };
+  return { handlers, snapshot, isOn, geoImage, exportData, restore };
 }

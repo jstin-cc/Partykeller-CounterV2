@@ -517,7 +517,7 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   eigenen Seite `/<bereich>/cup` (Spielleitung, Admin-Token). (D-133)
 - **Daten je Bereich:** `cup_teams` (Name, Farbe 1–6), `cup_members` (Konto →
   Team, fällt mit dem Konto weg), `cup_games` (Art `result`/`quiz`/
-  `timestop`, Wertung `place`/`high`/`low`, Einheit, Fragensatz), `cup_results` (Platz, Wert), `cup_quiz` (Antwort je Team und
+  `timestop`/`geo`, Wertung `place`/`high`/`low`, Einheit, Fragensatz), `cup_results` (Platz, Wert), `cup_quiz` (Antwort je Team und
   Frage), `cup_attempts` (Time-Stop-Versuche). Cup-Punkte werden nicht
   gespeichert, sondern aus Platz × Punkte je Platz (`cup_points`, Standard
   4,3,2,1) gerechnet; kein Faktor je Spiel, die Spalte `mult` bleibt
@@ -595,6 +595,19 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   werden einmalig umgestellt: unveränderter Startplan auf Namen und
   Reihenfolge von Silvester 2026, in jedem Plan die ungewertete Brezel als
   Bonus. (D-151)
+- **Geo Guesser:** eigene Spielart `geo` mit drei Schritten je Ort (Bild,
+  Weltkarte, Auflösung), geschaltet nur über den Knopf „nächster Schritt“.
+  Geraten wird analog mit Stickern auf dem Bildschirm, gewertet von Hand wie
+  ein Ergebnis-Spiel. Die Karte liegt in einer eigenen Ebene, wird einmal
+  gebaut und nur ein- und ausgeblendet, nie bewegt oder skaliert. Der Schritt
+  steht in `quiz_pos` und übersteht einen Neustart. Bilder und Lösungen
+  liegen geheim in `data/cup-geo/` (gitignored); Name und Lage gehen erst bei
+  der Auflösung an die Geräte, abrufbar ist nur das Bild des aktuellen Orts.
+  Ohne Datei drei gezeichnete Probebilder, bei kaputter Datei kein
+  Ausweichen. Karte: Natural Earth (gemeinfrei) in Miller-Projektion, einmal
+  erzeugt mit `tools/gen-world.mjs`, keine neue Abhängigkeit. Ein
+  vorhandenes, ungewertetes „Geo Guesser“ wird einmal umgestellt
+  (`settings.cup_geo_plan`). (D-152)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 - **Richtig/falsch** in der Quiz-Auflösung (TV und Handy) mit eigenen,
@@ -758,3 +771,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-149 | 2026-12-23 | Rückblick-Entwurf: Mittrinker als Bierdeckel, Typ als Strichzeichnung |
 | D-150 | 2026-12-23 | Neuer Rückblick ersetzt den alten, Schlussseite bleibt die alte; Jahr wechselt am 1. Februar |
 | D-151 | 2026-12-28 | Cup: endgültiger Spielplan, Brezel als Bonusspiel nur bei Gleichstand an der Spitze |
+| D-152 | 2026-12-29 | Cup: Geo Guesser mit Bild, Weltkarte für echte Sticker und Auflösung |
