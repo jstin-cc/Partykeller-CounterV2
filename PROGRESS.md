@@ -41,11 +41,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
-Seit 2026-12-29: **Stecknadel statt Fadenkreuz** beim Geo Guesser (D-152) —
-bei der Auflösung fällt eine Nadel in die Karte, ihre Spitze steckt genau im
-Ort; am oberen und rechten Kartenrand kippt sie zur anderen Seite. Dieselbe
-Nadel zeigt „Spiele einrichten“. Geprüft in einer Demo-Instanz (Berlin,
-Spitzbergen, Fidschi; Spitze und Ort pixelgenau gleich).
+Seit 2026-12-29: **Einfache Markierung statt Fadenkreuz** beim Geo Guesser
+(D-152) — orangefarbener Punkt mit dünner weißer Linie senkrecht nach unten,
+ihr unteres Ende ist genau der Ort (die gezeichnete Stecknadel davor gefiel
+nicht). Dieselbe Markierung zeigt „Spiele einrichten“. Geprüft in einer
+Demo-Instanz (Berlin, Spitzbergen, Fidschi).
 
 Seit 2026-12-29: **Seite „Spiele einrichten“** (D-153) — eigene Bilder
 hochladen, den Ort auf der Weltkarte antippen, Quizfragen schreiben; alles

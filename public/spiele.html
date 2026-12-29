@@ -30,7 +30,7 @@
   input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
   label.btn:focus-within, .thumb:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-  /* Ort: links Bild, daneben die Karte mit der Nadel, darunter die Felder */
+  /* Ort: links Bild, daneben die Karte mit dem Ort, darunter die Felder */
   .pics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .thumb, .mini {
     position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-sm); overflow: hidden; cursor: pointer;
@@ -40,8 +40,8 @@
   .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .mini i { position: absolute; left: 0; right: 0; top: 50%; aspect-ratio: 1920 / 962; transform: translateY(-50%); }
   .mini i::before { content: ''; position: absolute; inset: 0; background: var(--mixc); -webkit-mask: url(assets/world.svg) center / 100% 100% no-repeat; mask: url(assets/world.svg) center / 100% 100% no-repeat; }
-  /* Spitze unten in der Mitte = genau der Ort */
-  .map-pin { position: absolute; height: 28px; aspect-ratio: 1 / 2; transform: translate(-50%, -100%); overflow: visible; pointer-events: none; }
+  /* Unteres Ende der Linie = genau der Ort */
+  .map-pin { position: absolute; height: 36px; aspect-ratio: 1 / 2; transform: translate(-50%, -100%); overflow: visible; pointer-events: none; }
   .mini span { position: relative; }
   .fields { display: grid; grid-template-columns: 1fr; gap: 8px; }
   @media (min-width: 620px) { .fields { grid-template-columns: 1.4fr 1fr 1.2fr; } }
@@ -70,7 +70,8 @@
   .mp-map { position: absolute; inset: 0; width: 100%; height: 100%; }
   .mp-map .land { fill: color-mix(in srgb, var(--mixc) 70%, var(--mix-text)); }
   .mp-map .borders { fill: none; stroke: var(--bg-deep); stroke-width: var(--sw); }
-  .mp-box .map-pin { height: 64px; }
+  .map-pin .pin-line { vector-effect: non-scaling-stroke; stroke-width: 2; }
+  .mp-box .map-pin { height: 80px; }
   .mp-zoom { position: absolute; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
   .mp-zoom .btn { font-size: var(--fs-21); }
   .mp-foot { display: flex; gap: 8px; padding: 12px 20px max(12px, env(safe-area-inset-bottom)); }
@@ -134,7 +135,7 @@ import { AREA } from './js/area.js';
 import { armed, toast, savedToken, mountLogin } from './js/cup-admin.js';
 import { esc } from './js/cup-ui.js';
 import { icon } from './js/icons.js';
-import { project, WORLD_W, WORLD_H, PIN } from './js/cup-world.js';
+import { project, WORLD_W, WORLD_H, pin } from './js/cup-world.js';
 import { pickPlace, parsePos } from './js/cup-map-picker.js';
 
 const $ = (id) => document.getElementById(id);
@@ -254,7 +255,7 @@ function miniMap(p) {
   const pos = parsePos(p.pos);
   if (!pos) return '<i></i><span>Ort auf der Karte setzen</span>';
   const { x, y } = project(pos.lat, pos.lon);
-  return `<i><svg class="map-pin" viewBox="-30 -120 60 120" style="left:${x / WORLD_W * 100}%; top:${y / WORLD_H * 100}%">${PIN}</svg></i>`;
+  return `<i><svg class="map-pin" viewBox="-30 -120 60 120" style="left:${x / WORLD_W * 100}%; top:${y / WORLD_H * 100}%">${pin(Math.max(25, Math.min(103, y * 0.27)))}</svg></i>`;
 }
 function drawPlaces() {
   const list = cfg.geo.places;

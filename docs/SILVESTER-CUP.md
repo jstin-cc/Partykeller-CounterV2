@@ -134,8 +134,8 @@ Spiel nicht zum zuletzt gespielten.
 
 - **Ablauf je Ort**, jeder Schritt ein Tipp auf den Knopf unten in der
   Spielleitung: Bild des Orts auf dem TV → „Karte zeigen“: Weltkarte, jeder
-  klebt einen **echten Sticker** auf den Bildschirm → „Auflösen“: Stecknadel,
-  die Spitze genau im Ort, oben Name und Land → Sticker ab, „Nächster Ort“.
+  klebt einen **echten Sticker** auf den Bildschirm → „Auflösen“: Punkt mit
+  weißer Linie, ihr unteres Ende ist genau der Ort, oben Name und Land → Sticker ab, „Nächster Ort“.
 - Die Karte steht zwischen Kleben und Auflösung pixelgenau still. Am Browser
   des TVs deshalb zwischendurch weder Zoom noch Fenstergröße ändern.
 - „Bild nochmal zeigen“ bzw. „Zurück“ geht einen Schritt zurück. Ein

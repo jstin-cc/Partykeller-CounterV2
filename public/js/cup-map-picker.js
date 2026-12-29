@@ -1,9 +1,9 @@
-import { WORLD_W, WORLD_H, LAT_MIN, LAT_MAX, PIN, project, unproject } from './cup-world.js';
+import { WORLD_W, WORLD_H, LAT_MIN, LAT_MAX, pin, project, unproject } from './cup-world.js';
 import { esc } from './cup-ui.js';
 
 // Ort auf der Weltkarte antippen (Seite „Spiele einrichten“, D-153): dieselbe
 // Karte wie auf dem TV, hier mit Ziehen und Zoomen. Ziehen verschiebt, ein
-// Tipp setzt die Nadel, zwei Finger, Mausrad und Knöpfe zoomen.
+// Tipp setzt den Ort, zwei Finger, Mausrad und Knöpfe zoomen.
 
 const MAX_ZOOM = 30;
 
@@ -27,7 +27,7 @@ export function pickPlace({ title, pos, onPick }) {
     <div class="mp-head"><b>${esc(title)}</b><span class="num mp-pos"></span></div>
     <div class="mp-box">
       <svg class="mp-map" preserveAspectRatio="none"><use class="land" href="assets/world.svg#land"/><use class="borders" href="assets/world.svg#borders"/></svg>
-      <svg class="map-pin" viewBox="-30 -120 60 120" aria-hidden="true">${PIN}</svg>
+      <svg class="map-pin" viewBox="-30 -120 60 120" aria-hidden="true">${pin()}</svg>
       <div class="mp-zoom">
         <button type="button" class="btn btn--icon btn--quiet" data-z="2" aria-label="Näher">+</button>
         <button type="button" class="btn btn--icon btn--quiet" data-z="0.5" aria-label="Weiter weg">−</button>
@@ -40,7 +40,7 @@ export function pickPlace({ title, pos, onPick }) {
   document.body.append(root);
   document.documentElement.style.overflow = 'hidden';
   const $ = (s) => root.querySelector(s);
-  const box = $('.mp-box'), svg = $('.mp-map'), pin = $('.map-pin');
+  const box = $('.mp-box'), svg = $('.mp-map'), mark = $('.map-pin');
   const before = document.activeElement;
 
   let picked = parsePos(pos);
@@ -57,13 +57,13 @@ export function pickPlace({ title, pos, onPick }) {
   function draw() {
     svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
     svg.style.setProperty('--sw', view.w / box.clientWidth);   // Grenzen bleiben gleich dünn
-    pin.style.display = picked ? '' : 'none';
+    mark.style.display = picked ? '' : 'none';
     $('[data-ok]').disabled = !picked;
     $('.mp-pos').textContent = picked ? fmtPos(picked) : 'Ort antippen';
     if (!picked) return;
     const p = project(picked.lat, picked.lon);
-    pin.style.left = `${(p.x - view.x) / view.w * 100}%`;
-    pin.style.top = `${(p.y - view.y) / view.h * 100}%`;
+    mark.style.left = `${(p.x - view.x) / view.w * 100}%`;
+    mark.style.top = `${(p.y - view.y) / view.h * 100}%`;
   }
   // Bildschirmpunkt -> Karten-Pixel
   function at(cx, cy) {
