@@ -255,7 +255,7 @@ function miniMap(p) {
   const pos = parsePos(p.pos);
   if (!pos) return '<i></i><span>Ort auf der Karte setzen</span>';
   const { x, y } = project(pos.lat, pos.lon);
-  return `<i><svg class="map-pin" viewBox="-30 -120 60 120" style="left:${x / WORLD_W * 100}%; top:${y / WORLD_H * 100}%">${pin(Math.max(25, Math.min(103, y * 0.27)))}</svg></i>`;
+  return `<i><svg class="map-pin" viewBox="-30 -120 60 120" style="left:${x / WORLD_W * 100}%; top:${y / WORLD_H * 100}%">${pin(Math.max(25, Math.min(60, y * 0.27)))}</svg></i>`;
 }
 function drawPlaces() {
   const list = cfg.geo.places;

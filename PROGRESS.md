@@ -42,7 +42,7 @@ Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
 Seit 2026-12-29: **Einfache Markierung statt Fadenkreuz** beim Geo Guesser
-(D-152) — orangefarbener Punkt mit dünner weißer Linie senkrecht nach unten,
+(D-152) — orangefarbener Punkt mit kurzer, dünner weißer Linie senkrecht nach unten,
 ihr unteres Ende ist genau der Ort (die gezeichnete Stecknadel davor gefiel
 nicht). Dieselbe Markierung zeigt „Spiele einrichten“. Geprüft in einer
 Demo-Instanz (Berlin, Spitzbergen, Fidschi).
