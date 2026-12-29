@@ -1,6 +1,6 @@
 import { AREA } from './area.js';
 import { esc, fitText } from './cup-ui.js';
-import { WORLD_W, WORLD_H, project } from './cup-world.js';
+import { WORLD_W, WORLD_H, PIN, project } from './cup-world.js';
 
 // Geo Guesser auf dem TV (D-152): erst das Bild, dann die Weltkarte, auf die
 // die Gäste echte Sticker kleben, dann die Auflösung. Die Karte darf sich
@@ -20,15 +20,15 @@ export function mountGeo(stage, root, title) {
   let shown = '';
   img.addEventListener('load', () => img.classList.add('ready'));
 
-  // Fadenkreuz über die ganze Karte und weite Ringe: Der Punkt selbst liegt
-  // womöglich unter einem Sticker
+  // Stecknadel: Die Spitze steckt genau im Ort, der Kopf ragt über Sticker
+  // hinaus. Am oberen und rechten Rand kippt sie zur anderen Seite.
   function drawPin(L) {
     const { x, y } = project(L.lat, L.lon);
+    const lean = (x > WORLD_W - 160 ? -14 : 14) * (y < 190 ? -1 : 1) + (y < 190 ? 180 : 0);
     pin.innerHTML = `
-      <g style="transform-origin: ${x}px ${y}px">
-        <path class="lx" d="M0 ${y}H${WORLD_W}"/><path class="ly" d="M${x} 0V${WORLD_H}"/>
-        <circle class="ring" cx="${x}" cy="${y}" r="110"/><circle class="ring r2" cx="${x}" cy="${y}" r="110"/>
-        <circle class="dot" cx="${x}" cy="${y}" r="13"/>
+      <g transform="translate(${x} ${y})">
+        <circle class="ring" r="90"/><circle class="ring r2" r="90"/>
+        <g transform="rotate(${lean}) scale(1.35)"><g class="needle">${PIN}</g></g>
       </g>`;
   }
 
