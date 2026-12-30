@@ -210,7 +210,7 @@ function createApiRouter(area) {
   // Admins — hier stehen die Lösungen. Beide Bereiche teilen sich die Dateien,
   // deshalb geht jede Änderung durch den Cup beider Bereiche.
   const { dataDir } = area.cup;
-  const configState = () => ({ quiz: { ...loadQuiz(dataDir), used: area.cup.quizUsed() }, geo: loadGeo(dataDir) });
+  const configState = () => ({ quiz: { ...loadQuiz(dataDir), used: area.cup.quizUsed() }, geo: loadGeo(dataDir), plan: area.cup.plan() });
   const changeConfig = (save) => (req, res) => {
     if (!requireAdmin(req, res)) return;
     const shared = areas.filter((a) => a.cup.dataDir === dataDir);
@@ -224,6 +224,11 @@ function createApiRouter(area) {
     res.json(configState());
   };
   router.get('/cup-config', (req, res) => { if (requireAdmin(req, res)) res.json(configState()); });
+  router.put('/cup-config/order', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    if (!area.cup.setOrder(req.body?.ids)) return res.status(409).json({ error: 'Der Spielplan hat sich inzwischen geändert' });
+    res.json({ plan: area.cup.plan() });
+  });
   router.put('/cup-config/quiz', changeConfig(saveQuiz));
   router.put('/cup-config/geo', changeConfig(saveGeo));
   // Erst das Token prüfen, dann das Bild annehmen

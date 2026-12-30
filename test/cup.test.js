@@ -288,3 +288,64 @@ test('Weltkarte: Orte liegen, wo sie hingehören', () => {
   assert.ok(sydney.x > WORLD_W * 0.85 && sydney.y > WORLD_H / 2);
   assert.ok(alaska.x < WORLD_W * 0.1);
 });
+
+test('Ohne Gleichstand: Nachfrage nach dem letzten Spiel, Bonus nur auf Wunsch (D-163)', (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  const bonus = ctx.snap().spare[0];
+  assert.equal(ctx.snap().bonusAsk, null);
+  assert.throws(() => ctx.cup('cupBonus', { play: true }), /alle Spiele/);
+  playAll(ctx, (i) => (i % 2 ? [0, 1, 2, 3] : [0, 2, 1, 3]));   // Team 2 und 3 gleichauf auf Platz 2
+  assert.equal(ctx.snap().bonusAsk, 'open');
+  assert.throws(() => ctx.cup('cupBonus', { play: true }, { role: 'user' }));
+  ctx.cup('cupBonus', { play: false });
+  assert.deepEqual([ctx.snap().bonusAsk, ctx.snap().games.length], ['no', 8]);
+  ctx.cup('cupBonus', { play: true });
+  const s = ctx.snap();
+  const ids = s.teams.map((x) => x.id);
+  assert.deepEqual([s.bonusAsk, s.current, s.view, s.games.at(-1).tie, s.games.at(-1).teams], ['yes', bonus.id, 'intro', false, ids]);
+  // Doch nicht: zurück zum Stand nach dem letzten Spiel
+  ctx.cup('cupBonus', { play: false });
+  assert.deepEqual([ctx.snap().view, ctx.snap().current], ['board', s.games.at(-2).id]);
+  ctx.cup('cupBonus', { play: true });
+  ctx.cup('cupResultSave', { gameId: bonus.id, results: [3, 2, 1, 0].map((i, k) => ({ teamId: ids[i], place: k + 1 })) });
+  assert.deepEqual(place(ctx), [[1, 1], [3, 2], [2, 3], [4, 4]]);   // der Sieger bleibt, Platz 2 ist entschieden
+  // Ein Spiel neu gewertet: neu fragen
+  const g = ctx.snap().games[0];
+  ctx.cup('cupGameReset', { gameId: g.id });
+  assert.equal(ctx.snap().bonusAsk, null);
+  ctx.cup('cupResultSave', { gameId: g.id, results: [0, 2, 1, 3].map((i, k) => ({ teamId: ids[i], place: k + 1 })) });
+  assert.equal(ctx.snap().bonusAsk, 'open');
+});
+
+test('Gleichstand rechnet beim Bauen mit den Punkten im Set (D-160)', (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  playAll(ctx, (i) => (i % 2 ? [0, 1, 2, 3] : [1, 0, 2, 3]));
+  const ids = ctx.snap().teams.map((x) => x.id);
+  assert.ok(ctx.snap().games.at(-1).bonus);
+  // Zwei Sets: Team 1 und 3 bauen Set 1, Team 2 und 4 Set 2; Team 1 wird Erster (5), Team 2
+  // Zweiter (3). Mit den normalen Punkten (4 und 3) wäre es ein Gleichstand.
+  const g = ctx.snap().games.find((x) => x.name === 'Blind Bauen');
+  ctx.cup('cupGameReset', { gameId: g.id });
+  ctx.cup('cupGameUpdate', { id: g.id, name: g.name, kind: 'result', scoring: 'low', unit: 's', clock: 'teams', sets: 2, setPoints: [5, 3, 1] });
+  ctx.cup('cupSetCurrent', { id: g.id });
+  ctx.cup('cupClock', { gameId: g.id, act: 'assign', teamId: ids[1], set: 2 });
+  ctx.cup('cupClock', { gameId: g.id, act: 'assign', teamId: ids[2], set: 1 });
+  ctx.cup('cupResultSave', { gameId: g.id, results: [[0, 10], [1, 20], [2, 20], [3, 10]].map(([i, value]) => ({ teamId: ids[i], value })) });
+  const s = ctx.snap();
+  assert.deepEqual(s.teams.slice(0, 2).map((x) => x.total), [29, 28]);
+  assert.equal(s.games.some((x) => x.bonus), false);
+});
+
+test('Reihenfolge der Spiele, auch bei ausgeschaltetem Cup (D-163)', (t) => {
+  const ctx = testArea(t);
+  const ids = ctx.area.cup.plan().filter((g) => !g.bonus).map((g) => g.id);
+  assert.equal(ids.length, 8);
+  const next = [ids[7], ...ids.slice(0, 7)];
+  assert.equal(ctx.area.cup.setOrder(next), true);
+  assert.deepEqual(ctx.area.cup.plan().map((g) => [g.name, g.bonus]).filter((x, i) => i === 0 || i === 8), [['Blind Bauen', false], ['Brezel rausbrechen', true]]);
+  for (const bad of [null, ids.slice(1), [...ids.slice(1), ids[1]], [...ids.slice(1), 999]]) assert.equal(ctx.area.cup.setOrder(bad), false);
+  ctx.cup('cupSetOn', { on: true });
+  assert.deepEqual(ctx.snap().games.map((g) => g.id), next);
+});

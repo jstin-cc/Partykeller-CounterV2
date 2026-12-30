@@ -148,7 +148,7 @@ export function mountCupTv(root) {
     return `
       <div class="cv-intro">
         ${g.bonus
-          ? `<div class="cv-bignum cv-in"><span class="eyebrow">Bonus · Gleichstand</span><div class="cv-tied" style="--s:${g.teams.length > 4 ? 200 : 260}px">${teamsIn(cup, g).map((t) => teamMark(t)).join('')}</div></div>`
+          ? `<div class="cv-bignum cv-in"><span class="eyebrow">${g.tie ? 'Bonus · Gleichstand' : 'Bonusspiel'}</span><div class="cv-tied" style="--s:${g.teams.length > 4 ? 200 : 260}px">${teamsIn(cup, g).map((t) => teamMark(t)).join('')}</div></div>`
           : `<div class="cv-bignum cv-in"><span class="eyebrow">Spiel</span><div class="digits">${idx[0]}<span>${idx[1]}</span></div></div>`}
         <div class="cv-intro-r">
           <h2 class="t-impact cv-in" data-fit style="--ts:${titleSize(g.name, [200, 150, 120, 96])}px">${esc(g.name)}</h2>
@@ -473,7 +473,7 @@ export function mountCupTv(root) {
           ${next ? `<article class="cv-card cv-next cv-in" data-notch="tabW:190;tabH:36;r:14;slant:20" style="--notch-fill: var(--accent)">
             <span class="eyebrow">Als Nächstes · ${gameNo(cup, next)}</span>
             <div class="t-impact" data-fit style="--ts:${titleSize(next.name, [72, 60, 48, 40])}px">${esc(next.name)}</div>
-            <span class="notch-tag">${next.bonus ? 'Gleichstand' : esc(KIND_LABEL[next.kind])}</span></article>` : ''}
+            <span class="notch-tag">${next.bonus ? (next.tie ? 'Gleichstand' : 'Bonus') : esc(KIND_LABEL[next.kind])}</span></article>` : ''}
         </div>
       </div>`;
   }
