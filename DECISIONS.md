@@ -631,8 +631,9 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Zeiten je Person liegen in `cup_attempts` (Ziel 0). Die Sicherung enthält
   Uhr und Dauer, nicht den laufenden Stand. Gerechnet wird aus Zeitpunkten,
   der Server tickt nicht; das Gerät schickt den Zeitpunkt des Tipps mit, bei
-  mehr als 2 s Abweichung gilt der Server. Beim Rennen zählt je Person die
-  beste Zeit, fürs Team der Schnitt daraus; der TV zeigt dieselben Zeiten
+  mehr als 2 s Abweichung gilt der Server. Beim Rennen werden
+  alle Fahrten eines Teams zusammengezählt; bei ungleich vielen Fahrten fragt
+  die Spielleitung vor dem Werten nach (D-158). Der TV zeigt alle Fahrten
   groß als Bestenliste und die schnellste als „Zu schlagen“ (D-157). Bestehende Pläne und Sicherungen
   bekommen die Uhren einmalig nach dem Spielnamen (Turm, Brezel, Renn, Bau;
   `settings.cup_clock_plan`), Uhren mit Teamzeit stellen „Platzierung“ auf
@@ -818,3 +819,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-155 | 2026-12-30 | Cup: Geo Guesser mit Plätzen je Ort, weiter erst wenn alle Teams stehen |
 | D-156 | 2026-12-30 | Cup: Spielart Musik mit Equalizer und Live-Punkten für Lieder raten |
 | D-157 | 2026-12-30 | Cup: Rennspiel mit großer Bestenliste und Zeit zum Schlagen |
+| D-158 | 2026-12-30 | Cup: Rennspiel zählt die Zeiten eines Teams zusammen statt des Durchschnitts |

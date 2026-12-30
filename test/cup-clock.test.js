@@ -46,7 +46,7 @@ test('Timer: läuft über einen Neustart weiter, Pause hält ihn an, dann ist di
   assert.equal(act('reset').phase, 'idle');
 });
 
-test('Rennen: gewählte Person bekommt die Zeit, je Person zählt die beste', (t) => {
+test('Rennen: gewählte Person bekommt die Zeit, die Zeiten eines Teams zählen zusammen', (t) => {
   const ctx = testArea(t);
   const { teams, players } = startCup(ctx);
   const { g, act } = open(ctx, 'Lukas Rennspiel');
@@ -62,10 +62,11 @@ test('Rennen: gewählte Person bekommt die Zeit, je Person zählt die beste', (t
   assert.deepEqual([L.phase, L.name, L.attempts.length], ['stopped', 'Gast 1', 1]);
   race(0, 50_000);
   race(1, 40_000);
-  // zweite Person im ersten Team: Schnitt der besten Zeiten
+  // zweite Person im ersten Team: alle Fahrten zusammen
   ctx.cup('cupSetMember', { playerId: players[2].id, teamId: teams[0].id });
   const { times, attempts } = race(2, 70_000);
-  assert.ok(Math.abs(times[teams[0].id] - 60_000) < 500 && Math.abs(times[teams[1].id] - 40_000) < 500);
+  assert.equal(times[teams[0].id], [attempts[0], attempts[1], attempts[3]].reduce((x, a) => x + Math.round(a.ms / 10) * 10, 0));
+  assert.ok(Math.abs(times[teams[0].id] - 180_000) < 1000 && Math.abs(times[teams[1].id] - 40_000) < 500);
   act('call', { playerId: players[1].id });
   act('start');
   assert.throws(() => act('call', { playerId: players[0].id }), /läuft gerade/);

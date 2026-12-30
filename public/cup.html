@@ -367,6 +367,13 @@ function geoNext(g, L) {
 // Teams, die am aufgelösten Ort noch keinen Platz haben; vorher geht es
 // nicht weiter und auch nicht zur Wertung
 const geoMissing = (L) => (L?.kind === 'geo' && L.phase === 'solution' ? L.teams.filter((id) => !L.ranks[id]).length : 0);
+// Rennen: Die Zeiten eines Teams werden zusammengezählt, das ist nur mit
+// gleich vielen Fahrten fair. Von Hand eingetragene Zeiten gelten, wie sie sind.
+function unevenRuns(g) {
+  const L = cup.live;
+  if (g.done || L?.kind !== 'clock' || L.mode !== 'person' || !L.attempts.length || draftFor(g).size) return false;
+  return new Set(L.teams.map((id) => L.attempts.filter((a) => a.teamId === id).length)).size > 1;
+}
 function scoreStep(g) {
   if (cup.view !== 'game') return null;
   const L = cup.live?.kind === g.kind ? cup.live : null;
@@ -374,7 +381,7 @@ function scoreStep(g) {
     if (g.done && !editing.has(g.id)) return null;
     const geo = g.done ? null : geoNext(g, L);
     if (geo) return geo;
-    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing() || (!g.done && geoMissing(L) > 0), run: () => saveResult(g) };
+    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing() || (!g.done && geoMissing(L) > 0), confirm: unevenRuns(g) ? 'Ungleich viele Fahrten. Trotzdem?' : '', run: () => saveResult(g) };
   }
   if (g.done) return null;
   const finish = () => send({ type: 'cupFinish', gameId: g.id });
@@ -570,7 +577,7 @@ function personPicker(L, busy) {
     <span class="chip" data-team="${sug.t.color}"><span class="tdot"></span>${esc(sug.t.name)}</span></button>` : ''}
     ${who ? `<div class="who">${who}</div>` : '<span class="eyebrow warn">Noch niemand im Team</span>'}
     ${rows ? `<div class="rows">${rows}</div>` : ''}
-    <span class="eyebrow">Zeit je Team</span>`;
+    <div class="live-top"><span class="eyebrow">Zeiten zusammen</span>${unevenRuns(currentGame(cup)) ? '<span class="eyebrow warn">Ungleich viele Fahrten</span>' : ''}</div>`;
 }
 
 function geoPanel(g) {
