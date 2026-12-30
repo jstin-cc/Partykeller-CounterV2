@@ -478,15 +478,17 @@ $('add-q').addEventListener('click', () => {
 // --- Mitnehmen: eine Datei für den anderen PC (D-161) -----------------------------
 const PACK = `${AREA.base}/api/cup-pack`;
 const many = (n, one, more) => `<span class="num">${n}</span> ${n === 1 ? one : more}`;
+// Reine Fragendatei (D-162): kommt zu den eigenen Sätzen dazu
+const onlyQuiz = (p) => p.quiz.add === true && !p.geo.places.length && !p.cup.games.length && !p.cup.teams.length;
 function packList(p) {
   const qs = p.quiz.sets.flatMap((s) => s.questions);
   const halfQ = qs.filter((x) => !x.q.trim() || x.ok === null || x.a.some((a) => !a.trim())).length;
   const halfP = p.geo.places.filter((x) => !p.images[x.img] || !x.name.trim() || !parsePos(x.pos)).length;
   const half = (n) => (n ? ` <span class="warn">(${n} unvollständig)</span>` : '');
   return `<ul><li>${many(qs.length, 'Quizfrage', 'Quizfragen')}${half(halfQ)}</li>
-    <li>${many(p.geo.places.length, 'Ort', 'Orte')} für den Geo Guesser${half(halfP)}</li>
+    ${onlyQuiz(p) ? '</ul>' : `<li>${many(p.geo.places.length, 'Ort', 'Orte')} für den Geo Guesser${half(halfP)}</li>
     <li>${many(p.cup.games.length, 'Spiel', 'Spiele')} im Plan</li>
-    <li>${many(p.cup.teams.length, 'Team', 'Teams')} mit ${many(p.cup.members.length, 'Person', 'Leuten')}</li></ul>`;
+    <li>${many(p.cup.teams.length, 'Team', 'Teams')} mit ${many(p.cup.members.length, 'Person', 'Leuten')}</li></ul>`}`;
 }
 function packInfo(html) {
   $('pack-info').innerHTML = html;
@@ -528,16 +530,21 @@ $('pack-save').addEventListener('click', async (e) => {
 });
 
 let packFile = null;
+let packSets = null;   // ids der Sätze einer reinen Fragendatei
 $('pack-file').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';   // dieselbe Datei noch einmal wählen geht auch
   if (!file) return;
   packInfo('');
   let list;
-  try { list = packList(JSON.parse(await file.text())); } catch { toast('Das ist keine Datei aus „Mitnehmen“'); return; }
+  try {
+    const p = JSON.parse(await file.text());
+    list = packList(p);
+    packSets = onlyQuiz(p) ? p.quiz.sets.map((s) => s.id) : null;
+  } catch { toast('Das ist keine Datei aus „Mitnehmen“'); return; }
   packFile = file;
   packInfo(`<span class="eyebrow">In der Datei</span>${list}
-    <p>Ersetzt Teams, Spielplan und Wertungen im Bereich ${AREA.label} sowie Fragen und Orte auf diesem PC. Gäste und Getränke bleiben. Vorher entsteht eine Sicherung.</p>
+    <p>${packSets ? 'Kommt zu deinen Fragen dazu, alles andere bleibt, wie es ist.' : `Ersetzt Teams, Spielplan und Wertungen im Bereich ${AREA.label} sowie Fragen und Orte auf diesem PC. Gäste und Getränke bleiben.`} Vorher entsteht eine Sicherung.</p>
     <div class="go"><button type="button" class="btn" data-pack="go">Jetzt einspielen</button><button type="button" class="btn btn--quiet" data-pack="no">Abbrechen</button></div>`);
 });
 $('pack-info').addEventListener('click', async (e) => {
@@ -552,7 +559,10 @@ $('pack-info').addEventListener('click', async (e) => {
     setId = null;
     drawPlaces();
     drawQuiz();
-    packInfo('<span class="eyebrow">Eingespielt</span><p>Alles da. In der Spielleitung „Cup aktiv“ einschalten, dann kann es losgehen.</p><a class="btn btn--block" href="cup">Zur Spielleitung <span class="i-arrow"></span></a>');
+    const text = !packSets ? 'Alles da. In der Spielleitung „Cup aktiv“ einschalten, dann kann es losgehen.'
+      : cfg.quiz.used.some((id) => packSets.includes(id)) ? 'Die Fragen sind da, das Quiz spielt jetzt diesen Satz.'
+        : 'Die Fragen sind da. Welchen Satz das Quiz spielt, steht in der Spielleitung im Plan.';
+    packInfo(`<span class="eyebrow">Eingespielt</span><p>${text}</p><a class="btn btn--block" href="cup">Zur Spielleitung <span class="i-arrow"></span></a>`);
   } catch (err) {
     packFail(err);
     $('pack-info').querySelectorAll('.btn').forEach((b) => { b.disabled = false; });

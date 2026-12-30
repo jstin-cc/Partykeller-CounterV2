@@ -90,6 +90,11 @@ als dieselbe Person. Vorher entstehen in `backups/`
 `<bereich>-mitnehmen-vor-import-…json` (an derselben Stelle hochladen). Beide
 PCs brauchen eine Version mit diesem Reiter.
 
+Eine **reine Fragendatei** (D-162: gleiches Format, `quiz.add: true`, sonst
+leer) lädt man an derselben Stelle hoch. Ihre Sätze kommen zu den eigenen
+dazu, nur ein Satz mit gleicher `id` wird ersetzt; alles andere bleibt. Steht
+das Quiz noch auf der Probe, spielt es danach den neuen Satz.
+
 ## Teams
 
 Die Gäste bleiben mit ihren normalen Konten angemeldet, die Spielleitung

@@ -41,6 +41,9 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-30: **Fragendateien hochladen** (D-162) im Reiter „Mitnehmen“,
+sie kommen zu den eigenen Fragensätzen dazu.
+
 Seit 2026-12-30: **Reiter „Mitnehmen“** (D-161) auf „Spiele einrichten“:
 Vorbereitung als eine Datei herunterladen und am anderen PC einspielen.
 Geprüft mit `npm test` und im Browser zwischen zwei Servern.

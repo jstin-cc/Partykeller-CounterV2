@@ -53,7 +53,9 @@ export function parsePack(data, area) {
   if (data?.format === BACKUP_FORMAT) throw new ConfigError('Das ist eine Sicherung. Sie gehört im Admin unter „Backup einspielen“');
   if (data?.format !== PACK_FORMAT) throw new ConfigError('Das ist keine Datei aus „Mitnehmen“');
   if (data.version !== PACK_VERSION) throw new ConfigError('Diese Datei stammt aus einer anderen Version der App');
-  if (data.area !== area.id) throw new ConfigError('Diese Datei stammt aus dem anderen Bereich, bitte dort hochladen');
+  // Fragen und Orte allein gelten für beide Bereiche
+  const setup = data.cup?.teams?.length || data.cup?.games?.length;
+  if (setup && data.area !== area.id) throw new ConfigError('Diese Datei stammt aus dem anderen Bereich, bitte dort hochladen');
   const { points } = data;
   if (!Array.isArray(points) || points.length < 1 || points.length > 6 || !points.every((n) => Number.isInteger(n) && n >= 0 && n <= 100)) {
     throw new ConfigError('Datei beschädigt: Punkte');
@@ -88,16 +90,22 @@ export function parsePack(data, area) {
     players: parsed.players,
     cup: parsed.cup,
     sets: cleanQuiz(data.quiz?.sets),
+    addSets: data.quiz.add === true,
     places: cleanGeo(data.geo?.places).map((p) => ({ ...p, img: names.get(p.img) ?? '' })),
     files,
   };
 }
 
-// Fragen und Orte; was in der Datei leer ist, lässt das Vorhandene stehen
-function writeContent(dataDir, { sets, places }) {
+// Fragen und Orte; was in der Datei leer ist, lässt das Vorhandene stehen.
+// Mit `addSets` kommen Fragensätze dazu, nur gleiche ids werden ersetzt (D-162).
+function writeContent(dataDir, { sets, addSets, places }) {
   let before = null;
   try { before = fs.readFileSync(quizFile(dataDir)); } catch { /* gibt es noch nicht */ }
-  if (sets.length) saveQuiz(dataDir, { rev: loadQuiz(dataDir).rev, sets });
+  if (sets.length) {
+    const now = loadQuiz(dataDir);
+    const kept = addSets ? now.sets.filter((s) => !sets.some((x) => x.id === s.id)) : [];
+    saveQuiz(dataDir, { rev: now.rev, sets: [...kept, ...sets] });
+  }
   try {
     if (places.length) saveGeo(dataDir, { rev: loadGeo(dataDir).rev, places });
   } catch (err) {

@@ -637,6 +637,8 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   bleiben; dafür zwei Sicherungen davor. Konten werden nach Name, dann nach
   Nummer zugeordnet, sonst angelegt. Geprüft wird vor dem ersten Schreiben
   und schon beim Herunterladen. Bilder heißen nach ihrem Inhalt. (D-161)
+  Mit `quiz.add` kommen Fragensätze dazu, statt die eigenen zu ersetzen; eine
+  Datei ohne Teams und Plan gilt in beiden Bereichen. (D-162)
 - **Uhren für Ergebnis-Spiele:** `cup_games.clock` ist `none`, `down` (Timer,
   `clock_s` Sekunden), `watch` (Stoppuhr), `person` (Stoppuhr je Versuch, erst
   Person wählen) oder `teams` (gemeinsamer Start, Stopp je Team). Die Spiele
@@ -845,3 +847,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-159 | 2026-12-30 | Cup: ganzen Cup löschen, dreimal bestätigt und vorher gesichert |
 | D-160 | 2026-12-30 | Cup: Bauen mit zwei Sets, je Set eigene Plätze mit 5, 3 und 1 Punkten |
 | D-161 | 2026-12-30 | Cup: Vorbereitung als eine Datei auf einen anderen PC mitnehmen |
+| D-162 | 2026-12-30 | Cup: reine Fragendatei hochladen, kommt zu den eigenen Fragen dazu |
