@@ -82,3 +82,36 @@ test('Fehlversuche zählen je Ziel, eine andere Anmeldung löscht sie nicht', ()
   assert.ok(loginLimiter.blockedFor('ip|pk|admin') > 0);
   assert.equal(loginLimiter.blockedFor('ip|pk|konto'), null);
 });
+
+test('Ganzen Cup löschen: wie neu, vorher gesichert, ohne Sicherung bleibt alles', (t) => {
+  const ctx = testArea(t);
+  const { games, rank, players } = startCup(ctx);
+  const dir = path.join(ctx.dir, 'backups');
+  rank(games[0], [0, 1, 2, 3]);
+  ctx.cup('cupTeamUpdate', { id: ctx.snap().teams[0].id, name: 'Anders', color: 1 });
+  ctx.cup('cupSetPoints', { points: [9, 1] });
+  const before = ctx.area.cup.exportData();
+  ctx.area.backups = { now() { throw new Error('Platte voll'); } };
+  assert.throws(() => ctx.area.cup.wipe(), /Platte voll/);
+  assert.deepEqual(ctx.area.cup.exportData(), before);
+
+  ctx.area.backups = createAutoBackup(ctx.area, dir);
+  ctx.area.cup.wipe();
+  const snap = ctx.snap();
+  assert.deepEqual(snap.teams.map((x) => [x.name, x.members.length, x.total]), [['Korken', 0, 0], ['Konfetti', 0, 0], ['Kater', 0, 0], ['Wunderkerze', 0, 0]]);
+  assert.deepEqual([snap.on, snap.view, snap.points, snap.games.length, snap.games.some((g) => g.done)], [true, 'teams', [4, 3, 2, 1], 8, false]);
+  assert.ok(snap.games.every((g) => !before.games.some((x) => x.id === g.id)));   // neue Nummern
+  assert.ok(ctx.db.getPlayer(players[0].id));   // Gäste bleiben
+  // Weniger Teams und Spiele als im Startplan
+  const file0 = fs.readdirSync(dir)[0];
+  ctx.cup('cupTeamDelete', { id: snap.teams[3].id });
+  for (const g of snap.games.slice(3)) ctx.cup('cupGameDelete', { id: g.id });
+  ctx.area.backups = { now() {}, changed() {} };
+  ctx.area.cup.wipe();
+  assert.deepEqual([ctx.snap().teams.length, ctx.snap().games.length], [4, 8]);
+  const file = file0;
+  assert.match(file, /^partykeller-vor-cup-reset-.*\.json$/);
+  const saved = parseBackup(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')));
+  ctx.area.cup.restore(saved.cup, () => ctx.db.importBackup(saved));
+  assert.deepEqual(ctx.area.cup.exportData(), before);
+});

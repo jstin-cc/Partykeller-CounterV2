@@ -622,6 +622,13 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   `cup_entries` (Runde leer). Ein neuer Punkt tauscht auf dem TV nur die Zahl,
   sonst finge der Equalizer neu an. Bestehende, ungewertete Pläne werden
   einmalig nach dem Namen umgestellt (`settings.cup_music_plan`). (D-156)
+- **Ganzen Cup löschen:** Knopf im Plan und auf „Spiele einrichten“
+  (`POST /<bereich>/api/cup-wipe`, nur Admin, je Bereich). Nach dem ersten
+  Tipp dreimal bestätigen im Knopf selbst, Doppeltipps zählen nicht. Weg sind
+  Teams, Zuteilung, Spielplan und Wertungen; Dateien mit Fragen und Orten
+  bleiben. Ohne vorher geschriebene Sicherung wird nichts gelöscht. Spiele
+  und Teams bekommen neue Nummern, damit offene Seiten keine alten Eingaben
+  zeigen. (D-159)
 - **Uhren für Ergebnis-Spiele:** `cup_games.clock` ist `none`, `down` (Timer,
   `clock_s` Sekunden), `watch` (Stoppuhr), `person` (Stoppuhr je Versuch, erst
   Person wählen) oder `teams` (gemeinsamer Start, Stopp je Team). Die Spiele
@@ -820,3 +827,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-156 | 2026-12-30 | Cup: Spielart Musik mit Equalizer und Live-Punkten für Lieder raten |
 | D-157 | 2026-12-30 | Cup: Rennspiel mit großer Bestenliste und Zeit zum Schlagen |
 | D-158 | 2026-12-30 | Cup: Rennspiel zählt die Zeiten eines Teams zusammen statt des Durchschnitts |
+| D-159 | 2026-12-30 | Cup: ganzen Cup löschen, dreimal bestätigt und vorher gesichert |

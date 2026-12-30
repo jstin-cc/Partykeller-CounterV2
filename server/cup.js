@@ -253,6 +253,26 @@ export function createCup(area, { sqlite, dataDir }) {
     }
   }
 
+  // Ganzen Cup löschen (D-159): Teams, Zuteilung, Spielplan und Wertungen, wie
+  // beim ersten Einschalten. Eigene Fragen und Orte liegen in Dateien und
+  // bleiben. Vorher entsteht eine Sicherung; klappt die nicht, bleibt alles.
+  function wipe() {
+    area.backups?.now('vor-cup-reset');
+    stopQuizTimer(); quiz = null; ts = null;
+    sqlite.transaction(() => {
+      // Neue Nummern: Sonst hielten offene Seiten alte Eingaben für die der
+      // neuen Spiele
+      const tables = ['cup_teams', 'cup_games'].map((t) => [t, sqlite.prepare(`SELECT COALESCE(MAX(id), 0) AS n FROM ${t}`).get().n]);
+      for (const [t] of tables) sqlite.prepare(`DELETE FROM ${t}`).run();   // der Rest fällt mit weg
+      seedIfEmpty();
+      for (const [t, n] of tables) sqlite.prepare(`UPDATE ${t} SET id = id + ?`).run(n + 100);   // Abstand, sonst stoßen die Nummern beim Verschieben zusammen
+      db.setSetting('cup_points', DEFAULT_POINTS.join(','));
+      db.setSetting('cup_current', '');
+      db.setSetting('cup_view', 'teams');
+    })();
+    broadcast();
+  }
+
   // Eigene Fragen verdrängen die Probe (D-153): Ein Quiz, das noch auf dem
   // Probesatz steht oder dessen Satz weg ist, bekommt den ersten eigenen.
   // Angefangene und gewertete Quizspiele bleiben, wie sie sind.
@@ -1096,5 +1116,5 @@ export function createCup(area, { sqlite, dataDir }) {
   // Sätze, die ein Quiz im Plan benutzt
   const quizUsed = () => [...new Set(st.games.all().filter((g) => g.kind === 'quiz').map((g) => g.quiz_set))];
 
-  return { handlers, snapshot, isOn, dataDir, geoImage, quizUsed, changeContent, exportData, restore };
+  return { handlers, snapshot, isOn, dataDir, geoImage, quizUsed, changeContent, wipe, exportData, restore };
 }

@@ -37,7 +37,13 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
   - **Plan:** Punkte je Platz (Standard 4 · 3 · 2 · 1), Spielplan mit Art,
     Wertung, Einheit, beim Quiz dem Fragensatz und bei Ergebnis-Spielen der
     Uhr (beim Timer mit den Minuten);
-    „Alle Wertungen löschen“ (Teams und Plan bleiben).
+    „Alle Wertungen löschen“ (Teams und Plan bleiben) und „Ganzen Cup
+    löschen“ (D-159): nach dem ersten Tipp dreimal bestätigen, dann sind
+    Teams, Zuteilung, Spielplan und Wertungen wie beim ersten Einschalten.
+    Eigene Fragen und Orte, Gäste und Getränke bleiben. Vorher entsteht
+    `backups/<bereich>-vor-cup-reset-<zeit>.json` neben der Datenbank,
+    einspielbar im Admin (setzt dann auch die Getränke auf diesen Stand).
+    Derselbe Knopf steht auf „Spiele einrichten“.
 - **Spiele einrichten** (`/<bereich>/spiele`, D-153): eigene Orte für den Geo
   Guesser und eigene Quizfragen direkt im Browser, siehe unten. Erreichbar
   aus dem Admin (auch bei ausgeschaltetem Cup) und aus dem Plan, nur mit

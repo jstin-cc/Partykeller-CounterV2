@@ -237,6 +237,17 @@ function createApiRouter(area) {
     res.sendFile(img.file, { root: img.root });
   });
 
+  // Ganzen Cup dieses Bereichs löschen (D-159), aus Spielleitung und „Spiele einrichten“
+  router.post('/cup-wipe', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    if (req.body?.confirm !== 'CUP') return res.status(400).json({ error: 'Bestätigung fehlt' });
+    try { area.cup.wipe(); } catch (err) {
+      console.error(`[${area.id}] Cup löschen fehlgeschlagen: ${err.message}`);
+      return res.status(500).json({ error: 'Nichts gelöscht: Sicherung oder Löschen hat nicht geklappt' });
+    }
+    res.json({ ok: true });
+  });
+
   // Persönliche Statistik + Achievements fürs Nutzer-Dashboard
   router.get('/players/:id/stats', (req, res) => {
     if (!db.getPlayer(req.params.id)) return res.status(404).json({ error: 'Nutzer nicht gefunden' });

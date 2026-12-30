@@ -38,6 +38,7 @@ select.field { cursor: pointer; }
 }
 .switch:checked { background: var(--accent); border-color: var(--accent); }
 .switch:checked::after { transform: translateX(20px); background: var(--accent-ink); }
+.wipe-note { margin: 0; font-size: var(--fs-13); line-height: 1.4; color: var(--ink-muted); }
 .btn.armed { --btn-bg: var(--danger); --btn-ink: var(--lando-black); --btn-line: var(--danger); }
 .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 

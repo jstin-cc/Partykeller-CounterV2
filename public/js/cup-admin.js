@@ -60,3 +60,39 @@ export function toast(text) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4000);
 }
+
+// Ganzen Cup löschen (D-159): nach dem ersten Tipp dreimal bestätigen, der
+// Knopf zählt mit. Zu schnelle Tipps zählen nicht, nach 5 s Ruhe ist er wieder aus.
+export function mountWipe(btn, getToken, onDone) {
+  const label = btn.textContent;
+  let left = 0, last = 0, timer = 0, busy = false;
+  const off = () => { left = 0; btn.textContent = label; btn.classList.remove('armed'); };
+  btn.addEventListener('click', async () => {
+    if (busy || Date.now() - last < 400) return;
+    last = Date.now();
+    clearTimeout(timer);
+    left = left ? left - 1 : 3;
+    if (left) {
+      btn.classList.add('armed');
+      btn.textContent = left === 3 ? 'Wirklich? Noch 3-mal tippen' : `Noch ${left}-mal tippen`;
+      timer = setTimeout(off, 5000);
+      return;
+    }
+    busy = true;
+    try {
+      const res = await fetch(`${AREA.base}/api/cup-wipe`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getToken()}` },
+        body: JSON.stringify({ confirm: 'CUP' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? `Fehler ${res.status}`);
+      toast('Der Cup ist gelöscht');
+      onDone?.();
+    } catch (err) {
+      toast(err instanceof TypeError ? 'Keine Verbindung, nichts gelöscht' : err.message);
+    }
+    busy = false;
+    off();
+  });
+}
