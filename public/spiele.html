@@ -27,6 +27,7 @@
   .item .btn:disabled { opacity: 0.3; }
   .hint { padding: 20px; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
   .foot { margin-top: 12px; }
+  .wipe { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
   input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
   label.btn:focus-within, .thumb:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
 
@@ -125,6 +126,12 @@
       </div>
 
       <p class="eyebrow foot">Gilt für Partykeller und Youngstars</p>
+
+      <section class="wipe">
+        <span class="eyebrow">Cup zurücksetzen</span>
+        <button id="wipe" type="button" class="btn btn--danger">Ganzen Cup löschen</button>
+        <p class="wipe-note" id="wipe-note"></p>
+      </section>
     </div>
   </div>
 </div>
@@ -132,7 +139,7 @@
 
 <script type="module">
 import { AREA } from './js/area.js';
-import { armed, toast, savedToken, mountLogin } from './js/cup-admin.js';
+import { armed, toast, savedToken, mountLogin, mountWipe } from './js/cup-admin.js';
 import { esc } from './js/cup-ui.js';
 import { icon } from './js/icons.js';
 import { project, WORLD_W, WORLD_H, pin } from './js/cup-world.js';
@@ -468,6 +475,9 @@ async function load() {
   drawPlaces();
   drawQuiz();
 }
+mountWipe($('wipe'), () => token);
+$('wipe-note').textContent = `Löscht Teams, Zuteilung, Spielplan und Wertungen im Bereich ${AREA.label}. Eigene Fragen und Orte bleiben.`;
+
 const login = mountLogin((t) => { token = t; load(); });
 if (token) load(); else login.show();
 </script>

@@ -254,7 +254,7 @@
             <div class="ts-set">
               <label><span class="lbl">Neues Spiel</span><input id="new-name" class="field field--sm" maxlength="24"></label>
               <select id="new-kind" class="field field--sm" style="width:auto">
-                <option value="result">Ergebnis</option><option value="quiz">Quiz</option><option value="timestop">Time Stop</option><option value="geo">Geo Guesser</option>
+                <option value="result">Ergebnis</option><option value="quiz">Quiz</option><option value="timestop">Time Stop</option><option value="geo">Geo Guesser</option><option value="music">Musik</option>
               </select>
               <button id="new-add" type="button" class="btn btn--icon" aria-label="Spiel hinzufügen"><span class="i-plus"></span></button>
             </div>
@@ -262,6 +262,8 @@
           <section class="blk">
             <span class="eyebrow">Alles zurücksetzen</span>
             <button id="reset-all" type="button" class="btn btn--danger">Alle Wertungen löschen</button>
+            <button id="wipe" type="button" class="btn btn--danger">Ganzen Cup löschen</button>
+            <p class="wipe-note">Der ganze Cup: Teams, Zuteilung, Spielplan und Wertungen. Eigene Fragen und Orte bleiben.</p>
           </section>
         </div>
       </div>
@@ -272,7 +274,7 @@
 
 <script type="module">
 import { AREA } from './js/area.js';
-import { armed, toast, savedToken, mountLogin } from './js/cup-admin.js';
+import { armed, toast, savedToken, mountLogin, mountWipe } from './js/cup-admin.js';
 import { connectState } from './js/ws-client.js';
 import { initNotches } from './js/lando.js';
 import {
@@ -1032,6 +1034,8 @@ $('new-add').addEventListener('click', () => {
 $('reset-all').addEventListener('click', (e) => {
   if (armed(e.currentTarget, 'Wirklich alle löschen?')) send({ type: 'cupResetAll', confirm: 'CUP' });
 });
+
+mountWipe($('wipe'), () => token);
 
 // --- An/aus ----------------------------------------------------------------
 $('on').addEventListener('change', (e) => {
