@@ -89,7 +89,7 @@ test('Ein laufendes Quiz behält seinen Satz, wenn die Datei verschwindet', (t) 
 function playAll(ctx, orders) {
   ctx.snap().games.filter((g) => !g.bonus).forEach((g, i) => {
     const ids = ctx.snap().teams.map((x) => x.id);
-    ctx.cup('cupGameUpdate', { id: g.id, name: g.name, kind: 'result', scoring: 'place', unit: '' });
+    ctx.cup('cupGameUpdate', { id: g.id, name: g.name, kind: 'result', scoring: 'place', unit: '', clock: 'none' });
     ctx.cup('cupResultSave', { gameId: g.id, results: orders(i).map((t, k) => ({ teamId: ids[t], place: k + 1 })) });
   });
 }

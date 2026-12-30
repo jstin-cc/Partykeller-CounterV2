@@ -103,6 +103,13 @@
   .att .nm { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .att .d { font-weight: 800; }
 
+  /* Uhren der Ergebnis-Spiele */
+  .ck { font-size: var(--fs-64); font-weight: 900; line-height: 1; letter-spacing: var(--track-display); }
+  .ck.over { color: var(--danger); }
+  .val--t .field { width: 104px; }
+  .val .btn { min-width: 104px; }
+  .val .btn--icon { min-width: 0; }
+
   /* Stand */
   .tot { display: grid; grid-template-columns: 32px 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
   .tot:first-child { border-top: none; }
@@ -150,7 +157,9 @@
   .pg-f .wide { grid-column: 1 / -1; }
   .pg-f .warn, .pg-f .note { grid-column: 1 / -1; }
   .eyebrow.warn { color: var(--danger); }
-  @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } }
+  @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } .pg-f .clk { grid-column: 1; } }
+  .mins { display: flex; align-items: center; gap: 8px; }
+  .mins .field { width: 72px; text-align: right; }
   .pg-tools { display: flex; gap: 8px; margin-top: 8px; }
 
   .off { padding: 24px 20px 48px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
@@ -256,7 +265,7 @@ import { initNotches } from './js/lando.js';
 import {
   teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtSec, fmtTarget, fmtValue,
   standings, currentGame, syncClock, allDone, quizLeft, fitText,
-  gameOf, teamsIn, byHand,
+  gameOf, teamsIn, byHand, serverNow, CLOCK_LABEL, isTimed, fmtDur, parseDur, clockNow,
 } from './js/cup-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -323,8 +332,12 @@ $('views').addEventListener('click', (e) => {
 // stehen.
 const liveBusy = () => {
   const L = cup.live;
+  if (L?.kind === 'clock') return clockNow(L).running;
   return (L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle';
 };
+// Solange Zeiten gestoppt werden, ist das Ergebnis nicht fertig; beim Timer
+// darf früher gewertet werden
+const timing = () => cup.live?.kind === 'clock' && cup.live.mode !== 'down' && clockNow(cup.live).running;
 // Geo Guesser: je Ort Bild → Karte → Auflösung, nach dem letzten Ort (oder
 // nach „Hier aufhören“) wird gewertet. Ohne brauchbare Orte bleibt nur das Werten.
 const geoEnd = new Set();     // „Spiel:Ort“, nach dem Schluss ist
@@ -344,7 +357,7 @@ function scoreStep(g) {
     if (g.done && !editing.has(g.id)) return null;
     const geo = g.done ? null : geoNext(g, L);
     if (geo) return geo;
-    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g), run: () => saveResult(g) };
+    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing(), run: () => saveResult(g) };
   }
   if (g.done) return null;
   const finish = () => send({ type: 'cupFinish', gameId: g.id });
@@ -429,32 +442,45 @@ function resultList(g) {
 
 function draftFor(g) {
   if (!drafts.has(g.id)) {
-    drafts.set(g.id, new Map(g.results.map((r) => [r.teamId, g.scoring === 'place' ? r.place : String(r.value ?? '').replace('.', ',')])));
+    drafts.set(g.id, new Map(g.results.map((r) => [r.teamId, g.scoring === 'place' ? r.place : isTimed(g) ? fmtValue(g, r.value) : String(r.value ?? '').replace('.', ',')])));
   }
   return drafts.get(g.id);
 }
+// Eingetragener Wert; bei gestoppten Zeiten füllt die Uhr aus, was niemand
+// von Hand überschrieben hat
+function entry(g, teamId) {
+  const d = draftFor(g);
+  if (d.has(teamId)) return d.get(teamId);
+  const ms = !g.done && isTimed(g) && cup.live?.gameId === g.id ? cup.live.times?.[teamId] : null;
+  return ms == null ? undefined : fmtDur(ms);
+}
 
 function resultForm(g) {
-  const d = draftFor(g);
   const teams = teamsIn(cup, g);
   const n = teams.length;
+  const L = !g.done && cup.live?.kind === 'clock' && cup.live.mode === 'teams' ? cup.live : null;
   const rows = teams.map((t) => {
     const input = g.scoring === 'place'
-      ? `<div class="places" data-team="${t.color}">${Array.from({ length: n }, (_, i) => `<button type="button" data-place="${i + 1}" data-tid="${t.id}" class="${d.get(t.id) === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div>`
-      : `<div class="val"><input class="field field--sm num" inputmode="decimal" data-tid="${t.id}" value="${esc(d.get(t.id) ?? '')}"><span class="u">${esc(g.unit)}</span></div>`;
+      ? `<div class="places" data-team="${t.color}">${Array.from({ length: n }, (_, i) => `<button type="button" data-place="${i + 1}" data-tid="${t.id}" class="${entry(g, t.id) === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div>`
+      : L?.phase === 'running' && L.teams.includes(t.id) && L.times[t.id] == null
+        ? `<div class="val"><button type="button" class="btn" data-ck="stop" data-tid="${t.id}">Stopp</button></div>`
+        : isTimed(g)
+          ? `<div class="val val--t">${L?.times[t.id] != null ? `<button type="button" class="btn btn--icon btn--ghost" data-ck="resume" data-tid="${t.id}" aria-label="Stopp von ${esc(t.name)} zurücknehmen">×</button>` : ''}
+            <input class="field field--sm num" inputmode="text" data-tid="${t.id}" value="${esc(entry(g, t.id) ?? '')}" placeholder="0:00,00" aria-label="Zeit ${esc(t.name)}"></div>`
+          : `<div class="val"><input class="field field--sm num" inputmode="decimal" data-tid="${t.id}" value="${esc(entry(g, t.id) ?? '')}"><span class="u">${esc(g.unit)}</span></div>`;
     return `<div class="trow">${teamMark(t)}<span class="nm">${esc(t.name)}</span>${input}</div>`;
   }).join('');
   return `<div class="rows" id="rf">${rows}</div>`;
 }
 // Beim Bonus müssen alle Teams im Gleichstand eingetragen sein
 const draftFilled = (g) => {
-  const filled = teamsIn(cup, g).filter((t) => String(draftFor(g).get(t.id) ?? '').trim() !== '').length;
+  const filled = teamsIn(cup, g).filter((t) => String(entry(g, t.id) ?? '').trim() !== '').length;
   return g.bonus ? filled === g.teams.length : filled > 0;
 };
 
 function saveResult(g) {
   // Ohne inzwischen gelöschte (beim Bonus: nicht beteiligte) Teams
-  const d = new Map([...draftFor(g)].filter(([teamId]) => teamsIn(cup, g).some((t) => t.id === teamId)));
+  const d = new Map(teamsIn(cup, g).map((t) => [t.id, entry(g, t.id)]).filter(([, v]) => v !== undefined));
   let results;
   if (g.scoring === 'place') {
     results = [...d].map(([teamId, place]) => ({ teamId, place }));
@@ -462,13 +488,68 @@ function saveResult(g) {
     results = [];
     for (const [teamId, txt] of d) {
       if (String(txt).trim() === '') continue;
-      const value = Number(String(txt).replace(',', '.'));
+      const value = isTimed(g) ? parseDur(txt) : Number(String(txt).replace(',', '.'));
       if (!Number.isFinite(value)) { toast(`Ungültiger Wert bei ${teamById(teamId)?.name ?? 'Team'}`); return; }
       results.push({ teamId, value });
     }
   }
   if (!results.length) { toast('Noch nichts eingetragen'); return; }
   send({ type: 'cupResultSave', gameId: g.id, results, ref: `save${g.id}` });
+}
+
+// Uhr eines Ergebnis-Spiels: oben Zeit und Knöpfe, darunter die Wertung
+function clockPanel(g) {
+  const L = cup.live?.kind === 'clock' ? cup.live : null;
+  if (!L) return resultForm(g);
+  const { phase, running } = clockNow(L);
+  const person = L.mode === 'person';
+  const t = person && L.playerId ? teamById(L.teamId) : null;
+  const status = { idle: person ? 'Wer spielt?' : 'Bereit', ready: 'Bereit', running: 'Läuft', paused: 'Pause', stopped: 'Gestoppt', over: 'Zeit um' }[phase];
+  const btn = (act, label, cls = '') => `<button type="button" class="btn btn--lg${cls}" data-ck="${act}">${label}</button>`;
+  const acts = [];
+  if (person) {
+    if (phase === 'ready') acts.push(btn('start', 'Start'));
+    if (running) acts.push(btn('stop', 'Stopp'));
+    if (phase === 'ready' || running) acts.push(btn('reset', 'Abbrechen', ' btn--ghost'));
+  } else {
+    if (running) acts.push(btn('pause', 'Pause', L.mode === 'teams' ? ' btn--ghost' : ''));
+    else if (phase === 'idle' || phase === 'paused') acts.push(btn('start', phase === 'idle' ? 'Start' : 'Weiter'));
+    if (phase !== 'idle' && !running) acts.push(btn('reset', 'Zurücksetzen', ' btn--ghost'));
+  }
+  return `
+    <div class="live">
+      <div class="live-top"><span class="eyebrow">${status}</span>${t ? `<span class="chip" data-team="${t.color}"><span class="tdot"></span>${esc(t.name)}</span>` : ''}</div>
+      ${t ? `<span class="big">${esc(L.name)}</span>` : ''}
+      <span class="ck num${phase === 'over' ? ' over' : ''}" id="ck">${clockText(L)}</span>
+      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
+    </div>
+    ${person ? personPicker(L, running || phase === 'ready') : ''}
+    ${resultForm(g)}`;
+}
+const clockText = (L) => {
+  const { ms, running } = clockNow(L);
+  if (L.mode === 'down') { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  // läuft: Zehntel genügen, stehend auf die Hundertstel
+  return running ? fmtDur(ms).slice(0, -1) : fmtDur(ms);
+};
+// Wer als Nächstes spielt (Vorschlag wie bei Time Stop), alle zum Antippen
+// und die gefahrenen Zeiten
+function personPicker(L, busy) {
+  const count = new Map();
+  for (const a of L.attempts) count.set(a.playerId, (count.get(a.playerId) ?? 0) + 1);
+  const sug = busy ? null : nextCaller(L);
+  const who = cup.teams.filter((t) => t.members.length).map((t) => `
+    <div class="who-team">${teamMark(t)}${t.members.map((m) => `<button type="button" class="btn btn--sm btn--quiet who-p" data-ck="call" data-pid="${esc(m.id)}"${busy ? ' disabled' : ''}>${esc(m.name)}${count.get(m.id) ? `<span class="c num">${count.get(m.id)}</span>` : ''}</button>`).join('')}</div>`).join('');
+  const rows = [...L.attempts].sort((a, b) => a.ms - b.ms).map((a) => {
+    const t = teamById(a.teamId);
+    return `<div class="att"${t ? ` data-team="${t.color}"` : ''}><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span></span>
+      <span class="d num">${fmtDur(a.ms)}</span><button type="button" class="btn btn--icon btn--sm btn--ghost" data-del="${a.id}" aria-label="Zeit löschen">×</button></div>`;
+  }).join('');
+  return `${sug ? `<button type="button" class="btn btn--lg btn--block ts-next" data-ck="call" data-pid="${esc(sug.m.id)}">${esc(sug.m.name)} ist dran
+    <span class="chip" data-team="${sug.t.color}"><span class="tdot"></span>${esc(sug.t.name)}</span></button>` : ''}
+    ${who ? `<div class="who">${who}</div>` : '<span class="eyebrow warn">Noch niemand im Team</span>'}
+    ${rows ? `<div class="rows">${rows}</div>` : ''}
+    <span class="eyebrow">Zeit je Team</span>`;
 }
 
 function geoPanel(g) {
@@ -599,7 +680,8 @@ function drawGame() {
   const el = $('game');
   if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
   const live = cup.live;
-  const sig = JSON.stringify([cup.view, cup.games.indexOf(g), cup.games.length, g, live && { ...live, endsAt: undefined }, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
+  const clk = live?.kind === 'clock' ? clockNow(live).phase : null;   // der Timer läuft hier ab, ohne Nachricht vom Server
+  const sig = JSON.stringify([cup.view, cup.games.indexOf(g), cup.games.length, g, live && { ...live, endsAt: undefined }, clk, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
     byHand(g) ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id), g.kind === 'geo' ? [cup.geo, geoEnd.has(geoKey(g))] : null]);
   let body;
   if (g.done && !byHand(g)) body = resultList(g);
@@ -607,6 +689,7 @@ function drawGame() {
   else if (g.kind === 'timestop') body = tsPanel(g);
   else if (g.done && !editing.has(g.id)) body = resultList(g);
   else if (g.kind === 'geo' && !g.done) body = geoPanel(g);
+  else if (!g.done && g.clock !== 'none') body = clockPanel(g);
   else body = resultForm(g);
   let doneActs = '';
   if (g.done && byHand(g) && editing.has(g.id)) {
@@ -631,6 +714,7 @@ function drawGame() {
   () => { fitText(el); initNotches(el.parentElement); });
 }
 
+let lastClock = 0;
 $('game').addEventListener('click', (e) => {
   const g = currentGame(cup);
   if (!g) return;
@@ -655,6 +739,17 @@ $('game').addEventListener('click', (e) => {
   if (act === 'cupQuizStart' && g.quizSet === 'probe' && !cup.live?.asked
     && !armed(e.target.closest('[data-act]'), 'Mit Probefragen starten?')) return;
   if (act) { send({ type: act }); return; }
+  const ck = e.target.closest('[data-ck]');
+  if (ck) {
+    const what = ck.dataset.ck;
+    // Doppeltipp auf Start träfe sonst gleich Stopp oder Pause
+    if (Date.now() - lastClock < 400) return;
+    if (what === 'reset' && ck.textContent !== 'Abbrechen' && !armed(ck, 'Wirklich zurücksetzen?')) return;
+    lastClock = Date.now();
+    if (document.activeElement?.matches('input')) document.activeElement.blur();
+    send({ type: 'cupClock', gameId: g.id, act: what, at: serverNow(), playerId: ck.dataset.pid, teamId: ck.dataset.tid ? Number(ck.dataset.tid) : undefined });
+    return;
+  }
   if (e.target.closest('[data-geo-back]')) { send(geoTo(cup.live.step - 1)); return; }
   if (e.target.closest('[data-geo-end]')) { if (!geoEnd.delete(geoKey(g))) geoEnd.add(geoKey(g)); render(); return; }
   if (e.target.closest('#rf-edit')) { editing.add(g.id); render(); return; }
@@ -729,6 +824,14 @@ function drawTotals() {
   paint($('totals'), sig, table.map((t) => `
     <div class="tot"><span class="pl num">${t.place}</span>${teamMark(t)}<span class="nm">${esc(t.name)}</span><span class="p num">${t.total}</span></div>`).join(''));
 }
+
+// Laufende Uhr; ist der Timer um, ändern sich auch Status und Knöpfe
+setInterval(() => {
+  const L = cup?.live;
+  if (L?.kind !== 'clock' || !L.from) return;
+  if ($('ck')) $('ck').textContent = clockText(L);
+  if (L.mode === 'down' && L.phase === 'running' && clockNow(L).phase === 'over') { drawGame(); drawNext(); }
+}, 100);
 
 // Restzeit der offenen Quizfrage
 setInterval(() => {
@@ -818,7 +921,9 @@ function drawPlan() {
             : g.kind === 'quiz'
               ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.some((s) => s.id === g.quizSet) ? '' : `<option value="${esc(g.quizSet)}" selected>Fragensatz fehlt</option>`}${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}${s.bad ? ` (${s.bad} unvollständig)` : ''}</option>`).join('')}</select>${cup.quizBroken ? '<span class="eyebrow warn">cup-quiz.json ist fehlerhaft</span>' : ''}`
               : `<span class="field field--sm fixed">${SCORING_LABEL[g.scoring]}</span>`}
-          <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit">
+          <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit"${isTimed(g) ? ' hidden' : ''}>
+          ${g.kind === 'result' ? `<select class="field field--sm clk${g.clock === 'down' ? '' : ' wide'}" data-f="clock" aria-label="Uhr">${Object.entries(CLOCK_LABEL).map(([k, l]) => `<option value="${k}"${g.clock === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
+            ${g.clock === 'down' ? `<label class="mins"><input class="field field--sm num" data-f="mins" inputmode="decimal" value="${fmtNum(g.clockSeconds / 60)}" aria-label="Minuten"><span class="lbl">Minuten</span></label>` : ''}` : ''}
           ${g.kind === 'geo' ? `<span class="eyebrow note${geoNote().warn ? ' warn' : ''}">${geoNote().text}</span>` : ''}
         </div>
         <div class="pg-tools">
@@ -836,9 +941,12 @@ $('plan').addEventListener('change', (e) => {
   const v = (f) => row.querySelector(`[data-f="${f}"]`)?.value;
   const name = v('name').trim();
   if (!name) { toast('Spielname fehlt'); return; }
+  const mins = v('mins') === undefined ? null : Number(v('mins').replace(',', '.'));
+  if (mins !== null && !(mins >= 0.5 && mins <= 180)) { toast('Timer: 0,5 bis 180 Minuten'); return; }
   send({
     type: 'cupGameUpdate', id: g.id, name, kind: v('kind') ?? g.kind, scoring: v('scoring') ?? g.scoring,
     unit: v('unit'), quizSet: v('quizSet') ?? g.quizSet,
+    clock: v('clock') ?? g.clock, clockSeconds: mins === null ? g.clockSeconds : Math.round(mins * 60),
   });
   if (e.target.tagName === 'SELECT') e.target.blur();
 });
@@ -895,6 +1003,13 @@ function start() {
       for (const g of msg.games ?? []) {
         const old = cup?.games?.find((x) => x.id === g.id);
         if (old && (old.done !== g.done || old.scoring !== g.scoring || JSON.stringify(old.results) !== JSON.stringify(g.results))) { drafts.delete(g.id); editing.delete(g.id); }
+      }
+      // Neu gestoppte Zeit schlägt eine vorher eingetippte
+      const was = cup?.live, L = msg.live;
+      if (L?.kind === 'clock' && was?.kind === 'clock' && was.gameId === L.gameId) {
+        for (const id of new Set([...Object.keys(was.times), ...Object.keys(L.times)])) {
+          if (was.times[id] !== L.times[id]) drafts.get(L.gameId)?.delete(Number(id));
+        }
       }
       cup = msg;
       syncClock(cup);

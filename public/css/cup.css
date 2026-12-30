@@ -292,6 +292,29 @@
 .cv-ts-verdict.bull .dv { color: var(--accent); }
 
 /* --- Quiz: Anlauf und Weiter-Anzeige --- */
+/* Uhren der Ergebnis-Spiele (D-154): Timer, Stoppuhr, Stoppuhr je Team über
+   die ganze Breite; je Person im Aufbau von Time Stop */
+.cv-ts-clock em { font-style: normal; display: inline-block; width: 0.32em; text-align: center; }
+.cv-ck { display: flex; flex-direction: column; gap: 32px; }
+.cv-ck-head { display: flex; align-items: center; justify-content: space-between; gap: 48px; }
+.cv-ck-head h2 { flex: 1; min-width: 0; font-size: 96px; line-height: 0.9; }
+.cv-ts-state { flex: none; }
+.cv-ck-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 56px; }
+.cv-ck .cv-ts-clock { font-size: 460px; }
+.cv-ck-bar { position: relative; height: 20px; border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+.cv-ck-bar i { position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); background: var(--accent); border-radius: 10px; }
+.cv-ck.idle .cv-ts-clock, .cv-ck.idle .cv-ts-clock .frac, .cv-ts.cv-ck--person.idle .cv-ts-clock, .cv-ts.cv-ck--person.idle .cv-ts-clock .frac { color: var(--ink-faint); }
+.cv-ts.paused .cv-ts-clock, .cv-ts.paused .cv-ts-clock .frac { color: var(--ink-muted); }
+.cv-ck.over .cv-ts-clock { color: var(--danger); animation: cup-blink 1s ease-in-out infinite; }
+.cv-ts.over .cv-ts-state { background: var(--danger); border-color: var(--danger); color: var(--lando-black); }
+.cv-pt-time { min-height: 56px; font-size: 60px; font-weight: 900; line-height: 56px; letter-spacing: var(--track-display); }
+.cv-pt-time small { font-size: 24px; font-weight: 700; letter-spacing: 0; color: var(--ink-muted); }
+.cv-pt-time span + small { margin-left: 16px; }
+.cv-pt.stopped { background: color-mix(in srgb, var(--tc) 14%, var(--surface)); }
+.cv-ck--person .cv-ts-clock { font-size: 380px; }
+.cv-ck-list .cv-ts-att { grid-template-columns: 32px 14px minmax(0, 1fr) 140px; }
+.cv-ck-rank { min-height: 48px; text-align: center; }
+.cv-ck-rank b { font-size: 48px; font-weight: 800; line-height: 1; }
 @keyframes cup-blink { 50% { opacity: 0.45; } }
 .cv-cd { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
 .cv-cd .eyebrow { font-size: 28px; color: var(--accent-text); }

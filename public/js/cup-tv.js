@@ -1,7 +1,7 @@
 import {
   teamMark, esc, ICON_OK, ICON_BAD, KIND_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
   standings, standingsBefore, lastDone, currentGame, syncClock, serverNow, allDone, quizLeft, fitText,
-  gameNo, gameCount, gameOf, teamsIn,
+  gameNo, gameCount, gameOf, teamsIn, isTimed, fmtDur, clockNow,
 } from './cup-ui.js';
 import { gameArt } from './cup-art.js';
 import { mountGeo } from './cup-geo.js';
@@ -192,7 +192,7 @@ export function mountCupTv(root) {
         </div>
         <div class="cv-rows">${rows.map((r, i) => {
           const t = team(r.teamId);
-          const val = g.scoring === 'place' ? '' : g.kind === 'timestop'
+          const val = g.scoring === 'place' ? '' : isTimed(g) ? fmtValue(g, r.value) : g.kind === 'timestop'
             ? `${fmtNum(r.value)}<small>s daneben</small>` : `${fmtNum(r.value)}${g.unit ? `<small>${esc(g.unit)}</small>` : ''}`;
           return `<div class="cv-rr cv-in${r.place === 1 ? ' lead' : ''}" data-team="${t.color}" style="--rh:${rh}px">
             <span class="pos num">${r.place}</span><span class="strip"></span>
@@ -316,6 +316,70 @@ export function mountCupTv(root) {
       </div>`;
   }
 
+  // --- Uhren der Ergebnis-Spiele (D-154) ---
+  // Timer in ganzen Sekunden (aufgerundet, 0:00 heißt vorbei), Stoppuhren mit
+  // Hundertsteln
+  function durHtml(L, ms) {
+    if (L.mode === 'down') {
+      const s = Math.ceil(ms / 1000);
+      return `<span class="sec">${digits(`${Math.floor(s / 60)}`)}<em>:</em>${digits(pad2(s % 60))}</span>`;
+    }
+    const cs = Math.round(ms / 10);   // wie fmtDur, sonst zeigt das Handy eine andere Zeit
+    return `<span class="sec">${digits(`${Math.floor(cs / 6000)}`)}<em>:</em>${digits(pad2(Math.floor(cs / 100) % 60))}</span><span class="frac">,${digits(pad2(cs % 100))}</span>`;
+  }
+  const CLOCK_STATE = { idle: 'Bereit', ready: 'Bereit', running: 'Läuft', paused: 'Pause', stopped: 'Gestoppt', over: 'Zeit um' };
+
+  function vClock(g) {
+    const L = cup.live;
+    const { ms, phase } = clockNow(L);
+    const team = (id) => cup.teams.find((t) => t.id === id);
+    const state = `<span class="cv-ts-state vtn" style="--vtn:ck-state">${CLOCK_STATE[phase]}</span>`;
+    const clock = `<div class="cv-ts-clock num vtn" style="--vtn:ck-clock" id="cv-ck">${durHtml(L, ms)}</div>`;
+    if (L.mode === 'person') {
+      const caller = L.playerId ? team(L.teamId) : null;
+      const ranked = [...L.attempts].sort((a, b) => a.ms - b.ms);
+      const rank = phase === 'stopped' ? ranked.findIndex((a) => a.id === L.attemptId) + 1 : 0;
+      return `
+        <div class="cv-ts cv-ck--person ${phase}">
+          <div class="cv-ts-l">
+            <h2 class="t-impact cv-in" data-fit style="font-size:96px">${esc(g.name)}</h2>
+            <div class="cv-ts-list cv-ck-list">${ranked.slice(0, 9).map((a, i) => {
+              const t = team(a.teamId);
+              return t ? `<div class="cv-ts-att${a.id === L.attemptId ? ' fresh' : ''} vtn" style="--vtn:ck-att-${a.id}" data-team="${t.color}"><span class="p">${i + 1}.</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num d">${fmtDur(a.ms)}</span></div>` : '';
+            }).join('')}</div>
+          </div>
+          <div class="cv-ts-main">
+            <div class="cv-ts-head cv-in">
+              ${caller ? `<div class="cv-ts-who vtn" style="--vtn:ck-who-${L.playerId}" data-team="${caller.color}">${teamMark(caller)}<div><span class="eyebrow">${esc(caller.name)}</span><b data-fit>${esc(L.name)}</b></div></div>` : '<span></span>'}
+              ${caller ? state : ''}
+            </div>
+            ${clock}
+            <div class="cv-ck-rank">${rank ? `<b class="cv-in">Platz ${rank} von ${ranked.length}</b>` : ''}</div>
+          </div>
+        </div>`;
+    }
+    const playing = L.mode === 'teams' ? L.teams.map(team).filter(Boolean) : teamsIn(cup, g).filter((t) => g.bonus || t.members.length);
+    const list = playing.length ? playing : teamsIn(cup, g);
+    const place = (id) => 1 + Object.entries(L.times).filter(([k, v]) => list.some((t) => t.id === Number(k)) && v < L.times[id]).length;
+    return `
+      <div class="cv-ts cv-ck ${phase}">
+        <div class="cv-ck-head cv-in">
+          <h2 class="t-impact" data-fit>${esc(g.name)}</h2>${state}
+        </div>
+        <div class="cv-ck-mid cv-in">${clock}
+          ${L.mode === 'down' ? `<div class="cv-ck-bar"><i id="cv-ck-fill" style="--w:${(ms / (L.seconds * 10)).toFixed(2)}%"></i></div>` : ''}</div>
+        <div class="cv-play-teams cv-in" style="--n:${list.length}">${list.map((t) => {
+          const time = L.mode === 'teams' ? L.times[t.id] : undefined;
+          return `<div class="cv-pt${time != null ? ' stopped' : ''} vtn" style="--vtn:ck-team-${t.id}" data-team="${t.color}">
+            <div class="cv-pt-top">${teamMark(t)}<b data-fit>${esc(t.name)}</b></div>
+            ${L.mode === 'teams'
+              ? `<span class="cv-pt-time num">${time != null ? `<span>${fmtDur(time)}</span><small>${place(t.id)}. Platz</small>` : phase === 'idle' ? '' : '<small>baut noch</small>'}</span>`
+              : `<span class="cv-pt-m">${esc(t.members.map((m) => m.name).join(' · '))}</span>`}
+          </div>`;
+        }).join('')}</div>
+      </div>`;
+  }
+
   // Geo Guesser läuft: Bild und Karte liegen in einer eigenen Ebene, die nie
   // neu aufgebaut wird (cup-geo.js), der Inhalt darunter ist leer
   const geoLive = () => {
@@ -329,6 +393,7 @@ export function mountCupTv(root) {
     if (g.done) return vResult(g);
     if (g.kind === 'quiz') return vQuiz(g);
     if (g.kind === 'timestop') return vTimestop();
+    if (cup.live?.kind === 'clock') return vClock(g);
     return geoLive() ? '' : vPlay(g);
   }
 
@@ -416,6 +481,19 @@ export function mountCupTv(root) {
       if (el) el.innerHTML = clockHtml(ms);
       if (fill) fill.style.setProperty('--w', `${Math.min(100, (ms / tsScale(L.target)) * 100)}%`);
       raf = requestAnimationFrame(tick);
+    } else if (L?.kind === 'clock' && L.from && curView === 'game') {
+      const { ms, phase, running } = clockNow(L);
+      const el = $('cv-ck'), fill = $('cv-ck-fill');
+      if (!el) return;
+      const html = durHtml(L, ms);
+      if (el.dataset.t !== html) { el.dataset.t = html; el.innerHTML = html; }
+      if (fill) fill.style.setProperty('--w', `${(ms / (L.seconds * 10)).toFixed(2)}%`);
+      // Der Timer läuft hier ab, ohne Nachricht vom Server
+      if (phase === 'over' && !el.closest('.over')) {
+        el.closest('.cv-ts').classList.replace('running', 'over');
+        root.querySelector('.cv-ts-state').textContent = CLOCK_STATE.over;
+      }
+      if (running) raf = requestAnimationFrame(tick);
     } else if (L?.kind === 'quiz' && L.phase === 'reveal') {
       const el = $('cv-left'), arc = $('cv-arc');
       if (el) el.textContent = '';
@@ -472,7 +550,7 @@ export function mountCupTv(root) {
       // Nachträge innerhalb eines Schritts (Team eingeloggt) ohne Animation
       const L = cup.live;
       const scene = [view, cup.current, currentGame(cup)?.done, !!geoLive()].join('|');
-      const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId].join('|');
+      const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId, L?.kind === 'clock' ? Object.keys(L.times).length : ''].join('|');
       const newScene = scene !== sceneKey;
       const newStep = step !== stepKey;
       sceneKey = scene;

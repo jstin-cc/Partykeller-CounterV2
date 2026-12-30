@@ -16,7 +16,7 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
   Token fragt sie das Admin-Passwort ab.
 - Drei Reiter:
   - **Spiel:** eine Karte für das aktuelle Spiel. Oben „Spiel 3 von 9“ mit
-    Pfeilen zum Blättern (gesperrt, solange Quiz oder Time Stop laufen;
+    Pfeilen zum Blättern (gesperrt, solange Quiz, Time Stop oder eine Uhr laufen;
     der TV sagt das Spiel dann an bzw. zeigt sein Ergebnis, außer er ist
     aus). Darunter die TV-Stufen des Spiels, **Ansage · Spiel · Stand**
     (gewertete mit ✓), Antippen schaltet den TV. Dann die Steuerung
@@ -35,7 +35,8 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
     per Tipp auf das Team-Zeichen neben dem Namen (nochmal tippen nimmt
     raus), Namen ohne Team sind orange.
   - **Plan:** Punkte je Platz (Standard 4 · 3 · 2 · 1), Spielplan mit Art,
-    Wertung, Einheit und beim Quiz dem Fragensatz;
+    Wertung, Einheit, beim Quiz dem Fragensatz und bei Ergebnis-Spielen der
+    Uhr (beim Timer mit den Minuten);
     „Alle Wertungen löschen“ (Teams und Plan bleiben).
 - **Spiele einrichten** (`/<bereich>/spiele`, D-153): eigene Orte für den Geo
   Guesser und eigene Quizfragen direkt im Browser, siehe unten. Erreichbar
@@ -170,6 +171,27 @@ Spiel nicht zum zuletzt gespielten.
   Probebilder, sie brauchen einen zweiten Tipp auf den Startknopf. Ist die
   Datei kaputt, lässt sich das Spiel nur noch werten.
 
+### Uhren für Spiele auf Zeit (D-154)
+
+Ergebnis-Spiele können eine Uhr haben. Sie steht groß auf dem TV, bedient
+wird sie in der Spielleitung; Uhr und Minuten stellt man im Plan ein.
+
+| Uhr | Startplan | So geht es |
+| --- | --- | --- |
+| Timer | Turmbau, 15 Minuten | Start, Pause, Weiter, Zurücksetzen; bei 0:00 „Zeit um“. Die Höhen trägt man wie bisher ein. |
+| Stoppuhr je Person | Lukas Rennspiel | Erst antippen, wer spielt (oben steht ein Vorschlag), dann Start und Stopp: Die Zeit gehört der Person und ihrem Team. |
+| Stoppuhr je Team | Blind Bauen | Ein Start für alle, dann hat jedes Team seinen eigenen Stopp-Knopf. Das × daneben nimmt einen Stopp zurück, die Zeit lief dabei weiter. |
+| Stoppuhr | Brezel rausbrechen | Start, Pause, Weiter, Zurücksetzen; die Plätze tippt man selbst an. |
+
+- **Gestoppte Zeiten füllen die Wertung aus**, weniger gewinnt. Sie lassen sich
+  überschreiben („1:23,45“ oder Sekunden).
+- **Rennen, Zeit eines Teams:** von jeder Person die beste Zeit, davon der
+  Durchschnitt. Ein zweiter Versuch schadet also nicht. „Abbrechen“ verwirft
+  die laufende Fahrt, × löscht eine gespeicherte.
+- Teams ohne zugeteilte Leute haben bei „je Team“ keinen Stopp-Knopf.
+- Ein Neustart des Servers oder neu geladene Seiten halten keine Uhr an.
+- Ein Wechsel zu einem anderen Spiel hält die Uhr an.
+
 ### Time Stop
 
 - Eine Person je Team kommt nach vorn und steht mit dem Rücken zum TV.
@@ -212,7 +234,8 @@ während Fragen und Antworten wechseln.
 
 - Server: `server/cup.js` (Tabellen `cup_teams`, `cup_members`, `cup_games`,
   `cup_results`, `cup_quiz`, `cup_attempts` je Bereich), Quiz-Sätze in
-  `server/cup-quiz.js`, Orte in `server/cup-geo.js`; das Bild kommt über
+  `server/cup-quiz.js`, Uhren in `server/cup-clock.js`, Orte in
+  `server/cup-geo.js`; das Bild kommt über
   `GET /<bereich>/api/cup-geo/<nr>`, nur für den Ort, der gerade dran ist.
 - „Spiele einrichten“: `server/cup-config.js` (liest und schreibt dieselben
   Dateien), `GET/PUT /<bereich>/api/cup-config…` und Bild-Upload nur mit
