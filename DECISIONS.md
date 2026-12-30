@@ -517,7 +517,7 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   eigenen Seite `/<bereich>/cup` (Spielleitung, Admin-Token). (D-133)
 - **Daten je Bereich:** `cup_teams` (Name, Farbe 1–6), `cup_members` (Konto →
   Team, fällt mit dem Konto weg), `cup_games` (Art `result`/`quiz`/
-  `timestop`/`geo`, Wertung `place`/`high`/`low`, Einheit, Fragensatz), `cup_results` (Platz, Wert), `cup_quiz` (Antwort je Team und
+  `timestop`/`geo`/`music`, Wertung `place`/`high`/`low`, Einheit, Fragensatz), `cup_results` (Platz, Wert), `cup_quiz` (Antwort je Team und
   Frage), `cup_attempts` (Time-Stop-Versuche). Cup-Punkte werden nicht
   gespeichert, sondern aus Platz × Punkte je Platz (`cup_points`, Standard
   4,3,2,1) gerechnet; kein Faktor je Spiel, die Spalte `mult` bleibt
@@ -597,8 +597,7 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Bonus. (D-151)
 - **Geo Guesser:** eigene Spielart `geo` mit drei Schritten je Ort (Bild,
   Weltkarte, Auflösung), geschaltet nur über den Knopf „nächster Schritt“.
-  Geraten wird analog mit Stickern auf dem Bildschirm, gewertet von Hand wie
-  ein Ergebnis-Spiel. Die Karte liegt in einer eigenen Ebene, wird einmal
+  Geraten wird analog mit Stickern auf dem Bildschirm. Die Karte liegt in einer eigenen Ebene, wird einmal
   gebaut und nur ein- und ausgeblendet, nie bewegt oder skaliert. Der Schritt
   steht in `quiz_pos` und übersteht einen Neustart. Bilder und Lösungen
   liegen geheim in `data/cup-geo/` (gitignored); den Ort zeigt ein
@@ -610,6 +609,19 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   erzeugt mit `tools/gen-world.mjs`, keine neue Abhängigkeit. Ein
   vorhandenes, ungewertetes „Geo Guesser“ wird einmal umgestellt
   (`settings.cup_geo_plan`). (D-152)
+- **Geo Guesser, Plätze je Ort:** Nach der Auflösung trägt die Spielleitung je
+  Platz ein Team ein (Tipp aufs Zeichen); weiter und werten geht erst, wenn
+  alle Teams mit Leuten stehen, auch der Server prüft das. Ein Platz geht nur
+  einmal, ein vergebener tauscht. Punkte je Ort: letzter Platz 1, jeder davor
+  einen mehr; gewertet wird die Summe, höher gewinnt (fest, nicht mehr
+  wählbar). Gespeichert in `cup_entries` unter dem Namen des Bilds, damit eine
+  geänderte Reihenfolge der Orte nichts verschiebt. Ohne brauchbare Orte
+  bleibt die Eingabe von Hand. (D-155)
+- **Musik:** eigene Spielart `music` für Lieder raten: Equalizer auf dem TV,
+  Punkte je Team live über + und − in der Spielleitung, gespeichert in
+  `cup_entries` (Runde leer). Ein neuer Punkt tauscht auf dem TV nur die Zahl,
+  sonst finge der Equalizer neu an. Bestehende, ungewertete Pläne werden
+  einmalig nach dem Namen umgestellt (`settings.cup_music_plan`). (D-156)
 - **Uhren für Ergebnis-Spiele:** `cup_games.clock` ist `none`, `down` (Timer,
   `clock_s` Sekunden), `watch` (Stoppuhr), `person` (Stoppuhr je Versuch, erst
   Person wählen) oder `teams` (gemeinsamer Start, Stopp je Team). Die Spiele
@@ -620,7 +632,8 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Uhr und Dauer, nicht den laufenden Stand. Gerechnet wird aus Zeitpunkten,
   der Server tickt nicht; das Gerät schickt den Zeitpunkt des Tipps mit, bei
   mehr als 2 s Abweichung gilt der Server. Beim Rennen zählt je Person die
-  beste Zeit, fürs Team der Schnitt daraus. Bestehende Pläne und Sicherungen
+  beste Zeit, fürs Team der Schnitt daraus; der TV zeigt dieselben Zeiten
+  groß als Bestenliste und die schnellste als „Zu schlagen“ (D-157). Bestehende Pläne und Sicherungen
   bekommen die Uhren einmalig nach dem Spielnamen (Turm, Brezel, Renn, Bau;
   `settings.cup_clock_plan`), Uhren mit Teamzeit stellen „Platzierung“ auf
   „Weniger gewinnt“. (D-154)
@@ -802,3 +815,6 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-152 | 2026-12-29 | Cup: Geo Guesser mit Bild, Weltkarte für echte Sticker und Auflösung |
 | D-153 | 2026-12-29 | Cup: Seite „Spiele einrichten“ für eigene Orte und Quizfragen |
 | D-154 | 2026-12-30 | Cup: Timer und Stoppuhren für die Spiele auf Zeit |
+| D-155 | 2026-12-30 | Cup: Geo Guesser mit Plätzen je Ort, weiter erst wenn alle Teams stehen |
+| D-156 | 2026-12-30 | Cup: Spielart Musik mit Equalizer und Live-Punkten für Lieder raten |
+| D-157 | 2026-12-30 | Cup: Rennspiel mit großer Bestenliste und Zeit zum Schlagen |

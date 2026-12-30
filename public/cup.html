@@ -144,6 +144,19 @@
   .tpick .tmark { --s: 32px; opacity: 0.2; transition: opacity 0.2s, box-shadow 0.2s; }
   .tpick.on .tmark { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--tc); }
 
+  /* Geo Guesser: je Platz eine Zeile, Tipp aufs Team-Zeichen */
+  .rks { display: flex; flex-direction: column; gap: 4px; }
+  .rk .nm b { display: inline-block; width: 28px; font-weight: 900; }
+  .rk .tpick .tmark { opacity: 0.5; }
+  .rk .tpick.used .tmark { opacity: 0.15; }
+  .rk .tpick.on .tmark { opacity: 1; }
+  .sum { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--fs-13); font-weight: 700; }
+  .sum span { display: inline-flex; align-items: center; gap: 6px; }
+  /* Musik: Punkte mit − und + */
+  .pts { display: flex; align-items: center; gap: 8px; }
+  .pts .num { min-width: 48px; text-align: center; font-size: var(--fs-28); font-weight: 900; line-height: 1; }
+  .pts .btn { width: 48px; min-width: 0; height: 48px; padding: 0; font-size: var(--fs-21); }
+
   /* Plan */
   .ladder { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
   .ladder label { display: flex; flex-direction: column; gap: 6px; width: 64px; }
@@ -347,9 +360,13 @@ const geoTo = (to) => ({ type: 'cupGeoStep', to });
 function geoNext(g, L) {
   if (L?.kind !== 'geo' || !L.count || L.step >= L.count * 3) return null;
   if (L.phase === 'solution' && geoEnd.has(geoKey(g))) return null;
+  const open = geoMissing(L) > 0;
   const label = { idle: 'Ersten Ort zeigen', photo: 'Karte zeigen', map: 'Auflösen', solution: 'Nächster Ort' }[L.phase];
-  return { key: `geo${L.step}`, label, confirm: probeAsk(g), msgs: [geoTo(L.step + 1)] };
+  return { key: `geo${L.step}`, label, disabled: open, confirm: probeAsk(g), msgs: [geoTo(L.step + 1)] };
 }
+// Teams, die am aufgelösten Ort noch keinen Platz haben; vorher geht es
+// nicht weiter und auch nicht zur Wertung
+const geoMissing = (L) => (L?.kind === 'geo' && L.phase === 'solution' ? L.teams.filter((id) => !L.ranks[id]).length : 0);
 function scoreStep(g) {
   if (cup.view !== 'game') return null;
   const L = cup.live?.kind === g.kind ? cup.live : null;
@@ -357,7 +374,7 @@ function scoreStep(g) {
     if (g.done && !editing.has(g.id)) return null;
     const geo = g.done ? null : geoNext(g, L);
     if (geo) return geo;
-    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing(), run: () => saveResult(g) };
+    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing() || (!g.done && geoMissing(L) > 0), run: () => saveResult(g) };
   }
   if (g.done) return null;
   const finish = () => send({ type: 'cupFinish', gameId: g.id });
@@ -446,9 +463,12 @@ function draftFor(g) {
   }
   return drafts.get(g.id);
 }
+// Geo Guesser und Musik zählen selbst mit: Die Punkte kommen aus dem Stand
+const counted = (g) => !g.done && cup.live?.gameId === g.id && (g.kind === 'music' || (g.kind === 'geo' && cup.live.count > 0));
 // Eingetragener Wert; bei gestoppten Zeiten füllt die Uhr aus, was niemand
 // von Hand überschrieben hat
 function entry(g, teamId) {
+  if (counted(g)) { const p = cup.live.points[teamId]; return p === undefined ? undefined : String(p); }
   const d = draftFor(g);
   if (d.has(teamId)) return d.get(teamId);
   const ms = !g.done && isTimed(g) && cup.live?.gameId === g.id ? cup.live.times?.[teamId] : null;
@@ -474,6 +494,7 @@ function resultForm(g) {
 }
 // Beim Bonus müssen alle Teams im Gleichstand eingetragen sein
 const draftFilled = (g) => {
+  if (counted(g)) return Object.values(cup.live.points).some((p) => p > 0);
   const filled = teamsIn(cup, g).filter((t) => String(entry(g, t.id) ?? '').trim() !== '').length;
   return g.bonus ? filled === g.teams.length : filled > 0;
 };
@@ -566,11 +587,39 @@ function geoPanel(g) {
       ${L.phase === 'solution' ? `<span>${esc([L.name, L.country].filter(Boolean).join(', '))}</span>` : ''}
       <div class="q-prog">${prog}</div>
     </div>
+    ${L.phase === 'solution' ? geoRankForm(L) : ''}
     ${L.step > 1 ? `<div class="acts">
       <button type="button" class="btn btn--ghost" data-geo-back>${L.phase === 'map' ? 'Bild nochmal zeigen' : 'Zurück'}</button>
       ${more ? `<button type="button" class="btn btn--ghost" data-geo-end>${geoEnd.has(geoKey(g)) ? 'Doch weiter' : 'Hier aufhören'}</button>` : ''}
     </div>` : ''}
-    ${resultForm(g)}`;
+    ${L.count ? (L.step > 3 ? `<div class="sum"><span class="eyebrow">Punkte</span>${L.teams.map((id) => { const t = teamById(id); return `<span data-team="${t.color}"><span class="tdot"></span>${esc(t.name)} <b class="num">${L.points[id]}</b></span>`; }).join('')}</div>` : '') : resultForm(g)}`;
+}
+// Wer war am nächsten dran: je Platz eine Zeile, Tipp aufs Team-Zeichen wie
+// bei der Zuteilung; nochmal tippen nimmt es wieder raus
+function geoRankForm(L) {
+  const missing = geoMissing(L);
+  const rows = L.teams.map((_, i) => {
+    const place = i + 1;
+    const mine = L.teams.find((id) => L.ranks[id] === place);
+    return `<div class="assign rk"><span class="nm"><b class="num">${place}.</b>${mine ? esc(teamById(mine).name) : ''}</span><div class="tpicks">${L.teams.map((id) => {
+      const t = teamById(id);
+      const on = id === mine;
+      return `<button type="button" class="tpick${on ? ' on' : L.ranks[id] ? ' used' : ''}" data-rank="${place}" data-tid="${id}" aria-pressed="${on}" aria-label="${esc(t.name)} auf Platz ${place}">${teamMark(t)}</button>`;
+    }).join('')}</div></div>`;
+  }).join('');
+  return `<div class="rks"><div class="live-top"><span class="eyebrow">Wer war am nächsten dran?</span>${missing ? `<span class="eyebrow warn">${missing === 1 ? 'Noch 1 Team' : `Noch ${missing} Teams`}</span>` : ''}</div><div>${rows}</div></div>`;
+}
+// Musik: Punkte je Team mit − und +, der TV zeigt sie sofort
+function musicPanel(g) {
+  const L = cup.live?.kind === 'music' ? cup.live : null;
+  if (!L) return resultForm(g);
+  return `<div class="rows">${L.teams.map((id) => {
+    const t = teamById(id);
+    return `<div class="trow">${teamMark(t)}<span class="nm">${esc(t.name)}</span><div class="pts">
+      <button type="button" class="btn btn--ghost" data-pt="-1" data-tid="${id}" aria-label="${esc(t.name)} einen Punkt abziehen"${L.points[id] ? '' : ' disabled'}>−</button>
+      <span class="num">${L.points[id]}</span>
+      <button type="button" class="btn" data-pt="1" data-tid="${id}" aria-label="${esc(t.name)} einen Punkt geben">+</button></div></div>`;
+  }).join('')}</div>`;
 }
 // Was mit den Orten los ist, für Spielkarte und Plan
 function geoNote() {
@@ -689,6 +738,7 @@ function drawGame() {
   else if (g.kind === 'timestop') body = tsPanel(g);
   else if (g.done && !editing.has(g.id)) body = resultList(g);
   else if (g.kind === 'geo' && !g.done) body = geoPanel(g);
+  else if (g.kind === 'music' && !g.done) body = musicPanel(g);
   else if (!g.done && g.clock !== 'none') body = clockPanel(g);
   else body = resultForm(g);
   let doneActs = '';
@@ -755,6 +805,13 @@ $('game').addEventListener('click', (e) => {
   if (e.target.closest('#rf-edit')) { editing.add(g.id); render(); return; }
   if (e.target.closest('#rf-cancel')) { editing.delete(g.id); drafts.delete(g.id); render(); return; }
 
+  const rk = e.target.closest('[data-rank]');
+  if (rk) {
+    send({ type: 'cupGeoPlace', gameId: g.id, idx: cup.live.idx, teamId: Number(rk.dataset.tid), place: rk.classList.contains('on') ? null : Number(rk.dataset.rank) });
+    return;
+  }
+  const pt = e.target.closest('[data-pt]');
+  if (pt) { send({ type: 'cupMusicPoint', gameId: g.id, teamId: Number(pt.dataset.tid), delta: Number(pt.dataset.pt) }); return; }
   const pl = e.target.closest('[data-place]');
   if (pl) {
     const d = draftFor(g);
@@ -916,7 +973,7 @@ function drawPlan() {
         <div class="pg-f">
           <input class="field field--sm wide" data-f="name" maxlength="24" value="${esc(g.name)}" aria-label="Name">
           ${g.bonus ? '<span class="field field--sm fixed">Bonus bei Gleichstand</span>' : `<select class="field field--sm" data-f="kind" aria-label="Art">${Object.entries(KIND_LABEL).map(([k, l]) => `<option value="${k}"${g.kind === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`}
-          ${byHand(g)
+          ${g.kind === 'result'
             ? `<select class="field field--sm" data-f="scoring" aria-label="Wertung">${Object.entries(SCORING_LABEL).map(([k, l]) => `<option value="${k}"${g.scoring === k ? ' selected' : ''}>${l}</option>`).join('')}</select>`
             : g.kind === 'quiz'
               ? `<select class="field field--sm" data-f="quizSet" aria-label="Fragensatz">${cup.quizSets.some((s) => s.id === g.quizSet) ? '' : `<option value="${esc(g.quizSet)}" selected>Fragensatz fehlt</option>`}${cup.quizSets.map((s) => `<option value="${esc(s.id)}"${g.quizSet === s.id ? ' selected' : ''}>${esc(s.name)} · ${s.count}${s.bad ? ` (${s.bad} unvollständig)` : ''}</option>`).join('')}</select>${cup.quizBroken ? '<span class="eyebrow warn">cup-quiz.json ist fehlerhaft</span>' : ''}`

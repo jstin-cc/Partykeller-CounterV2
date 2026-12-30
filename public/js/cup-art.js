@@ -82,7 +82,7 @@ const RULES = [
   [/geschick|wurf|dart|treff/, 'target'],
   [/quiz|frage/, 'quiz'],
 ];
-const BY_KIND = { quiz: 'quiz', timestop: 'watch', geo: 'map', result: 'trophy' };
+const BY_KIND = { quiz: 'quiz', timestop: 'watch', geo: 'map', music: 'music', result: 'trophy' };
 
 export function artKey(game) {
   const name = String(game?.name ?? '').toLowerCase();

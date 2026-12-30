@@ -128,7 +128,7 @@ export function parseBackup(data) {
 
 // Silvester Cup (D-145): Teams, Zuteilung, Spielplan, Wertungen, Quiz-
 // Antworten und Time-Stop-Versuche; Verweise müssen in der Datei aufgehen
-const CUP_LIMITS = { teams: 6, members: 1000, games: 20, results: 200, quiz: 5000, attempts: 5000 };
+const CUP_LIMITS = { teams: 6, members: 1000, games: 20, results: 200, quiz: 5000, attempts: 5000, entries: 5000 };
 function parseCup(cup, playerIds) {
   const bad = (what) => fail(`Sicherung beschädigt: Cup (${what})`);
   if (!cup || typeof cup !== 'object') bad('Aufbau');
@@ -192,6 +192,13 @@ function parseCup(cup, playerIds) {
       name: text(a.name, 24, 'Versuch'),
       target_ms: int(a.target_ms, 0, MAX_MS, 'Versuch'),
       ms: int(a.ms, 0, MAX_MS, 'Versuch'),
+    })),
+    // fehlt in Sicherungen von vor D-155
+    entries: (cup.entries === undefined ? [] : rows('entries')).map((e) => ({
+      game_id: ref(gameIds, e.game_id, 'Eintrag'),
+      round: text(e.round, 255, 'Eintrag'),
+      team_id: ref(teamIds, e.team_id, 'Eintrag'),
+      value: int(e.value, 0, 999, 'Eintrag'),
     })),
   };
 }

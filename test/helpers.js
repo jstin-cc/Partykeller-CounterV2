@@ -31,8 +31,13 @@ export function startCup(ctx) {
   const games = ctx.snap().games.filter((g) => g.kind === 'result');
   const rank = (game, order) => ctx.cup('cupResultSave', {
     gameId: game.id,
-    results: order.map((i, k) => ({ teamId: teams[i].id, place: k + 1, value: 100 - k })),
+    results: order.map((i, k) => ({ teamId: teams[i].id, place: k + 1, value: game.scoring === 'low' ? k + 1 : 100 - k })),
   });
   return { teams, players, games, rank };
+}
+// Geo Guesser: am aufgelösten Ort alle Teams der Reihe nach eintragen
+export function rankPlace(ctx, order) {
+  const L = ctx.snap().live;
+  (order ?? L.teams).forEach((teamId, i) => ctx.cup('cupGeoPlace', { gameId: L.gameId, idx: L.idx, teamId, place: i + 1 }));
 }
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));

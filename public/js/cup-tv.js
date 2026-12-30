@@ -59,6 +59,7 @@ export function mountCupTv(root) {
 
   let cup = null;
   let sig = '';
+  let restSig = '';
   let sceneKey = '';
   let finalFired = false;
   let stepKey = '';
@@ -329,6 +330,39 @@ export function mountCupTv(root) {
   }
   const CLOCK_STATE = { idle: 'Bereit', ready: 'Bereit', running: 'Läuft', paused: 'Pause', stopped: 'Gestoppt', over: 'Zeit um' };
 
+  // --- Musik (D-156): Equalizer in der Mitte, unten der Punktestand live ---
+  const EQ = Array.from({ length: 48 }, (_, i) => `<i style="--i:${i}; --h:${(0.62 + 0.38 * Math.abs(Math.sin(i * 1.7))).toFixed(2)}"></i>`).join('');
+  const musicTop = (L) => Math.max(...L.teams.map((id) => L.points[id]));
+  function vMusic(g) {
+    const L = cup.live;
+    const top = musicTop(L);
+    const list = L.teams.map((id) => cup.teams.find((t) => t.id === id));
+    return `
+      <div class="cv-music">
+        <h2 class="t-impact cv-in" data-fit>${esc(g.name)}</h2>
+        <div class="cv-eq cv-in" aria-hidden="true">${EQ}</div>
+        <div class="cv-play-teams cv-in" style="--n:${list.length}">${list.map((t) => `
+          <div class="cv-pt cv-mt${top && L.points[t.id] === top ? ' stopped' : ''}" data-team="${t.color}" data-tid="${t.id}">
+            <div class="cv-pt-top">${teamMark(t)}<b data-fit>${esc(t.name)}</b></div>
+            <span class="cv-mt-n num">${L.points[t.id]}</span>
+          </div>`).join('')}</div>
+      </div>`;
+  }
+  // Neuer Punkt: nur die Zahlen tauschen, sonst finge der Equalizer von vorn an
+  function patchMusic(L) {
+    const top = musicTop(L);
+    for (const el of body.querySelectorAll('.cv-mt')) {
+      const p = L.points[el.dataset.tid];
+      el.classList.toggle('stopped', top > 0 && p === top);
+      const n = el.querySelector('.cv-mt-n');
+      if (n.textContent === String(p)) continue;
+      n.textContent = p;
+      n.classList.remove('pop');
+      void n.offsetWidth;
+      n.classList.add('pop');
+    }
+  }
+
   function vClock(g) {
     const L = cup.live;
     const { ms, phase } = clockNow(L);
@@ -337,15 +371,25 @@ export function mountCupTv(root) {
     const clock = `<div class="cv-ts-clock num vtn" style="--vtn:ck-clock" id="cv-ck">${durHtml(L, ms)}</div>`;
     if (L.mode === 'person') {
       const caller = L.playerId ? team(L.teamId) : null;
-      const ranked = [...L.attempts].sort((a, b) => a.ms - b.ms);
-      const rank = phase === 'stopped' ? ranked.findIndex((a) => a.id === L.attemptId) + 1 : 0;
+      // Bestenliste: je Person die beste Zeit, die erste ist zu schlagen
+      const best = new Map();
+      for (const a of [...L.attempts].sort((x, y) => x.ms - y.ms)) if (!best.has(a.playerId)) best.set(a.playerId, a);
+      const list = [...best.values()].filter((a) => team(a.teamId));
+      const mine = phase === 'stopped' ? best.get(L.playerId) : null;
+      const rank = mine ? list.indexOf(mine) + 1 : 0;
+      const info = mine
+        ? (mine.id !== L.attemptId ? `<span class="eyebrow">Bestzeit bleibt</span><b class="num">${fmtDur(mine.ms)}</b>`
+          : rank === 1 ? '<b>Neue Bestzeit</b>' : `<b>Platz ${rank} von ${list.length}</b>`)
+        : list.length ? `<span class="eyebrow">Zu schlagen</span><b class="num">${fmtDur(list[0].ms)}</b><b>${esc(list[0].name)}</b>` : '';
+      const shown = list.slice(0, 12);
       return `
         <div class="cv-ts cv-ck--person ${phase}">
           <div class="cv-ts-l">
-            <h2 class="t-impact cv-in" data-fit style="font-size:96px">${esc(g.name)}</h2>
-            <div class="cv-ts-list cv-ck-list">${ranked.slice(0, 9).map((a, i) => {
+            <h2 class="t-impact cv-in" data-fit>${esc(g.name)}</h2>
+            <span class="eyebrow cv-in">${shown.length ? 'Bestzeiten' : 'Noch keine Zeit'}</span>
+            <div class="cv-lb" style="--rh:${shown.length > 9 ? 50 : shown.length > 7 ? 64 : 80}px">${shown.map((a, i) => {
               const t = team(a.teamId);
-              return t ? `<div class="cv-ts-att${a.id === L.attemptId ? ' fresh' : ''} vtn" style="--vtn:ck-att-${a.id}" data-team="${t.color}"><span class="p">${i + 1}.</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num d">${fmtDur(a.ms)}</span></div>` : '';
+              return `<div class="cv-lb-r${i ? '' : ' lead'}${a.id === L.attemptId ? ' fresh' : ''} vtn" style="--vtn:ck-lb-${a.playerId}" data-team="${t.color}"><span class="p num">${i + 1}</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num t">${fmtDur(a.ms)}</span></div>`;
             }).join('')}</div>
           </div>
           <div class="cv-ts-main">
@@ -354,7 +398,7 @@ export function mountCupTv(root) {
               ${caller ? state : ''}
             </div>
             ${clock}
-            <div class="cv-ck-rank">${rank ? `<b class="cv-in">Platz ${rank} von ${ranked.length}</b>` : ''}</div>
+            <div class="cv-ck-rank">${info}</div>
           </div>
         </div>`;
     }
@@ -394,6 +438,7 @@ export function mountCupTv(root) {
     if (g.kind === 'quiz') return vQuiz(g);
     if (g.kind === 'timestop') return vTimestop();
     if (cup.live?.kind === 'clock') return vClock(g);
+    if (cup.live?.kind === 'music') return vMusic(g);
     return geoLive() ? '' : vPlay(g);
   }
 
@@ -539,16 +584,20 @@ export function mountCupTv(root) {
       const wasShown = !root.hidden;
       root.hidden = !show;
       document.documentElement.classList.toggle('cup-show', show);
-      if (!show) { sig = ''; sceneKey = ''; stepKey = ''; geo.update(null); finalFired = false; clearTimeout(fwTimer); fx.clear(); return; }
+      if (!show) { sig = restSig = ''; sceneKey = ''; stepKey = ''; geo.update(null); finalFired = false; clearTimeout(fwTimer); fx.clear(); return; }
       const view = VIEWS[cup.view] ? cup.view : VIEW_GAME_FALLBACK;
       drawRound();
       drawClock();
       const s = JSON.stringify({ ...cup, serverNow: 0 });
       if (s === sig) return;
       sig = s;
+      const L = cup.live;
+      const rest = JSON.stringify({ ...cup, serverNow: 0, live: L?.kind === 'music' ? { ...L, points: 0 } : L });
+      const same = rest === restSig;
+      restSig = rest;
+      if (same && body.querySelector('.cv-music')) { patchMusic(L); return; }
       curView = view;
       // Nachträge innerhalb eines Schritts (Team eingeloggt) ohne Animation
-      const L = cup.live;
       const scene = [view, cup.current, currentGame(cup)?.done, !!geoLive()].join('|');
       const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId, L?.kind === 'clock' ? Object.keys(L.times).length : ''].join('|');
       const newScene = scene !== sceneKey;
