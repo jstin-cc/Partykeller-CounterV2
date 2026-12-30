@@ -183,8 +183,9 @@ export function mountCupTv(root) {
 
   function vResult(g) {
     const team = (id) => cup.teams.find((t) => t.id === id);
-    const rows = g.results.filter((r) => team(r.teamId));
-    const rh = rows.length > 5 ? 104 : rows.length > 4 ? 120 : 140;
+    // Zwei Sets: jedes für sich, mit eigenem 1. Platz
+    const rows = g.results.filter((r) => team(r.teamId)).sort((a, b) => a.set - b.set || a.place - b.place);
+    const rh = rows.some((r) => r.set) ? (rows.length > 4 ? 96 : 120) : rows.length > 5 ? 104 : rows.length > 4 ? 120 : 140;
     return `
       <div class="cv-res">
         <div class="cv-res-l cv-in">
@@ -195,7 +196,7 @@ export function mountCupTv(root) {
           const t = team(r.teamId);
           const val = g.scoring === 'place' ? '' : isTimed(g) ? fmtValue(g, r.value) : g.kind === 'timestop'
             ? `${fmtNum(r.value)}<small>s daneben</small>` : `${fmtNum(r.value)}${g.unit ? `<small>${esc(g.unit)}</small>` : ''}`;
-          return `<div class="cv-rr cv-in${r.place === 1 ? ' lead' : ''}" data-team="${t.color}" style="--rh:${rh}px">
+          return `${r.set && r.set !== rows[i - 1]?.set ? `<span class="eyebrow cv-set-l cv-in">Set ${r.set}</span>` : ''}<div class="cv-rr cv-in${r.place === 1 ? ' lead' : ''}" data-team="${t.color}" style="--rh:${rh}px">
             <span class="pos num">${r.place}</span><span class="strip"></span>
             <span class="name" data-fit>${esc(t.name)}</span>
             <span class="val num">${val}</span>
@@ -404,7 +405,7 @@ export function mountCupTv(root) {
     return `
       <div class="cv-ts cv-ck ${phase}">
         <div class="cv-ck-head cv-in">
-          <h2 class="t-impact" data-fit>${esc(g.name)}</h2>${state}
+          <h2 class="t-impact" data-fit>${esc(g.name)}${L.sets ? ` <span class="t-serif t-accent">Set ${L.set}</span>` : ''}</h2>${state}
         </div>
         <div class="cv-ck-mid cv-in">${clock}
           ${L.mode === 'down' ? `<div class="cv-ck-bar"><i id="cv-ck-fill" style="--w:${(ms / (L.seconds * 10)).toFixed(2)}%"></i></div>` : ''}</div>
@@ -595,7 +596,7 @@ export function mountCupTv(root) {
       curView = view;
       // Nachträge innerhalb eines Schritts (Team eingeloggt) ohne Animation
       const scene = [view, cup.current, currentGame(cup)?.done, !!geoLive()].join('|');
-      const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId, L?.kind === 'clock' ? Object.keys(L.times).length : ''].join('|');
+      const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId, L?.set, L?.kind === 'clock' ? Object.keys(L.times).length : ''].join('|');
       const newScene = scene !== sceneKey;
       const newStep = step !== stepKey;
       sceneKey = scene;

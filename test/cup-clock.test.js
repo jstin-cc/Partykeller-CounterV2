@@ -101,7 +101,7 @@ test('Bauen: gemeinsamer Start, Teams einzeln stoppen, Stopp zurücknehmen', asy
   assert.deepEqual([ctx.snap().live.phase, ctx.snap().live.times], ['idle', {}]);
 });
 
-test('Uhr: nur Admins, nur im aktuellen Spiel, Spielwechsel hält sie an', (t) => {
+test('Uhr: nur Admins, nur im aktuellen Spiel, Spielwechsel hält sie an', async (t) => {
   const ctx = testArea(t);
   startCup(ctx);
   const { g, act } = open(ctx, 'Turmbau');
@@ -109,6 +109,7 @@ test('Uhr: nur Admins, nur im aktuellen Spiel, Spielwechsel hält sie an', (t) =
   act('start');
   assert.throws(() => ctx.cup('cupClock', { gameId: g.id + 1, act: 'start' }), /aktuelle/);
   assert.throws(() => act('explodieren'), /Unbekannte/);
+  await wait(10);
   open(ctx, 'Blind Bauen');
   assert.equal(open(ctx, 'Turmbau').g && ctx.snap().live.phase, 'paused');
   const quiz = open(ctx, 'Quiz');
@@ -146,4 +147,51 @@ test('Zeiten anzeigen und eintippen', () => {
   assert.deepEqual(['1:23,45', '83,45', '83.45', ' 5 '].map(parseDur), [83.45, 83.45, 83.45, 5]);
   assert.ok(Number.isNaN(parseDur('1:2:3')) && Number.isNaN(parseDur('abc')));
   assert.equal(fmtValue({ kind: 'result', scoring: 'low', clock: 'teams', unit: 's' }, 83.45), '1:23,45');
+});
+
+test('Bauen mit zwei Sets: eigene Uhr, eigener 1. bis 3. Platz, jedes Team bekommt Punkte', async (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  for (let i = 0; i < 2; i++) {
+    ctx.cup('cupTeamAdd');
+    ctx.cup('cupSetMember', { playerId: ctx.db.createPlayer(`Extra ${i}`, '').id, teamId: ctx.snap().teams.at(-1).id });
+  }
+  const { g, act } = open(ctx, 'Blind Bauen');
+  const [a, b, c, d, e, f] = ctx.snap().teams.map((x) => x.id);
+  assert.deepEqual(ctx.snap().live.teams, [a, b, c]);
+  // Tausch a <-> f; die anderen bleiben, wo sie sind
+  act('assign', { teamId: a, set: 2 });
+  assert.deepEqual(act('assign', { teamId: f, set: 1 }).sets, { [a]: 2, [b]: 1, [c]: 1, [d]: 2, [e]: 2, [f]: 1 });
+  const build = async (order) => { act('start'); for (const id of order) { await wait(12); act('stop', { teamId: id }); } };
+  act('start');
+  assert.throws(() => act('set', { set: 2 }), /läuft/);
+  assert.throws(() => act('stop', { teamId: a }), /Team/);   // baut das andere Set
+  act('reset');
+  await build([f, b, c]);
+  const first = ctx.snap().live.times;
+  assert.throws(() => act('assign', { teamId: f, set: 2 }), /schon eine Zeit/);
+  assert.deepEqual([act('set', { set: 2 }).phase, ctx.snap().live.base, ctx.snap().live.teams], ['idle', 0, [a, d, e]]);
+  await build([e, a, d]);
+  assert.equal(act('set', { set: 1 }).phase, 'stopped');
+  act('set', { set: 2 });
+  act('reset');   // nur Set 2
+  assert.deepEqual(ctx.snap().live.times, first);
+  await build([e, a, d]);
+  const { times } = ctx.snap().live;
+  ctx.cup('cupResultSave', { gameId: g.id, results: [a, b, c, d, e, f].map((id) => ({ teamId: id, value: times[id] / 1000 })) });
+  const got = () => Object.fromEntries(ctx.snap().games.find((x) => x.id === g.id).results.map((r) => [r.teamId, [r.set, r.place, r.points]]));
+  const want = { [f]: [1, 1, 5], [b]: [1, 2, 3], [c]: [1, 3, 1], [e]: [2, 1, 5], [a]: [2, 2, 3], [d]: [2, 3, 1] };
+  assert.deepEqual(got(), want);
+  assert.equal(ctx.snap().teams.find((x) => x.id === f).total, 5);
+  // Sicherung und Neustart
+  const saved = parseBackup(JSON.parse(JSON.stringify(ctx.area.exportBackup()))).cup;
+  ctx.cup('cupResetAll', { confirm: 'CUP' });
+  assert.deepEqual(ctx.snap().live.teams, [b, c, f]);   // Zuteilung bleibt
+  ctx.area.cup.restore(saved, () => {});
+  assert.deepEqual(got(), want);
+  const upd = (more) => ctx.cup('cupGameUpdate', { id: g.id, name: g.name, kind: 'result', scoring: 'low', unit: 's', ...more });
+  upd({ setPoints: [6, 4] });   // letzter Wert gilt für alle weiteren Plätze
+  assert.deepEqual(got()[c], [1, 3, 4]);
+  assert.throws(() => upd({ setPoints: [1.5] }), /Punkte/);
+  assert.throws(() => upd({ sets: 3 }), /Sets/);
 });

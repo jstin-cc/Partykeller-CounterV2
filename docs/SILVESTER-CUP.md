@@ -203,6 +203,15 @@ wird sie in der Spielleitung; Uhr und Minuten stellt man im Plan ein.
 | Stoppuhr je Team | Blind Bauen | Ein Start für alle, dann hat jedes Team seinen eigenen Stopp-Knopf. Das × daneben nimmt einen Stopp zurück, die Zeit lief dabei weiter. |
 | Stoppuhr | Brezel rausbrechen | Start, Pause, Weiter, Zurücksetzen; die Plätze tippt man selbst an. |
 
+**Zwei Sets beim Bauen (D-160):** Je drei Teams bauen dasselbe Set. Vor dem
+Start tippt man an, wer Set 1 und wer Set 2 baut (vorgeschlagen: die erste
+Hälfte Set 1), dann läuft je Set eine eigene Uhr. Unten kommt erst „Weiter:
+Set 2“, danach „Wertung speichern“. Jedes Set hat seinen eigenen 1. bis
+3. Platz mit 5, 3 und 1 Punkten statt der normalen Cup-Punkte. Im Plan lässt
+sich das beim Spiel umstellen („Alle bauen dasselbe“ / „Zwei Sets“, Punkte).
+Hat ein Set mehr Teams als Punktwerte, gilt der letzte Wert für alle weiteren.
+Mit weniger als vier Teams bauen alle dasselbe.
+
 - **Gestoppte Zeiten füllen die Wertung aus**, weniger gewinnt. Sie lassen sich
   überschreiben („1:23,45“ oder Sekunden).
 - **Rennen, Zeit eines Teams:** Alle Fahrten des Teams werden zusammengezählt,

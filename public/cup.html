@@ -376,6 +376,23 @@ function unevenRuns(g) {
   if (g.done || L?.kind !== 'clock' || L.mode !== 'person' || !L.attempts.length || draftFor(g).size) return false;
   return new Set(L.teams.map((id) => L.attempts.filter((a) => a.teamId === id).length)).size > 1;
 }
+// Bauen mit zwei Sets: Erst wenn alle am gezeigten Set stehen, kommt das andere
+const setTeams = (L, n) => Object.keys(L.sets).map(Number).filter((id) => L.sets[id] === n);
+function setNext(g) {
+  const L = cup.live;
+  if (g.done || L?.kind !== 'clock' || !L.sets) return null;
+  const has = (id) => String(entry(g, id) ?? '').trim() !== '';
+  const other = 3 - L.set;
+  const rest = setTeams(L, other);
+  if (!rest.length || rest.some(has)) return null;
+  return { key: `set${other}`, label: `Weiter: Set ${other}`, disabled: timing() || !L.teams.every(has), msgs: [{ type: 'cupClock', gameId: g.id, act: 'set', set: other }] };
+}
+const scoreAsk = (g) => {
+  if (unevenRuns(g)) return 'Ungleich viele Fahrten. Trotzdem?';
+  const L = cup.live;
+  if (!g.done && L?.kind === 'clock' && L.sets && Object.keys(L.sets).some((id) => String(entry(g, Number(id)) ?? '').trim() === '')) return 'Es fehlen Zeiten. Trotzdem?';
+  return '';
+};
 function scoreStep(g) {
   if (cup.view !== 'game') return null;
   const L = cup.live?.kind === g.kind ? cup.live : null;
@@ -383,7 +400,9 @@ function scoreStep(g) {
     if (g.done && !editing.has(g.id)) return null;
     const geo = g.done ? null : geoNext(g, L);
     if (geo) return geo;
-    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing() || (!g.done && geoMissing(L) > 0), confirm: unevenRuns(g) ? 'Ungleich viele Fahrten. Trotzdem?' : '', run: () => saveResult(g) };
+    const set = setNext(g, L);
+    if (set) return set;
+    return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing() || (!g.done && geoMissing(L) > 0), confirm: scoreAsk(g), run: () => saveResult(g) };
   }
   if (g.done) return null;
   const finish = () => send({ type: 'cupFinish', gameId: g.id });
@@ -458,10 +477,11 @@ const teamById = (id) => cup.teams.find((t) => t.id === id);
 const editing = new Set();    // gewertete Ergebnis-Spiele, deren Wertung gerade geändert wird
 
 function resultList(g) {
-  return `<div class="rows">${g.results.map((r) => {
+  const list = [...g.results].sort((a, b) => a.set - b.set || a.place - b.place);
+  return `<div class="rows">${list.map((r, i) => {
     const t = teamById(r.teamId);
     if (!t) return '';
-    return `<div class="res"><span class="pl num">${r.place}</span>${teamMark(t)}<span class="nm">${esc(t.name)}</span>
+    return `${r.set && r.set !== list[i - 1]?.set ? `<span class="eyebrow">Set ${r.set}</span>` : ''}<div class="res"><span class="pl num">${r.place}</span>${teamMark(t)}<span class="nm">${esc(t.name)}</span>
       <span class="v num">${r.value != null ? esc(fmtValue(g, r.value)) : ''}</span><span class="p num">${g.bonus ? '' : `+${r.points}`}</span></div>`;
   }).join('')}</div>`;
 }
@@ -485,9 +505,10 @@ function entry(g, teamId) {
 }
 
 function resultForm(g) {
-  const teams = teamsIn(cup, g);
-  const n = teams.length;
+  const all = teamsIn(cup, g);
+  const n = all.length;
   const L = !g.done && cup.live?.kind === 'clock' && cup.live.mode === 'teams' ? cup.live : null;
+  const teams = L?.sets ? all.filter((t) => L.teams.includes(t.id)) : all;   // nur das gezeigte Set
   const rows = teams.map((t) => {
     const input = g.scoring === 'place'
       ? `<div class="places" data-team="${t.color}">${Array.from({ length: n }, (_, i) => `<button type="button" data-place="${i + 1}" data-tid="${t.id}" class="${entry(g, t.id) === i + 1 ? 'on' : ''}">${i + 1}</button>`).join('')}</div>`
@@ -553,8 +574,22 @@ function clockPanel(g) {
       <span class="ck num${phase === 'over' ? ' over' : ''}" id="ck">${clockText(L)}</span>
       ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
     </div>
+    ${L.sets ? setPicker(L, running) : ''}
     ${person ? personPicker(L, running || phase === 'ready') : ''}
     ${resultForm(g)}`;
+}
+// Zwei Sets: welches gerade läuft und, vor dem ersten Start, wer was baut
+function setPicker(L, running) {
+  const fresh = !running && L.phase === 'idle' && !Object.keys(L.times).length;
+  const seg = `<div class="seg" style="grid-template-columns: repeat(2, 1fr)">${[1, 2].map((n) => `<button type="button" data-ck="set" data-set="${n}" class="${L.set === n ? 'on' : ''}"${running ? ' disabled' : ''}>Set ${n}</button>`).join('')}</div>`;
+  if (!fresh) return seg;
+  const ids = Object.keys(L.sets).map(Number).map(teamById).filter(Boolean).sort((a, b) => a.pos - b.pos);
+  return `<div class="rks"><span class="eyebrow">Wer baut welches Set?</span><div>${[1, 2].map((n) => `
+    <div class="assign rk"><span class="nm"><b class="num">${n}</b></span><div class="tpicks">${ids.map((t) => {
+      const on = L.sets[t.id] === n;
+      return `<button type="button" class="tpick${on ? ' on' : ' used'}" data-ck="assign" data-set="${n}" data-tid="${t.id}" aria-pressed="${on}" aria-label="${esc(t.name)} baut Set ${n}">${teamMark(t)}</button>`;
+    }).join('')}</div></div>`).join('')}</div></div>
+    ${seg}`;
 }
 const clockText = (L) => {
   const { ms, running } = clockNow(L);
@@ -610,7 +645,7 @@ function geoRankForm(L) {
   const rows = L.teams.map((_, i) => {
     const place = i + 1;
     const mine = L.teams.find((id) => L.ranks[id] === place);
-    return `<div class="assign rk"><span class="nm"><b class="num">${place}.</b>${mine ? esc(teamById(mine).name) : ''}</span><div class="tpicks">${L.teams.map((id) => {
+    return `<div class="assign rk"><span class="nm"><b class="num">${place}.</b>${mine && L.teams.length < 5 ? esc(teamById(mine).name) : ''}</span><div class="tpicks">${L.teams.map((id) => {
       const t = teamById(id);
       const on = id === mine;
       return `<button type="button" class="tpick${on ? ' on' : L.ranks[id] ? ' used' : ''}" data-rank="${place}" data-tid="${id}" aria-pressed="${on}" aria-label="${esc(t.name)} auf Platz ${place}">${teamMark(t)}</button>`;
@@ -802,11 +837,11 @@ $('game').addEventListener('click', (e) => {
   if (ck) {
     const what = ck.dataset.ck;
     // Doppeltipp auf Start träfe sonst gleich Stopp oder Pause
-    if (Date.now() - lastClock < 400) return;
+    if (what !== 'assign' && Date.now() - lastClock < 400) return;
     if (what === 'reset' && ck.textContent !== 'Abbrechen' && !armed(ck, 'Wirklich zurücksetzen?')) return;
-    lastClock = Date.now();
+    if (what !== 'assign') lastClock = Date.now();
     if (document.activeElement?.matches('input')) document.activeElement.blur();
-    send({ type: 'cupClock', gameId: g.id, act: what, at: serverNow(), playerId: ck.dataset.pid, teamId: ck.dataset.tid ? Number(ck.dataset.tid) : undefined });
+    send({ type: 'cupClock', gameId: g.id, act: what, at: serverNow(), playerId: ck.dataset.pid, teamId: ck.dataset.tid ? Number(ck.dataset.tid) : undefined, set: ck.dataset.set ? Number(ck.dataset.set) : undefined });
     return;
   }
   if (e.target.closest('[data-geo-back]')) { send(geoTo(cup.live.step - 1)); return; }
@@ -990,6 +1025,8 @@ function drawPlan() {
           <input class="field field--sm" data-f="unit" maxlength="10" value="${esc(g.unit)}" placeholder="Einheit" aria-label="Einheit"${isTimed(g) ? ' hidden' : ''}>
           ${g.kind === 'result' ? `<select class="field field--sm clk${g.clock === 'down' ? '' : ' wide'}" data-f="clock" aria-label="Uhr">${Object.entries(CLOCK_LABEL).map(([k, l]) => `<option value="${k}"${g.clock === k ? ' selected' : ''}>${l}</option>`).join('')}</select>
             ${g.clock === 'down' ? `<label class="mins"><input class="field field--sm num" data-f="mins" inputmode="decimal" value="${fmtNum(g.clockSeconds / 60)}" aria-label="Minuten"><span class="lbl">Minuten</span></label>` : ''}` : ''}
+          ${g.kind === 'result' && g.clock === 'teams' && !g.bonus ? `<select class="field field--sm" data-f="sets" aria-label="Sets"><option value="1">Alle bauen dasselbe</option><option value="2"${g.sets === 2 ? ' selected' : ''}>Zwei Sets</option></select>
+            ${g.sets === 2 ? `<label class="mins"><input class="field field--sm num" data-f="setPoints" value="${g.setPoints.join(' ')}" aria-label="Punkte je Platz im Set"><span class="lbl">Punkte</span></label>` : ''}` : ''}
           ${g.kind === 'geo' ? `<span class="eyebrow note${geoNote().warn ? ' warn' : ''}">${geoNote().text}</span>` : ''}
         </div>
         <div class="pg-tools">
@@ -1009,7 +1046,10 @@ $('plan').addEventListener('change', (e) => {
   if (!name) { toast('Spielname fehlt'); return; }
   const mins = v('mins') === undefined ? null : Number(v('mins').replace(',', '.'));
   if (mins !== null && !(mins >= 0.5 && mins <= 180)) { toast('Timer: 0,5 bis 180 Minuten'); return; }
+  const setPoints = v('setPoints') === undefined ? g.setPoints : v('setPoints').trim().split(/[\s,;/]+/).map(Number);
+  if (!setPoints.every((n) => Number.isInteger(n) && n >= 0 && n <= 100)) { toast('Punkte im Set: ganze Zahlen, zum Beispiel 5 3 1'); return; }
   send({
+    sets: Number(v('sets') ?? g.sets), setPoints,
     type: 'cupGameUpdate', id: g.id, name, kind: v('kind') ?? g.kind, scoring: v('scoring') ?? g.scoring,
     unit: v('unit'), quizSet: v('quizSet') ?? g.quizSet,
     clock: v('clock') ?? g.clock, clockSeconds: mins === null ? g.clockSeconds : Math.round(mins * 60),

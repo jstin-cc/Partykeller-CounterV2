@@ -645,6 +645,13 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   bekommen die Uhren einmalig nach dem Spielnamen (Turm, Brezel, Renn, Bau;
   `settings.cup_clock_plan`), Uhren mit Teamzeit stellen „Platzierung“ auf
   „Weniger gewinnt“. (D-154)
+- **Zwei Sets beim Bauen:** Bei „Stoppuhr je Team“ kann `cup_games.sets` 2
+  sein: Die Teams teilen sich auf zwei Lego-Sets auf (Zuteilung in
+  `cup_entries`, `round = 'set'`), jedes Set hat seine eigene Uhr und eigene
+  Plätze (`cup_results.grp`). Punkte je Platz stehen in `set_points`
+  (Standard 5, 3, 1), der letzte Wert gilt für alle weiteren Plätze, damit
+  jedes Team Punkte bekommt. Unter vier Teams bauen alle dasselbe. Bestehende
+  Pläne stellen sich einmalig um (`settings.cup_sets_plan`). (D-160)
 - **Spiele einrichten:** eigene Seite `/<bereich>/spiele` für Orte und
   Quizfragen, nur mit Admin-Token und getrennt von der Spielleitung, weil dort
   die Lösungen stehen. Gespeichert wird in dieselben Dateien wie von Hand
@@ -828,3 +835,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-157 | 2026-12-30 | Cup: Rennspiel mit großer Bestenliste und Zeit zum Schlagen |
 | D-158 | 2026-12-30 | Cup: Rennspiel zählt die Zeiten eines Teams zusammen statt des Durchschnitts |
 | D-159 | 2026-12-30 | Cup: ganzen Cup löschen, dreimal bestätigt und vorher gesichert |
+| D-160 | 2026-12-30 | Cup: Bauen mit zwei Sets, je Set eigene Plätze mit 5, 3 und 1 Punkten |
