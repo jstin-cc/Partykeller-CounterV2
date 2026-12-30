@@ -1,5 +1,6 @@
 import { validName, validFactTitle, validFactText } from './validate.js';
 import { KINDS } from './cup.js';
+import { CLOCKS, MAX_CLOCK_SECONDS } from './cup-clock.js';
 
 // Vollsicherung eines Bereichs (D-034): alles, was nötig ist, um den Bereich
 // nach einem Laptop-/SD-Karten-Tausch identisch weiterlaufen zu lassen —
@@ -160,6 +161,9 @@ function parseCup(cup, playerIds) {
     quiz_pos: int(g.quiz_pos, 0, 10000, 'Quiz'),
     // fehlt in Sicherungen von vor D-151 (dann stellt cup.restore den Plan um)
     bonus: g.bonus === undefined ? undefined : int(g.bonus, 0, 1, 'Bonus'),
+    // fehlt in Sicherungen von vor D-154
+    clock: g.clock === undefined || CLOCKS.includes(g.clock) ? g.clock : bad('Uhr'),
+    clock_s: g.clock_s === undefined ? undefined : int(g.clock_s, 1, MAX_CLOCK_SECONDS, 'Uhr'),
   }));
   const gameIds = new Set(games.map((g) => g.id));
   return {

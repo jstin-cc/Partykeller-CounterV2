@@ -41,6 +41,13 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-30: **Uhren für die Spiele auf Zeit** (D-154) — Turmbau mit Timer
+(15 Minuten), Lukas Rennspiel mit Stoppuhr je Person, Blind Bauen mit einem
+Stopp je Team, Brezel mit einfacher Stoppuhr; groß auf dem TV, bedient in der
+Spielleitung. Bestehende Spielpläne stellen sich beim Start selbst um. Geprüft
+mit `npm test` und in einer Demo-Instanz mit drei Teams (TV, 390 und 820 px,
+Server-Neustart mit laufendem Timer).
+
 Seit 2026-12-29: **Weltkarte auf dem TV ohne Ländergrenzen** (D-152), damit
 das Raten schwerer ist; beim Einrichten der Orte bleiben sie zur Hilfe.
 

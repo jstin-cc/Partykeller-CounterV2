@@ -36,9 +36,35 @@ export const fmtSec = (ms) => (ms / 1000).toLocaleString('de-DE', { minimumFract
 export const fmtTarget = (ms) => (ms / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 });
 export const pad2 = (n) => String(n).padStart(2, '0');
 
+// Uhren der Ergebnis-Spiele (D-154)
+export const CLOCK_LABEL = { none: 'Keine Uhr', down: 'Timer', watch: 'Stoppuhr', person: 'Stoppuhr je Person', teams: 'Stoppuhr je Team' };
+// Spiel, dessen Ergebnis eine gestoppte Zeit ist (gespeichert in Sekunden)
+export const isTimed = (g) => g.kind === 'result' && g.scoring !== 'place' && (g.clock === 'person' || g.clock === 'teams');
+// Dauer als 1:23,45
+export function fmtDur(ms) {
+  const cs = Math.round(ms / 10);
+  return `${Math.floor(cs / 6000)}:${pad2(Math.floor(cs / 100) % 60)},${pad2(cs % 100)}`;
+}
+// Eingetippte Zeit in Sekunden: „1:23,45“ oder „83,45“, sonst NaN
+export function parseDur(txt) {
+  const m = /^\s*(?:(\d+):)?(\d+(?:[.,]\d+)?)\s*$/.exec(txt);
+  return m ? Math.round((Number(m[1] ?? 0) * 60 + Number(m[2].replace(',', '.'))) * 100) / 100 : NaN;
+}
+// Was die Uhr gerade zeigt. Timer: Rest, gestoppte Teams: die längste Zeit
+export function clockNow(L) {
+  const run = L.base + (L.from ? Math.max(0, serverNow() - L.from) : 0);
+  if (L.mode === 'down') {
+    const left = Math.max(0, L.seconds * 1000 - run);
+    return { ms: left, phase: left ? L.phase : 'over', running: !!L.from && left > 0 };
+  }
+  if (L.mode === 'teams' && L.phase === 'stopped') return { ms: Math.max(...L.teams.map((id) => L.times[id] ?? 0)), phase: L.phase, running: false };
+  return { ms: run, phase: L.phase, running: !!L.from };
+}
+
 // Wert eines Ergebnisses mit Einheit („87 cm", „12.450 Punkte", „0,42 s")
 export function fmtValue(game, value) {
   if (value == null) return '';
+  if (isTimed(game)) return fmtDur(value * 1000);
   return game.unit ? `${fmtNum(value)} ${game.unit}` : fmtNum(value);
 }
 

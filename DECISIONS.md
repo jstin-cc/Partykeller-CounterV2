@@ -610,6 +610,20 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   erzeugt mit `tools/gen-world.mjs`, keine neue Abhängigkeit. Ein
   vorhandenes, ungewertetes „Geo Guesser“ wird einmal umgestellt
   (`settings.cup_geo_plan`). (D-152)
+- **Uhren für Ergebnis-Spiele:** `cup_games.clock` ist `none`, `down` (Timer,
+  `clock_s` Sekunden), `watch` (Stoppuhr), `person` (Stoppuhr je Versuch, erst
+  Person wählen) oder `teams` (gemeinsamer Start, Stopp je Team). Die Spiele
+  bleiben `result`, gewertet wird weiter im Knopf „nächster Schritt“;
+  gestoppte Zeiten füllen die Eingabe nur vor. Anders als Quiz und Time Stop
+  steht der Stand als JSON in `clock_state` und übersteht einen Neustart,
+  Zeiten je Person liegen in `cup_attempts` (Ziel 0). Die Sicherung enthält
+  Uhr und Dauer, nicht den laufenden Stand. Gerechnet wird aus Zeitpunkten,
+  der Server tickt nicht; das Gerät schickt den Zeitpunkt des Tipps mit, bei
+  mehr als 2 s Abweichung gilt der Server. Beim Rennen zählt je Person die
+  beste Zeit, fürs Team der Schnitt daraus. Bestehende Pläne und Sicherungen
+  bekommen die Uhren einmalig nach dem Spielnamen (Turm, Brezel, Renn, Bau;
+  `settings.cup_clock_plan`), Uhren mit Teamzeit stellen „Platzierung“ auf
+  „Weniger gewinnt“. (D-154)
 - **Spiele einrichten:** eigene Seite `/<bereich>/spiele` für Orte und
   Quizfragen, nur mit Admin-Token und getrennt von der Spielleitung, weil dort
   die Lösungen stehen. Gespeichert wird in dieselben Dateien wie von Hand
@@ -787,3 +801,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-151 | 2026-12-28 | Cup: endgültiger Spielplan, Brezel als Bonusspiel nur bei Gleichstand an der Spitze |
 | D-152 | 2026-12-29 | Cup: Geo Guesser mit Bild, Weltkarte für echte Sticker und Auflösung |
 | D-153 | 2026-12-29 | Cup: Seite „Spiele einrichten“ für eigene Orte und Quizfragen |
+| D-154 | 2026-12-30 | Cup: Timer und Stoppuhren für die Spiele auf Zeit |
