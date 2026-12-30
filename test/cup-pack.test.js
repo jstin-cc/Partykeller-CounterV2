@@ -107,3 +107,23 @@ test('Mitnehmen: falsche oder kaputte Dateien ändern nichts', (t) => {
   fs.writeFileSync(path.join(from.dir, 'cup-quiz.json'), '{');
   assert.throws(() => buildPack(from.area), /nicht lesen/);
 });
+
+test('Reine Fragendatei kommt dazu, der Rest bleibt (D-162)', (t) => {
+  const ctx = prepared(t);
+  const before = ctx.area.cup.exportData();
+  const file = (id, q) => ({
+    format: 'partykeller-cup-vorbereitung', version: 1, points: [1], players: [], images: {}, geo: { places: [] },
+    cup: { teams: [], members: [], games: [], results: [], quiz: [], attempts: [], entries: [] },
+    quiz: { add: true, sets: [{ id, name: 'Neu', questions: [Q(q)] }] },
+  });
+  applyPack(ctx.area, [ctx.area], file('neu', 'drei'));
+  applyPack(ctx.area, [ctx.area], file('neu', 'vier'));   // noch einmal: ersetzt nur sich selbst
+  assert.deepEqual(loadQuiz(ctx.dir).sets.map((s) => [s.id, s.questions.map((x) => x.q)]), [['party', ['eins', 'zwei']], ['neu', ['vier']]]);
+  assert.deepEqual(ctx.area.cup.exportData(), before);
+  assert.equal(loadGeo(ctx.dir).places.length, 2);
+  // Ohne eigene Fragen spielt das Quiz gleich den neuen Satz
+  const empty = testArea(t);
+  startCup(empty);
+  applyPack(empty.area, [empty.area], file('neu', 'drei'));
+  assert.equal(empty.snap().games.find((g) => g.kind === 'quiz').quizSet, 'neu');
+});
