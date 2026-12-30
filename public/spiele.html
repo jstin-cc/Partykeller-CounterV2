@@ -27,6 +27,14 @@
   .item .btn:disabled { opacity: 0.3; }
   .hint { padding: 20px; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
   .foot { margin-top: 12px; }
+  #tabs .tab-btn { padding: 8px 0; flex-basis: 0; min-width: 0; font-size: var(--fs-11); }
+  .order { padding: 4px 20px; }
+  .ord { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .ord:first-child { border-top: none; }
+  .ord .n { font-weight: 900; font-size: var(--fs-21); line-height: 1; }
+  .ord b { display: block; font-size: var(--fs-17); overflow-wrap: anywhere; }
+  .ord .mv { display: flex; gap: 8px; }
+  .ord .btn:disabled { opacity: 0.3; }
   .i-dl { transform: rotate(90deg); }
   .pack-info { padding: 20px; display: flex; flex-direction: column; gap: 12px; font-size: var(--fs-15); line-height: 1.4; color: var(--ink-2); }
   .pack-info ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
@@ -109,14 +117,19 @@
         <span id="saved" class="eyebrow" role="status"></span>
       </section>
 
-      <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 3">
+      <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 4">
         <div class="tab-indicator"></div>
-        <button type="button" class="tab-btn active" data-tab="geo">Geo Guesser</button>
+        <button type="button" class="tab-btn active" data-tab="ablauf">Ablauf</button>
+        <button type="button" class="tab-btn" data-tab="geo">Geo</button>
         <button type="button" class="tab-btn" data-tab="quiz">Quiz</button>
         <button type="button" class="tab-btn" data-tab="mitnehmen">Mitnehmen</button>
       </div>
 
-      <div class="pane" data-pane="geo" style="margin-top:16px">
+      <div class="pane" data-pane="ablauf" style="margin-top:16px">
+        <div id="order" class="card order"></div>
+      </div>
+
+      <div class="pane" data-pane="geo" style="margin-top:16px" hidden>
         <div id="geo-broken" class="error-banner" hidden>orte.json lässt sich nicht lesen. Beim ersten Speichern hier entsteht eine neue, die alte bleibt als Kopie im Ordner.</div>
         <div id="geo-empty" class="card hint" hidden>Noch keine eigenen Orte. Bis dahin laufen die Probebilder.</div>
         <div id="places" class="pane"></div>
@@ -139,7 +152,7 @@
         <div id="pack-info" class="card pack-info" role="status" hidden></div>
       </div>
 
-      <p class="eyebrow foot" id="foot">Gilt für Partykeller und Youngstars</p>
+      <p class="eyebrow foot" id="foot" hidden>Gilt für Partykeller und Youngstars</p>
 
       <section class="wipe">
         <span class="eyebrow">Cup zurücksetzen</span>
@@ -230,7 +243,7 @@ function showTab(tab) {
   btns.forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
   $('tabs').dataset.pos = btns.findIndex((x) => x.dataset.tab === tab);
   document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
-  $('foot').hidden = tab === 'mitnehmen';   // Plan und Teams gelten nur für diesen Bereich
+  $('foot').hidden = ['ablauf', 'mitnehmen'].includes(tab);   // Plan und Teams gelten nur für diesen Bereich
 }
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('.tab-btn');
@@ -238,7 +251,7 @@ $('tabs').addEventListener('click', (e) => {
   showTab(b.dataset.tab);
   history.replaceState(null, '', `#${b.dataset.tab}`);
 });
-if (['#quiz', '#mitnehmen'].includes(location.hash)) showTab(location.hash.slice(1));
+if (['#geo', '#quiz', '#mitnehmen'].includes(location.hash)) showTab(location.hash.slice(1));
 
 // Kopf eines Eintrags: Nummer, was noch fehlt, verschieben, löschen
 const itemTop = (i, n, todo) => `
@@ -261,6 +274,40 @@ function editList(e, list, i) {
   return true;
 }
 const indexOf = (e) => Number(e.target.closest('[data-i]')?.dataset.i ?? -1);
+
+// --- Ablauf: Reihenfolge der Spiele, nur dieser Bereich (D-163) --------------------
+const KIND = { quiz: 'Quiz', geo: 'Geo Guesser', music: 'Musik', timestop: 'Time Stop', result: 'Ergebnis' };
+let orderSave = Promise.resolve();
+let orderOpen = 0;
+function drawOrder() {
+  const n = cfg.plan.filter((g) => !g.bonus).length;
+  $('order').innerHTML = cfg.plan.map((g, i) => `
+    <div class="ord" data-i="${i}"><span class="n num">${g.bonus ? '+' : i + 1}</span>
+      <span><b>${esc(g.name)}</b><span class="eyebrow">${g.bonus ? 'Bonus bei Gleichstand' : `${KIND[g.kind]}${g.done ? ' · gewertet' : ''}`}</span></span>
+      ${g.bonus ? '' : `<span class="mv"><button type="button" class="btn btn--icon btn--ghost" data-move="-1" aria-label="${esc(g.name)} nach oben"${i ? '' : ' disabled'}><span class="i-arrow i-up"></span></button>
+      <button type="button" class="btn btn--icon btn--ghost" data-move="1" aria-label="${esc(g.name)} nach unten"${i < n - 1 ? '' : ' disabled'}><span class="i-arrow i-down"></span></button></span>`}
+    </div>`).join('');
+}
+async function loadOrder() {
+  try { cfg.plan = (await (await api('')).json()).plan; drawOrder(); } catch (err) { if (err.status === 403) login.show(); }
+}
+$('order').addEventListener('click', (e) => {
+  const i = indexOf(e);
+  if (i < 0 || !editList(e, cfg.plan, i)) return;
+  drawOrder();
+  status('Speichert …');
+  const ids = cfg.plan.filter((g) => !g.bonus).map((g) => g.id);
+  orderOpen++;
+  // Nacheinander, sonst könnte ein früherer Tipp zuletzt ankommen
+  orderSave = orderSave.then(() => api('/order', { method: 'PUT', json: { ids } })).then(() => {
+    if (!--orderOpen && !dirty.size) status('Gespeichert');
+  }).catch((err) => {
+    orderOpen--;
+    status('Nicht gespeichert', true);
+    toast(err.status ? err.message : 'Keine Verbindung zum Server');
+    return loadOrder();
+  });
+});
 
 // --- Geo Guesser --------------------------------------------------------------
 const thumbs = new Map();   // Dateiname -> Promise<Blob-Adresse | null>; <img> kann kein Token schicken
@@ -497,6 +544,7 @@ function packInfo(html) {
 // Offenes zuerst sichern, sonst fehlt die letzte Eingabe in der Datei
 async function settled() {
   clearTimeout(timer);
+  await orderSave;
   for (let i = 0; i < 50 && (busy || dirty.size); i++) {
     flush();
     await new Promise((r) => { setTimeout(r, 100); });
@@ -557,6 +605,7 @@ $('pack-info').addEventListener('click', async (e) => {
     cfg = await (await packCall({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: packFile })).json();
     packFile = null;
     setId = null;
+    drawOrder();
     drawPlaces();
     drawQuiz();
     const text = !packSets ? 'Alles da. In der Spielleitung „Cup aktiv“ einschalten, dann kann es losgehen.'
@@ -581,10 +630,11 @@ async function load() {
   }
   $('board').hidden = false;
   status('');
+  drawOrder();
   drawPlaces();
   drawQuiz();
 }
-mountWipe($('wipe'), () => token);
+mountWipe($('wipe'), () => token, loadOrder);
 $('wipe-note').textContent = `Löscht Teams, Zuteilung, Spielplan und Wertungen im Bereich ${AREA.label}. Eigene Fragen und Orte bleiben.`;
 
 const login = mountLogin((t) => { token = t; load(); });

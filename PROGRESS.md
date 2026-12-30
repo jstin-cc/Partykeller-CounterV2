@@ -41,6 +41,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-30: **Reihenfolge auf „Spiele einrichten“** (Reiter „Ablauf“) und
+**Nachfrage zum Bonusspiel** nach dem letzten Spiel ohne Gleichstand (D-163).
+Behoben: Die Prüfung auf Gleichstand rechnete beim Bauen mit zwei Sets mit den
+normalen Punkten statt mit 5, 3, 1. Geprüft mit `npm test` und im Browser.
+
 Seit 2026-12-30: **Fragendateien hochladen** (D-162) im Reiter „Mitnehmen“,
 sie kommen zu den eigenen Fragensätzen dazu.
 

@@ -145,6 +145,9 @@
   .tpick.on .tmark { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--tc); }
 
   /* Geo Guesser: je Platz eine Zeile, Tipp aufs Team-Zeichen */
+  .bonus-ask { padding: 20px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 12px; border-color: var(--accent); }
+  .bonus-ask p { margin: 0; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
+  .bonus-ask .acts .btn { flex: 1; }
   .rks { display: flex; flex-direction: column; gap: 4px; }
   .rk .nm b { display: inline-block; width: 28px; font-weight: 900; }
   .rk .tpick .tmark { opacity: 0.5; }
@@ -218,6 +221,7 @@
         </div>
 
         <div class="pane" data-pane="spiel" style="margin-top:16px">
+          <section id="bonus-ask" class="card bonus-ask" hidden></section>
           <section id="game" class="gp card" data-notch="tabW:170;tabH:34;r:16;slant:20"></section>
           <section class="blk">
             <span class="eyebrow">Gesamtstand</span>
@@ -768,7 +772,35 @@ function tsPanel(g) {
     ${atts ? `<div class="rows">${atts}</div>` : ''}`;
 }
 
+// Nach dem letzten Spiel ohne Gleichstand: nur hier die Frage nach dem Bonusspiel (D-163)
+function drawBonusAsk() {
+  const g = currentGame(cup);
+  const el = $('bonus-ask');
+  const bonus = [...cup.games, ...cup.spare].find((x) => x.bonus);
+  const open = cup.bonusAsk === 'open' && cup.view !== 'final';
+  const back = cup.bonusAsk === 'yes' && g?.bonus && !g.done;
+  el.hidden = !bonus || !(open || back);
+  if (el.hidden) return;
+  if (back) {
+    paint(el, `back${bonus.id}`, '<p>Kein Gleichstand vorne, deshalb spielen alle Teams mit. Der Sieger bleibt.</p><div class="acts"><button type="button" class="btn btn--ghost" data-bonus="no">Doch nicht spielen</button></div>');
+    return;
+  }
+  const s = standings(cup);
+  const same = s.filter((t, i) => s.some((x, k) => k !== i && x.place === t.place));
+  const place = same[0]?.place;
+  const names = same.filter((t) => t.place === place).map((t) => esc(t.name)).join(' und ');
+  paint(el, JSON.stringify([bonus.name, s.map((t) => [t.name, t.place])]), `
+    <h3 class="t-h3">${esc(bonus.name)} noch nötig?</h3>
+    <p>${esc(s[0].name)} gewinnt ohne Gleichstand.${place ? ` Gleich viele Punkte haben nur ${names} auf Platz ${place}.` : ''} Das Spiel gibt keine Punkte und entscheidet nur gleiche Plätze.</p>
+    <div class="acts"><button type="button" class="btn" data-bonus="no">Nicht nötig</button><button type="button" class="btn btn--ghost" data-bonus="yes">Trotzdem spielen</button></div>`);
+}
+$('bonus-ask').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-bonus]');
+  if (b) send({ type: 'cupBonus', play: b.dataset.bonus === 'yes' });
+});
+
 function drawGame() {
+  drawBonusAsk();
   const g = currentGame(cup);
   const el = $('game');
   if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
@@ -1009,7 +1041,7 @@ function drawPlan() {
   // Das Bonusspiel steht immer am Ende, auch solange es sonst nirgends auftaucht
   const plan = [...cup.games, ...cup.spare];
   const last = plan.filter((g) => !g.bonus).length - 1;
-  const sig = JSON.stringify([plan.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken, cup.geo]);
+  const sig = JSON.stringify([plan.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken, cup.geo, cup.bonusAsk]);
   paint($('plan'), sig, plan.map((g, i) => `
     <div class="pg" data-gid="${g.id}">
       <span class="n num">${g.bonus ? '+' : i + 1}</span>
@@ -1030,6 +1062,7 @@ function drawPlan() {
           ${g.kind === 'geo' ? `<span class="eyebrow note${geoNote().warn ? ' warn' : ''}">${geoNote().text}</span>` : ''}
         </div>
         <div class="pg-tools">
+          ${g.bonus && cup.bonusAsk === 'no' ? '<button type="button" class="btn btn--sm btn--ghost" data-bonus="yes">Doch spielen</button>' : ''}
           ${g.bonus ? '' : `<button type="button" class="btn btn--sm btn--ghost" data-move="-1"${i === 0 ? ' disabled' : ''}>Hoch</button>
           <button type="button" class="btn btn--sm btn--ghost" data-move="1"${i === last ? ' disabled' : ''}>Runter</button>`}
           <button type="button" class="btn btn--sm btn--danger" data-gdel>Löschen</button>
@@ -1060,6 +1093,7 @@ $('plan').addEventListener('click', (e) => {
   const row = e.target.closest('[data-gid]');
   if (!row) return;
   const id = Number(row.dataset.gid);
+  if (e.target.closest('[data-bonus]')) { send({ type: 'cupBonus', play: true }); $('tabs').querySelector('[data-tab="spiel"]').click(); return; }
   const mv = e.target.closest('[data-move]');
   if (mv) send({ type: 'cupGameMove', id, dir: Number(mv.dataset.move) });
   const del = e.target.closest('[data-gdel]');

@@ -595,6 +595,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   werden einmalig umgestellt: unveränderter Startplan auf Namen und
   Reihenfolge von Silvester 2026, in jedem Plan die ungewertete Brezel als
   Bonus. (D-151)
+- **Bonusspiel ohne Gleichstand nur auf Wunsch:** Nach dem letzten Spiel fragt
+  die Spielleitung (`bonusAsk` im Stand, `settings.cup_bonus`: offen, `no`,
+  `yes`), TV und Handys zeigen die Frage nicht. Bei `yes` spielen alle Teams
+  mit Leuten, die Platzierung trennt nur Teams mit gleichen Punkten. Die
+  Antwort verfällt, sobald ein normales Spiel neu gewertet wird. (D-163)
+- **Reihenfolge der Spiele:** auch auf „Spiele einrichten“, Reiter „Ablauf“
+  (`PUT …/api/cup-config/order` mit allen Nummern, sonst 409), unabhängig
+  davon, ob der Cup an ist; fehlt der Startplan, entsteht er dabei. (D-163)
 - **Geo Guesser:** eigene Spielart `geo` mit drei Schritten je Ort (Bild,
   Weltkarte, Auflösung), geschaltet nur über den Knopf „nächster Schritt“.
   Geraten wird analog mit Stickern auf dem Bildschirm. Die Karte liegt in einer eigenen Ebene, wird einmal
@@ -848,3 +856,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-160 | 2026-12-30 | Cup: Bauen mit zwei Sets, je Set eigene Plätze mit 5, 3 und 1 Punkten |
 | D-161 | 2026-12-30 | Cup: Vorbereitung als eine Datei auf einen anderen PC mitnehmen |
 | D-162 | 2026-12-30 | Cup: reine Fragendatei hochladen, kommt zu den eigenen Fragen dazu |
+| D-163 | 2026-12-30 | Cup: Reihenfolge auf „Spiele einrichten“, Nachfrage zum Bonusspiel ohne Gleichstand |

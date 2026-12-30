@@ -114,6 +114,18 @@ Ende. Nur die Teams im Gleichstand spielen mit. Er gibt keine Cup-Punkte,
 sondern entscheidet allein die Reihenfolge dieser Teams. Gleichstand weiter
 hinten löst ihn nicht aus.
 
+**Nachfrage ohne Gleichstand (D-163):** Ist nach dem letzten Spiel vorne kein
+Gleichstand, fragt nur die Spielleitung „Brezel rausbrechen noch nötig?“; TV
+und Handys zeigen davon nichts. „Nicht nötig“ blendet die Frage aus,
+„Trotzdem spielen“ sagt das Spiel an, dann spielen alle Teams. Der Sieger
+bleibt, entschieden werden nur gleiche Plätze dahinter. „Doch nicht spielen“
+führt zurück zum Stand, „Doch spielen“ steht nach einem Nein im Plan. Wird ein
+Spiel neu gewertet, kommt die Frage noch einmal.
+
+**Reihenfolge:** auf „Spiele einrichten“ im Reiter „Ablauf“ mit den Pfeilen
+(auch bei ausgeschaltetem Cup) oder im Plan mit „Hoch“ und „Runter“. Sie gilt
+je Bereich und kommt beim Mitnehmen mit.
+
 ## Spielarten
 
 | Art | Spiele (Startplan) | Wertung |
