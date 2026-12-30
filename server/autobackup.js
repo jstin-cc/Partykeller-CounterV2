@@ -90,14 +90,14 @@ export function createAutoBackup(area, dir, { copyDir = '', runningMs = RUNNING_
     });
   }
 
-  // Sofort und vor einem großen Eingriff (Cup löschen, D-159):
+  // Sofort und vor einem großen Eingriff (Cup löschen D-159, einspielen D-161):
   // <bereich>-<anlass>-<zeit>.json, die drei jüngsten je Anlass bleiben. Wirft,
   // wenn das Schreiben scheitert, dann bleibt der Eingriff aus.
-  function now(reason) {
+  function now(reason, data = area.exportBackup()) {
     const start = `${area.id}-${reason}-`;
     const name = `${start}${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`;
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, `${name}.tmp`), JSON.stringify(area.exportBackup()));
+    fs.writeFileSync(path.join(dir, `${name}.tmp`), JSON.stringify(data));
     fs.renameSync(path.join(dir, `${name}.tmp`), path.join(dir, name));
     const all = fs.readdirSync(dir).filter((f) => f.startsWith(start) && f.endsWith('.json')).sort();
     for (const old of all.slice(0, -KEEP_DAYS)) fs.rmSync(path.join(dir, old), { force: true });

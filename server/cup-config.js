@@ -12,10 +12,10 @@ const MAX_SETS = 20;
 const MAX_QUESTIONS = 200;
 const MAX_PLACES = 100;
 export const MAX_IMAGE_BYTES = 12 * 1024 * 1024;
-const UPLOAD = /^ort-[0-9a-f]{16}\.jpg$/;   // nur selbst Hochgeladenes wird je gelöscht
+const UPLOAD = /^ort-[0-9a-f]{16}\.(jpg|png|webp|avif|gif)$/;   // nur selbst Hochgeladenes wird je gelöscht
 
-const quizFile = (dataDir) => path.join(dataDir, 'cup-quiz.json');
-const geoDir = (dataDir) => path.join(dataDir, 'cup-geo');
+export const quizFile = (dataDir) => path.join(dataDir, 'cup-quiz.json');
+export const geoDir = (dataDir) => path.join(dataDir, 'cup-geo');
 const geoFile = (dataDir) => path.join(geoDir(dataDir), 'orte.json');
 
 export class ConfigError extends Error {
@@ -94,7 +94,7 @@ export function loadQuiz(dataDir) {
   };
 }
 
-export function saveQuiz(dataDir, { rev, sets }) {
+export function cleanQuiz(sets) {
   const clean = rows(sets, MAX_SETS, 'Fragensätze').map((s) => ({
     id: s.id,
     name: text(s.name, 30, 'Name'),
@@ -105,7 +105,10 @@ export function saveQuiz(dataDir, { rev, sets }) {
     }),
   }));
   setIds(clean).forEach((id, i) => { clean[i].id = id; });
-  writeJson(quizFile(dataDir), 'sets', rev, clean);
+  return clean;
+}
+export function saveQuiz(dataDir, { rev, sets }) {
+  writeJson(quizFile(dataDir), 'sets', rev, cleanQuiz(sets));
 }
 
 // --- Geo Guesser ------------------------------------------------------------
@@ -117,11 +120,14 @@ export function loadGeo(dataDir) {
   };
 }
 
-export function saveGeo(dataDir, { rev, places }) {
-  const clean = rows(places, MAX_PLACES, 'Orte').map((p) => {
+export function cleanGeo(places) {
+  return rows(places, MAX_PLACES, 'Orte').map((p) => {
     if (typeof p.img !== 'string' || p.img.length > 200 || (p.img && !IMG.test(p.img))) throw new ConfigError('Ungültiges Bild');
     return { img: p.img, name: text(p.name, 40, 'Name'), country: text(p.country, 30, 'Land'), pos: text(p.pos, 60, 'Lage') };
   });
+}
+export function saveGeo(dataDir, { rev, places }) {
+  const clean = cleanGeo(places);
   const old = writeJson(geoFile(dataDir), 'places', rev, clean);
   const kept = new Set(clean.map((p) => p.img));
   for (const p of old) {

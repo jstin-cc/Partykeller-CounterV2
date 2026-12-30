@@ -15,6 +15,7 @@ import { parseBackup } from './backup.js';
 import {
   loadQuiz, saveQuiz, loadGeo, saveGeo, saveImage, imageFile, ConfigError, MAX_IMAGE_BYTES,
 } from './cup-config.js';
+import { buildPack, applyPack, PACK_BODY_LIMIT } from './cup-pack.js';
 import { loginLimiter, createRateLimiter } from './ratelimit.js';
 
 // Datum fürs Dateinamens-Suffix der Sicherung (lokal, nicht UTC)
@@ -36,9 +37,12 @@ const app = express();
 const smallJson = express.json({ limit: '100kb' });
 const backupJson = express.json({ limit: '20mb' });
 const configJson = express.json({ limit: '3mb' });
-app.use((req, res, next) =>
-  (req.path.endsWith('/api/import/backup') ? backupJson
-    : req.path.includes('/api/cup-config/') ? configJson : smallJson)(req, res, next));
+app.use((req, res, next) => {
+  // Die mitgenommene Vorbereitung liest ihre Route selbst, erst nach dem Token
+  if (req.path.endsWith('/api/cup-pack')) return next();
+  return (req.path.endsWith('/api/import/backup') ? backupJson
+    : req.path.includes('/api/cup-config/') ? configJson : smallJson)(req, res, next);
+});
 
 // Rate-Limit gegen PIN-Raten: max. 5 Fehlversuche pro Minute und IP,
 // danach 60 Sekunden Sperre. Erfolgreicher Login setzt zurück.
@@ -236,6 +240,31 @@ function createApiRouter(area) {
     if (!img) return res.status(404).json({ error: 'Kein Bild' });
     res.sendFile(img.file, { root: img.root });
   });
+
+  // Vorbereitung mitnehmen (D-161): herunterladen hier, hochladen am anderen PC
+  const packError = (res, err) => {
+    if (err instanceof ConfigError) return res.status(err.status).json({ error: err.message });
+    console.error(`[${area.id}] Mitnehmen fehlgeschlagen: ${err.message}`);
+    res.status(500).json({ error: 'Hat nicht geklappt, nichts geändert. Genaueres steht im Fenster des Servers' });
+  };
+  router.get('/cup-pack', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    try {
+      const json = JSON.stringify(buildPack(area));
+      res.type('application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Disposition', `attachment; filename="silvester-cup-${area.id}-${todayStamp()}.json"`);
+      res.send(json);
+    } catch (err) { packError(res, err); }
+  });
+  router.post('/cup-pack', (req, res, next) => { if (requireAdmin(req, res)) next(); },
+    express.json({ limit: PACK_BODY_LIMIT }), (req, res) => {
+      const shared = areas.filter((a) => a.cup.dataDir === dataDir);
+      try { applyPack(area, shared, req.body); } catch (err) { return packError(res, err); }
+      area.broadcast();
+      for (const a of shared) { a.broadcastCup(); a.backups.changed(); }
+      res.json(configState());
+    });
 
   // Ganzen Cup dieses Bereichs löschen (D-159), aus Spielleitung und „Spiele einrichten“
   router.post('/cup-wipe', (req, res) => {

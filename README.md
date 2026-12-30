@@ -281,6 +281,10 @@ einspielen** zurückholen. Sie liegen auf demselben Rechner; gegen eine
 kaputte Platte hilft ein USB-Stick: `BACKUP_COPY_DIR=E:/partykeller-backup` in
 der `.env` legt jede Sicherung zusätzlich dort ab (D-121, D-145).
 
+**Nur den Silvester Cup auf einen anderen PC mitnehmen** (Fragen, Orte mit
+Bildern, Spielplan, Teams, ohne Getränke): `/<bereich>/spiele`, Reiter
+„Mitnehmen“ (D-161, [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)).
+
 Alte Youngstars-Sicherungen lassen sich nicht einspielen.
 
 Wichtig: Die **`.env` ist nicht Teil der Sicherung** — sie muss getrennt

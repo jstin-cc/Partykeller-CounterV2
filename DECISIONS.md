@@ -629,6 +629,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   bleiben. Ohne vorher geschriebene Sicherung wird nichts gelöscht. Spiele
   und Teams bekommen neue Nummern, damit offene Seiten keine alten Eingaben
   zeigen. (D-159)
+- **Vorbereitung mitnehmen:** `GET`/`POST /<bereich>/api/cup-pack` (nur Admin,
+  `server/cup-pack.js`), Reiter „Mitnehmen“ auf „Spiele einrichten“. Eine
+  JSON-Datei mit Fragen, Orten, Bildern (Base64, zusammen höchstens 200 MB),
+  Plan, Punkten, Teams und zugeteilten Leuten, ohne Wertungen und Getränke.
+  Kein Lösch-Passwort wie bei der Vollsicherung, weil Konten und Getränke
+  bleiben; dafür zwei Sicherungen davor. Konten werden nach Name, dann nach
+  Nummer zugeordnet, sonst angelegt. Geprüft wird vor dem ersten Schreiben
+  und schon beim Herunterladen. Bilder heißen nach ihrem Inhalt. (D-161)
 - **Uhren für Ergebnis-Spiele:** `cup_games.clock` ist `none`, `down` (Timer,
   `clock_s` Sekunden), `watch` (Stoppuhr), `person` (Stoppuhr je Versuch, erst
   Person wählen) oder `teams` (gemeinsamer Start, Stopp je Team). Die Spiele
@@ -836,3 +844,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-158 | 2026-12-30 | Cup: Rennspiel zählt die Zeiten eines Teams zusammen statt des Durchschnitts |
 | D-159 | 2026-12-30 | Cup: ganzen Cup löschen, dreimal bestätigt und vorher gesichert |
 | D-160 | 2026-12-30 | Cup: Bauen mit zwei Sets, je Set eigene Plätze mit 5, 3 und 1 Punkten |
+| D-161 | 2026-12-30 | Cup: Vorbereitung als eine Datei auf einen anderen PC mitnehmen |
