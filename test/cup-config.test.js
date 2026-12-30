@@ -6,7 +6,7 @@ import { loadQuiz, saveQuiz, loadGeo, saveGeo, saveImage } from '../server/cup-c
 import { quizSets } from '../server/cup-quiz.js';
 import { geoPlaces } from '../server/cup-geo.js';
 import { project, unproject } from '../public/js/cup-world.js';
-import { testArea, startCup } from './helpers.js';
+import { testArea, startCup, rankPlace } from './helpers.js';
 
 const Q = (q) => ({ q, a: ['a', 'b', 'c', 'd'], ok: 1 });
 const JPG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200)]);
@@ -79,11 +79,14 @@ test('Laufender Geo Guesser bleibt beim selben Bild, wenn sich die Orte ändern'
   ctx.cup('cupGeoStep', { to: 1 });
   save([a, b, c]);
   assert.equal(ctx.snap().live.phase, 'idle');   // Probe war angefangen: von vorn
-  for (const to of [1, 2, 3, 4, 5]) ctx.cup('cupGeoStep', { to });
+  for (const to of [1, 2, 3]) ctx.cup('cupGeoStep', { to });
+  rankPlace(ctx);
+  for (const to of [4, 5]) ctx.cup('cupGeoStep', { to });
   save([c, a, b]);
   assert.deepEqual([ctx.snap().live.idx, ctx.snap().live.phase], [2, 'map']);
   save([c, a]);   // Ort gelöscht: der davor ist aufgelöst
   assert.deepEqual([ctx.snap().live.idx, ctx.snap().live.phase, ctx.snap().live.name], [1, 'solution', 'A']);
+  assert.deepEqual(Object.values(ctx.snap().live.ranks), [1, 2, 3, 4]);   // die Plätze hängen am Bild
 });
 
 test('Karte: Antippen und Anzeigen passen zusammen', () => {

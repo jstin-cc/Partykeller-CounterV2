@@ -8,7 +8,7 @@ import { geoPlaces } from '../server/cup-geo.js';
 import { parseBackup } from '../server/backup.js';
 import { project, WORLD_W, WORLD_H } from '../public/js/cup-world.js';
 import { standings, lastDone } from '../public/js/cup-ui.js';
-import { testArea, startCup } from './helpers.js';
+import { testArea, startCup, rankPlace } from './helpers.js';
 
 test('Gleicher Wert gibt gleichen Platz (1, 1, 3)', () => {
   const rows = placesFrom([{ teamId: 1, value: 5 }, { teamId: 2, value: 9 }, { teamId: 3, value: 9 }], 'high');
@@ -188,10 +188,12 @@ test('Geo Guesser: Bild, Karte, Auflösung, Lösung erst am Schluss', (t) => {
   assert.equal(again.snapshot().live.phase, 'map');
   const solved = step(3);
   assert.deepEqual([solved.name, solved.country, solved.lat, solved.lon], ['Machu Picchu', 'Peru', -13.1631, -72.545]);
+  rankPlace(ctx);
   assert.equal(step(4).idx, 1);
   step(5); step(6);
   assert.throws(() => step(7), /Ungültiger Schritt/);
   assert.throws(() => ctx.cup('cupGeoStep', { to: 5 }, { role: 'player' }), /Admins/);
+  rankPlace(ctx);
   // Werten wie ein Ergebnis-Spiel, Verwerfen beginnt von vorn
   ctx.cup('cupResultSave', { gameId: g.id, results: ctx.snap().teams.map((x, i) => ({ teamId: x.id, value: i })) });
   assert.equal(ctx.snap().games.find((x) => x.id === g.id).results[0].teamId, ctx.snap().teams[3].id);
@@ -199,6 +201,63 @@ test('Geo Guesser: Bild, Karte, Auflösung, Lösung erst am Schluss', (t) => {
   parseBackup(JSON.parse(JSON.stringify(ctx.area.exportBackup())));
   ctx.cup('cupGameReset', { gameId: g.id });
   assert.equal(ctx.snap().live.phase, 'idle');
+});
+
+test('Geo Guesser: erst jedes Team eintragen, dann weiter; Punkte aus allen Orten', (t) => {
+  const ctx = testArea(t);
+  const g = geoGame(ctx);
+  const [a, b, c, d] = ctx.snap().teams.map((x) => x.id);
+  ctx.cup('cupSetMember', { playerId: ctx.snap().teams[3].members[0].id, teamId: null });   // leeres Team zählt nicht
+  const step = (to) => { ctx.cup('cupGeoStep', { to }); return ctx.snap().live; };
+  const put = (teamId, place, idx = 0) => { ctx.cup('cupGeoPlace', { gameId: g.id, idx, teamId, place }); return ctx.snap().live.ranks; };
+  step(1); step(2);
+  assert.throws(() => put(a, 1), /nicht aufgelöst/);
+  step(3);
+  assert.throws(() => step(4), /alle Teams/);
+  put(a, 1); put(b, 2);
+  assert.throws(() => step(4), /alle Teams/);
+  assert.deepEqual(put(b, 1), { [a]: 2, [b]: 1 });   // Tausch
+  assert.deepEqual(put(c, 1), { [a]: 2, [c]: 1 });   // vergebener Platz: b ist wieder offen
+  assert.deepEqual(put(a, null), { [c]: 1 });
+  assert.throws(() => put(d, 1), /Team/);
+  assert.throws(() => put(a, 4), /Platz/);
+  assert.throws(() => ctx.cup('cupGeoPlace', { gameId: g.id, idx: 0, teamId: a, place: 2 }, { role: 'player' }), /Admins/);
+  put(a, 2); put(b, 3);
+  assert.equal(step(2).phase, 'map');   // zurück geht immer
+  step(3); step(4); step(5); step(6);
+  assert.throws(() => put(a, 1), /nicht aufgelöst/);
+  assert.throws(() => ctx.cup('cupResultSave', { gameId: g.id, results: [{ teamId: a, value: 1 }] }), /alle Teams/);
+  put(a, 1, 1); put(b, 2, 1); put(c, 3, 1);
+  assert.deepEqual(ctx.snap().live.points, { [a]: 5, [b]: 3, [c]: 4 });
+  const saved = parseBackup(JSON.parse(JSON.stringify(ctx.area.exportBackup()))).cup;
+  assert.equal(saved.entries.length, 6);
+  ctx.cup('cupGameReset', { gameId: g.id });
+  assert.deepEqual(Object.values(ctx.snap().live.points), [0, 0, 0]);
+  ctx.area.cup.restore(saved, () => {});
+  assert.deepEqual(ctx.snap().live.points, { [a]: 5, [b]: 3, [c]: 4 });
+});
+
+test('Lieder raten: Punkte live, alter Plan wird einmal umgestellt', (t) => {
+  const ctx = testArea(t);
+  startCup(ctx);
+  const g = ctx.snap().games.find((x) => x.kind === 'music');
+  assert.deepEqual([g.name, g.scoring, g.unit], ['Lieder raten / Baseline', 'high', 'Punkte']);
+  const [a, b] = ctx.snap().teams.map((x) => x.id);
+  const point = (teamId, delta) => { ctx.cup('cupMusicPoint', { gameId: g.id, teamId, delta }); return ctx.snap().live.points[teamId]; };
+  assert.throws(() => point(a, 1), /aktuelle/);
+  ctx.cup('cupSetCurrent', { id: g.id });
+  assert.equal(point(a, -1), 0);
+  point(a, 1);
+  assert.equal(point(a, 1), 2);
+  assert.equal(point(b, 1), 1);
+  assert.throws(() => point(a, 50), /Punkte/);
+  assert.throws(() => ctx.cup('cupMusicPoint', { gameId: g.id, teamId: a, delta: 1 }, { role: 'player' }), /Admins/);
+  const reopen = () => createCup({ id: 'partykeller', db: ctx.db }, { sqlite: ctx.db.sqlite, dataDir: ctx.dir }).snapshot().games.find((x) => x.id === g.id);
+  assert.equal(createCup({ id: 'partykeller', db: ctx.db }, { sqlite: ctx.db.sqlite, dataDir: ctx.dir }).snapshot().live.points[a], 2);
+  ctx.db.sqlite.exec("UPDATE cup_games SET kind = 'result', scoring = 'place' WHERE kind = 'music'");
+  assert.equal(reopen().kind, 'result');   // eigene Wahl bleibt
+  ctx.db.sqlite.exec("DELETE FROM settings WHERE key = 'cup_music_plan'");
+  assert.deepEqual([reopen().kind, reopen().scoring], ['music', 'high']);
 });
 
 test('Geo Guesser: ohne Datei Probebilder, kaputte Datei ohne Ausweichen', (t) => {

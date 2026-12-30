@@ -85,9 +85,10 @@ hinten löst ihn nicht aus.
 
 | Art | Spiele (Startplan) | Wertung |
 | --- | --- | --- |
-| Ergebnis | Lieder raten / Baseline, Turmbau, Lukas Rennspiel, Bier erraten, Blind Bauen, Bonus: Brezel rausbrechen | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
+| Ergebnis | Turmbau, Lukas Rennspiel, Bier erraten, Blind Bauen, Bonus: Brezel rausbrechen | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
 | Quiz | Quiz | Punkte aus den Fragen, höher gewinnt |
-| Geo Guesser | Geo Guesser | Punkte je Team von Hand, höher gewinnt (umstellbar) |
+| Geo Guesser | Geo Guesser | Plätze je Ort antippen, daraus Punkte, höher gewinnt |
+| Musik | Lieder raten / Baseline | Punkte je Team mit + und −, höher gewinnt |
 | Time Stop | Zeit Stoppen | mittlere Abweichung von der Zielzeit, weniger gewinnt |
 
 Aus der Spielwertung ergibt sich die Platzierung (Gleichstand = gleicher
@@ -143,9 +144,13 @@ Spiel nicht zum zuletzt gespielten.
   des TVs deshalb zwischendurch weder Zoom noch Fenstergröße ändern.
 - „Bild nochmal zeigen“ bzw. „Zurück“ geht einen Schritt zurück. Ein
   Neustart des Servers macht an derselben Stelle weiter.
-- **Wertung:** Wer am nächsten dran ist, entscheidet ihr am Bildschirm. Die
-  Punkte je Team trägt die Spielleitung während des Spiels in der Karte ein;
-  nach dem letzten Ort (oder nach „Hier aufhören“) wird gewertet.
+- **Wertung (D-155):** Wer am nächsten dran ist, entscheidet ihr am Bildschirm.
+  Nach jeder Auflösung tippt die Spielleitung bei 1., 2., 3. … das Zeichen des
+  Teams an, wie bei der Zuteilung im Reiter „Teams“. **Erst wenn jedes Team
+  steht, geht es weiter.** Ein schon vergebener Platz wird getauscht, nochmal
+  tippen nimmt das Team raus. Der letzte Platz gibt 1 Punkt, jeder davor einen
+  mehr; nach dem letzten Ort (oder nach „Hier aufhören“) wird die Summe gewertet.
+  Teams ohne zugeteilte Leute zählen nicht mit.
 - **Die Spielleitung spielt mit:** Sie sieht Name und Land erst bei der
   Auflösung.
 - **Eigene Orte:** am einfachsten auf der Seite „Spiele einrichten“. Von Hand
@@ -171,6 +176,15 @@ Spiel nicht zum zuletzt gespielten.
   Probebilder, sie brauchen einen zweiten Tipp auf den Startknopf. Ist die
   Datei kaputt, lässt sich das Spiel nur noch werten.
 
+### Musik: Lieder raten (D-156)
+
+- Der TV zeigt einen laufenden Equalizer und darunter groß die Punkte jedes
+  Teams; das führende Team ist hervorgehoben. Die Musik selbst spielt ihr wie
+  gewohnt über die Anlage.
+- Die Spielleitung gibt Punkte mit **+** und nimmt sie mit **−** zurück, der
+  TV zieht sofort nach. „Wertung speichern“ übernimmt den Stand.
+- Der Stand steht in der Datenbank und übersteht einen Neustart.
+
 ### Uhren für Spiele auf Zeit (D-154)
 
 Ergebnis-Spiele können eine Uhr haben. Sie steht groß auf dem TV, bedient
@@ -188,6 +202,8 @@ wird sie in der Spielleitung; Uhr und Minuten stellt man im Plan ein.
 - **Rennen, Zeit eines Teams:** von jeder Person die beste Zeit, davon der
   Durchschnitt. Ein zweiter Versuch schadet also nicht. „Abbrechen“ verwirft
   die laufende Fahrt, × löscht eine gespeicherte.
+- **Rennen auf dem TV:** links groß die Bestenliste mit der besten Zeit jeder
+  Person, rechts die Uhr und darunter „Zu schlagen“ mit der schnellsten Zeit.
 - Teams ohne zugeteilte Leute haben bei „je Team“ keinen Stopp-Knopf.
 - Ein Neustart des Servers oder neu geladene Seiten halten keine Uhr an.
 - Ein Wechsel zu einem anderen Spiel hält die Uhr an.
@@ -233,7 +249,7 @@ während Fragen und Antworten wechseln.
 ## Technik
 
 - Server: `server/cup.js` (Tabellen `cup_teams`, `cup_members`, `cup_games`,
-  `cup_results`, `cup_quiz`, `cup_attempts` je Bereich), Quiz-Sätze in
+  `cup_results`, `cup_quiz`, `cup_attempts`, `cup_entries` je Bereich), Quiz-Sätze in
   `server/cup-quiz.js`, Uhren in `server/cup-clock.js`, Orte in
   `server/cup-geo.js`; das Bild kommt über
   `GET /<bereich>/api/cup-geo/<nr>`, nur für den Ort, der gerade dran ist.

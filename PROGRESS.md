@@ -41,6 +41,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-30: **Geo Guesser mit Plätzen je Ort, Lieder raten mit Equalizer
+und Live-Punkten, Rennspiel mit Bestenliste** (D-155 bis D-157). Bestehende
+Spielpläne stellen sich beim Start selbst um. Geprüft mit `npm test` und in
+einer Demo-Instanz mit drei Teams (TV und Handy).
+
 Seit 2026-12-30: **Uhren für die Spiele auf Zeit** (D-154) — Turmbau mit Timer
 (15 Minuten), Lukas Rennspiel mit Stoppuhr je Person, Blind Bauen mit einem
 Stopp je Team, Brezel mit einfacher Stoppuhr; groß auf dem TV, bedient in der

@@ -311,10 +311,44 @@
 .cv-pt-time small { font-size: 24px; font-weight: 700; letter-spacing: 0; color: var(--ink-muted); }
 .cv-pt-time span + small { margin-left: 16px; }
 .cv-pt.stopped { background: color-mix(in srgb, var(--tc) 14%, var(--surface)); }
-.cv-ck--person .cv-ts-clock { font-size: 380px; }
-.cv-ck-list .cv-ts-att { grid-template-columns: 32px 14px minmax(0, 1fr) 140px; }
-.cv-ck-rank { min-height: 48px; text-align: center; }
-.cv-ck-rank b { font-size: 48px; font-weight: 800; line-height: 1; }
+/* Rennen: links groß die Bestenliste, rechts die Uhr und die Zeit, die zu
+   schlagen ist */
+.cv-ck--person { grid-template-columns: 720px 1fr; gap: 72px; }
+.cv-ck--person .cv-ts-l { gap: 20px; }
+.cv-ck--person .cv-ts-l .t-impact { font-size: 80px; line-height: 0.9; }
+.cv-ck--person .cv-ts-l .eyebrow { font-size: 24px; }
+.cv-ck--person .cv-ts-clock { font-size: 300px; }
+.cv-lb { display: flex; flex-direction: column; gap: 8px; }
+.cv-lb-r { display: grid; grid-template-columns: 48px 18px minmax(0, 1fr) auto; gap: 20px; align-items: center; height: var(--rh); padding: 0 28px 0 16px; border-radius: 12px; background: var(--surface); font-size: calc(var(--rh) * 0.5); font-weight: 800; line-height: 1; }
+.cv-lb-r .p { text-align: right; color: var(--ink-faint); }
+.cv-lb-r .tdot { width: 18px; height: 18px; }
+.cv-lb-r .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.cv-lb-r.lead { background: var(--accent); color: var(--accent-ink); }
+.cv-lb-r.lead .p { color: inherit; }
+.cv-lb-r.lead .tdot { background: currentColor; }
+.cv-lb-r.fresh { box-shadow: inset 0 0 0 4px var(--ink); }
+.cv-ck-rank { display: flex; align-items: baseline; justify-content: center; gap: 24px; min-height: 64px; }
+.cv-ck-rank b { font-size: 64px; font-weight: 800; line-height: 1; letter-spacing: var(--track-display); }
+.cv-ck-rank .eyebrow { font-size: 28px; color: var(--accent-text); }
+
+/* Musik (D-156): Equalizer aus Balken, die als Welle durchlaufen */
+.cv-music { flex: 1; display: flex; flex-direction: column; gap: 40px; min-height: 0; margin-top: 24px; }
+.cv-music h2 { font-size: 96px; line-height: 0.9; }
+.cv-eq { flex: 1; min-height: 0; display: flex; align-items: flex-end; gap: 12px; }
+.cv-eq i { flex: 1; height: calc(var(--h) * 100%); background: var(--accent); transform-origin: bottom; transform: scaleY(0.4); }
+.cv-mt-n { font-size: 144px; font-weight: 900; line-height: 0.8; letter-spacing: var(--track-display); }
+.cv-mt-n.pop { animation: cup-tick 0.5s var(--ease) both; }
+@keyframes cup-eq {
+  0%, 100% { transform: scaleY(0.14); }
+  18% { transform: scaleY(0.72); }
+  34% { transform: scaleY(0.34); }
+  52% { transform: scaleY(1); }
+  70% { transform: scaleY(0.42); }
+  84% { transform: scaleY(0.6); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cv-eq i { animation: cup-eq 2.4s ease-in-out calc(var(--i) * -0.09s) infinite; will-change: transform; }
+}
 @keyframes cup-blink { 50% { opacity: 0.45; } }
 .cv-cd { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
 .cv-cd .eyebrow { font-size: 28px; color: var(--accent-text); }
