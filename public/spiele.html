@@ -27,6 +27,12 @@
   .item .btn:disabled { opacity: 0.3; }
   .hint { padding: 20px; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
   .foot { margin-top: 12px; }
+  .i-dl { transform: rotate(90deg); }
+  .pack-info { padding: 20px; display: flex; flex-direction: column; gap: 12px; font-size: var(--fs-15); line-height: 1.4; color: var(--ink-2); }
+  .pack-info ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; color: var(--ink); }
+  .pack-info p { margin: 0; }
+  .pack-info .go { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pack-info .go .btn { flex: 1; }
   .wipe { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
   input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
   label.btn:focus-within, .thumb:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
@@ -103,10 +109,11 @@
         <span id="saved" class="eyebrow" role="status"></span>
       </section>
 
-      <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 2">
+      <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 3">
         <div class="tab-indicator"></div>
         <button type="button" class="tab-btn active" data-tab="geo">Geo Guesser</button>
         <button type="button" class="tab-btn" data-tab="quiz">Quiz</button>
+        <button type="button" class="tab-btn" data-tab="mitnehmen">Mitnehmen</button>
       </div>
 
       <div class="pane" data-pane="geo" style="margin-top:16px">
@@ -125,7 +132,14 @@
         <button id="add-q" type="button" class="btn btn--lg btn--block">Frage hinzufügen <span class="i-plus"></span></button>
       </div>
 
-      <p class="eyebrow foot">Gilt für Partykeller und Youngstars</p>
+      <div class="pane" data-pane="mitnehmen" style="margin-top:16px" hidden>
+        <p class="hint card">Hier fertig vorbereiten, Datei herunterladen und am anderen PC auf dieser Seite wieder hochladen. Drin sind Fragen mit Lösungen, Orte mit Bildern, Spielplan, Punkte und Teams mit ihren Leuten. Wertungen und Getränke kommen nicht mit.</p>
+        <button id="pack-save" type="button" class="btn btn--lg btn--block">Alles herunterladen <span class="i-arrow i-dl"></span></button>
+        <label class="btn btn--quiet btn--lg btn--block"><span>Datei hochladen</span><input id="pack-file" type="file" accept=".json,application/json"></label>
+        <div id="pack-info" class="card pack-info" role="status" hidden></div>
+      </div>
+
+      <p class="eyebrow foot" id="foot">Gilt für Partykeller und Youngstars</p>
 
       <section class="wipe">
         <span class="eyebrow">Cup zurücksetzen</span>
@@ -216,6 +230,7 @@ function showTab(tab) {
   btns.forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
   $('tabs').dataset.pos = btns.findIndex((x) => x.dataset.tab === tab);
   document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
+  $('foot').hidden = tab === 'mitnehmen';   // Plan und Teams gelten nur für diesen Bereich
 }
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('.tab-btn');
@@ -223,7 +238,7 @@ $('tabs').addEventListener('click', (e) => {
   showTab(b.dataset.tab);
   history.replaceState(null, '', `#${b.dataset.tab}`);
 });
-if (location.hash === '#quiz') showTab('quiz');
+if (['#quiz', '#mitnehmen'].includes(location.hash)) showTab(location.hash.slice(1));
 
 // Kopf eines Eintrags: Nummer, was noch fehlt, verschieben, löschen
 const itemTop = (i, n, todo) => `
@@ -458,6 +473,90 @@ $('add-q').addEventListener('click', () => {
   drawQuiz();
   $('questions').lastElementChild.querySelector('textarea').focus();
   changed('quiz');
+});
+
+// --- Mitnehmen: eine Datei für den anderen PC (D-161) -----------------------------
+const PACK = `${AREA.base}/api/cup-pack`;
+const many = (n, one, more) => `<span class="num">${n}</span> ${n === 1 ? one : more}`;
+function packList(p) {
+  const qs = p.quiz.sets.flatMap((s) => s.questions);
+  const halfQ = qs.filter((x) => !x.q.trim() || x.ok === null || x.a.some((a) => !a.trim())).length;
+  const halfP = p.geo.places.filter((x) => !p.images[x.img] || !x.name.trim() || !parsePos(x.pos)).length;
+  const half = (n) => (n ? ` <span class="warn">(${n} unvollständig)</span>` : '');
+  return `<ul><li>${many(qs.length, 'Quizfrage', 'Quizfragen')}${half(halfQ)}</li>
+    <li>${many(p.geo.places.length, 'Ort', 'Orte')} für den Geo Guesser${half(halfP)}</li>
+    <li>${many(p.cup.games.length, 'Spiel', 'Spiele')} im Plan</li>
+    <li>${many(p.cup.teams.length, 'Team', 'Teams')} mit ${many(p.cup.members.length, 'Person', 'Leuten')}</li></ul>`;
+}
+function packInfo(html) {
+  $('pack-info').innerHTML = html;
+  $('pack-info').hidden = !html;
+}
+// Offenes zuerst sichern, sonst fehlt die letzte Eingabe in der Datei
+async function settled() {
+  clearTimeout(timer);
+  for (let i = 0; i < 50 && (busy || dirty.size); i++) {
+    flush();
+    await new Promise((r) => { setTimeout(r, 100); });
+  }
+  if (busy || dirty.size) throw new Error('Die letzte Änderung ist noch nicht gespeichert');
+}
+async function packCall(options = {}) {
+  const res = await fetch(PACK, { ...options, headers: { Authorization: `Bearer ${token}`, ...options.headers } });
+  if (res.ok) return res;
+  if (res.status === 403) login.show();
+  throw new Error((await res.json().catch(() => ({}))).error ?? `Fehler ${res.status}`);
+}
+const packFail = (err) => toast(err instanceof TypeError ? 'Keine Verbindung zum Server' : err.message);
+
+$('pack-save').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try {
+    await settled();
+    const res = await packCall();
+    const blob = await res.blob();
+    const name = res.headers.get('content-disposition')?.match(/filename="(.+)"/)?.[1] ?? 'silvester-cup.json';
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30_000);   // Safari bricht den Download sonst ab
+    packInfo(`<span class="eyebrow">Heruntergeladen</span>${packList(JSON.parse(await blob.text()))}<p>${esc(name)} liegt bei deinen Downloads. Sie enthält die Lösungen.</p>`);
+  } catch (err) { packFail(err); }
+  btn.disabled = false;
+});
+
+let packFile = null;
+$('pack-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';   // dieselbe Datei noch einmal wählen geht auch
+  if (!file) return;
+  packInfo('');
+  let list;
+  try { list = packList(JSON.parse(await file.text())); } catch { toast('Das ist keine Datei aus „Mitnehmen“'); return; }
+  packFile = file;
+  packInfo(`<span class="eyebrow">In der Datei</span>${list}
+    <p>Ersetzt Teams, Spielplan und Wertungen im Bereich ${AREA.label} sowie Fragen und Orte auf diesem PC. Gäste und Getränke bleiben. Vorher entsteht eine Sicherung.</p>
+    <div class="go"><button type="button" class="btn" data-pack="go">Jetzt einspielen</button><button type="button" class="btn btn--quiet" data-pack="no">Abbrechen</button></div>`);
+});
+$('pack-info').addEventListener('click', async (e) => {
+  const what = e.target.closest('[data-pack]')?.dataset.pack;
+  if (!what) return;
+  if (what === 'no') { packFile = null; packInfo(''); return; }
+  $('pack-info').querySelectorAll('.btn').forEach((b) => { b.disabled = true; });
+  try {
+    await settled();
+    cfg = await (await packCall({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: packFile })).json();
+    packFile = null;
+    setId = null;
+    drawPlaces();
+    drawQuiz();
+    packInfo('<span class="eyebrow">Eingespielt</span><p>Alles da. In der Spielleitung „Cup aktiv“ einschalten, dann kann es losgehen.</p><a class="btn btn--block" href="cup">Zur Spielleitung <span class="i-arrow"></span></a>');
+  } catch (err) {
+    packFail(err);
+    $('pack-info').querySelectorAll('.btn').forEach((b) => { b.disabled = false; });
+  }
 });
 
 // --- Laden ----------------------------------------------------------------------

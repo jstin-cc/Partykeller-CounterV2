@@ -1142,6 +1142,14 @@ export function createCup(area, { sqlite, dataDir }) {
       .map(([key, [table, cols]]) => [key, sqlite.prepare(`SELECT ${cols.join(', ')} FROM ${table}`).all()]));
   }
 
+  function insertRows(key, rows) {
+    const [table, cols] = BACKUP_COLS[key];
+    const ins = sqlite.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
+    for (const r of rows) ins.run(...cols.map((c) => r[c]));
+  }
+  // Spalten, die in älteren Dateien fehlen
+  const withDefaults = (games) => games.map((g) => ({ ...g, bonus: g.bonus ?? 0, clock: g.clock ?? 'none', clock_s: g.clock_s ?? CLOCK_SECONDS, sets: g.sets ?? 1, set_points: g.set_points ?? SET_POINTS }));
+
   // Um das Einspielen der Konten herum: `importPlayers` ersetzt sie, dabei
   // fallen die Team-Zuteilungen weg. Mit Cup in der Sicherung gilt deren
   // Stand; ohne (ältere Datei) bleibt der Cup, wie er ist, samt Zuteilungen
@@ -1150,17 +1158,12 @@ export function createCup(area, { sqlite, dataDir }) {
     const before = exportData();
     const settings = ['cup_on', 'cup_view', 'cup_points', 'cup_current', 'cup_geo_plan', 'cup_clock_plan', 'cup_music_plan', 'cup_sets_plan'].map((k) => [k, db.getSetting(k, null)]);
     const result = importPlayers();
-    const insert = (key, rows) => {
-      const [table, cols] = BACKUP_COLS[key];
-      const ins = sqlite.prepare(`INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`);
-      for (const r of rows) ins.run(...cols.map((c) => r[c]));
-    };
     if (data) {
       for (const key of Object.keys(BACKUP_COLS).reverse()) sqlite.prepare(`DELETE FROM ${BACKUP_COLS[key][0]}`).run();
       // Sicherung von vor D-151: kennt kein Bonusspiel
       const legacy = data.games.some((g) => g.bonus === undefined);
-      const rows = { ...data, entries: data.entries ?? [], games: data.games.map((g) => ({ ...g, bonus: g.bonus ?? 0, clock: g.clock ?? 'none', clock_s: g.clock_s ?? CLOCK_SECONDS, sets: g.sets ?? 1, set_points: g.set_points ?? SET_POINTS })) };
-      for (const key of Object.keys(BACKUP_COLS)) insert(key, rows[key]);
+      const rows = { ...data, entries: data.entries ?? [], games: withDefaults(data.games) };
+      for (const key of Object.keys(BACKUP_COLS)) insertRows(key, rows[key]);
       if (legacy) migratePlan();
       migrateGeo();
       if (data.games.some((g) => g.clock === undefined)) planClocks();   // von vor D-154
@@ -1169,15 +1172,68 @@ export function createCup(area, { sqlite, dataDir }) {
       migrateSets();
       fixScoring();
     } else {
-      insert('members', before.members.filter((m) => db.getPlayer(m.player_id)));
+      insertRows('members', before.members.filter((m) => db.getPlayer(m.player_id)));
       for (const [k, v] of settings) if (v !== null) db.setSetting(k, v);
     }
     stopQuizTimer(); quiz = null; ts = null;
     return result;
   });
 
+  // Vorbereitung mitnehmen (D-161): Plan, Punkte, Teams und Zuteilung ohne
+  // Wertungen; Leute nur, soweit sie in einem Team sind
+  function exportSetup() {
+    const { teams, members, games, entries } = exportData();
+    return {
+      points: ladder(),
+      players: members.map((m) => { const p = db.getPlayer(m.player_id); return { id: p.id, name: p.name, pin_hash: p.pin_hash }; }),
+      cup: {
+        teams, members, games: games.map((g) => ({ ...g, done_at: null, quiz_pos: 0 })),
+        results: [], quiz: [], attempts: [], entries: entries.filter((e) => e.round === 'set'),
+      },
+    };
+  }
+
+  // Gegenstück: ersetzt den Cup samt Wertungen. Vorhandene Konten bleiben, wie
+  // sie sind; gleicher Name = dieselbe Person, wer fehlt, wird angelegt.
+  // `writeFiles` läuft in derselben Transaktion: scheitert es, bleibt der Cup.
+  function importSetup({ points, players, cup }, writeFiles) {
+    sqlite.transaction(() => {
+      if (cup.teams.length || cup.games.length) {
+        const who = new Map();
+        const used = new Set();
+        const take = (p, id) => { who.set(p.id, id); used.add(id); };
+        for (const p of players) { const own = db.getPlayerByName(p.name); if (own) take(p, own.id); }
+        for (const p of players) if (!who.has(p.id) && db.getPlayer(p.id) && !used.has(p.id)) take(p, p.id);
+        for (const p of players) {
+          if (who.has(p.id)) continue;
+          const id = db.getPlayer(p.id) ? crypto.randomUUID() : p.id;
+          sqlite.prepare('INSERT INTO players (id, name, pin_hash) VALUES (?, ?, ?)').run(id, p.name, p.pin_hash);
+          take(p, id);
+        }
+        // Neue Nummern wie beim Löschen (D-159)
+        const from = Object.fromEntries(['cup_teams', 'cup_games'].map((t) => {
+          const n = sqlite.prepare(`SELECT COALESCE(MAX(id), 0) AS n FROM ${t}`).get().n;
+          sqlite.prepare(`DELETE FROM ${t}`).run();   // der Rest fällt mit weg
+          return [t, n];
+        }));
+        const team = (id) => from.cup_teams + 1 + cup.teams.findIndex((x) => x.id === id);
+        const game = (id) => from.cup_games + 1 + cup.games.findIndex((x) => x.id === id);
+        insertRows('teams', cup.teams.map((x) => ({ ...x, id: team(x.id) })));
+        insertRows('games', withDefaults(cup.games).map((g) => ({ ...g, id: game(g.id), done_at: null, quiz_pos: 0 })));
+        insertRows('members', cup.members.map((m) => ({ player_id: who.get(m.player_id), team_id: team(m.team_id) })));
+        insertRows('entries', cup.entries.filter((e) => e.round === 'set').map((e) => ({ ...e, game_id: game(e.game_id), team_id: team(e.team_id) })));
+        db.setSetting('cup_points', points.join(','));
+        db.setSetting('cup_current', '');
+        db.setSetting('cup_view', 'teams');
+        fixScoring();
+      }
+      writeFiles();
+    })();
+    stopQuizTimer(); quiz = null; ts = null;
+  }
+
   // Sätze, die ein Quiz im Plan benutzt
   const quizUsed = () => [...new Set(st.games.all().filter((g) => g.kind === 'quiz').map((g) => g.quiz_set))];
 
-  return { handlers, snapshot, isOn, dataDir, geoImage, quizUsed, changeContent, wipe, exportData, restore };
+  return { handlers, snapshot, isOn, dataDir, geoImage, quizUsed, changeContent, wipe, exportData, restore, exportSetup, importSetup };
 }

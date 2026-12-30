@@ -68,6 +68,28 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
 - HEIC-Fotos vom iPhone am besten direkt am iPhone hochladen (Safari kann sie
   lesen); andere Browser melden, wenn sie ein Format nicht öffnen können.
 
+### Mitnehmen auf einen anderen PC (D-161)
+
+Reiter „Mitnehmen“ auf derselben Seite:
+
+1. Am ersten PC alles vorbereiten, dann „Alles herunterladen“. Es entsteht
+   `silvester-cup-<bereich>-<tag>.json`; die Seite zeigt, was drin ist und was
+   noch unvollständig ist.
+2. Datei auf den anderen PC bringen (USB-Stick, Cloud). Sie enthält die
+   Lösungen.
+3. Dort dieselbe Seite öffnen, „Datei hochladen“, „Jetzt einspielen“, danach
+   in der Spielleitung „Cup aktiv“ einschalten.
+
+Drin sind Fragen, Orte samt Bildern, Spielplan mit Uhren und Sets, Punkte,
+Teams und die zugeteilten Leute (mit PIN als Hash). Nicht drin sind Wertungen,
+Getränke und Leute ohne Team. Das Einspielen ersetzt Teams, Spielplan und
+Wertungen des Bereichs sowie Fragen und Orte; Leeres in der Datei lässt
+Vorhandenes stehen. Konten am Ziel bleiben samt Getränken, gleicher Name gilt
+als dieselbe Person. Vorher entstehen in `backups/`
+`<bereich>-vor-cup-import-…json` (Admin, „Backup einspielen“) und
+`<bereich>-mitnehmen-vor-import-…json` (an derselben Stelle hochladen). Beide
+PCs brauchen eine Version mit diesem Reiter.
+
 ## Teams
 
 Die Gäste bleiben mit ihren normalen Konten angemeldet, die Spielleitung
