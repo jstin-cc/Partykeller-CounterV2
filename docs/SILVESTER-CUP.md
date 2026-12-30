@@ -199,11 +199,13 @@ wird sie in der Spielleitung; Uhr und Minuten stellt man im Plan ein.
 
 - **Gestoppte Zeiten füllen die Wertung aus**, weniger gewinnt. Sie lassen sich
   überschreiben („1:23,45“ oder Sekunden).
-- **Rennen, Zeit eines Teams:** von jeder Person die beste Zeit, davon der
-  Durchschnitt. Ein zweiter Versuch schadet also nicht. „Abbrechen“ verwirft
-  die laufende Fahrt, × löscht eine gespeicherte.
-- **Rennen auf dem TV:** links groß die Bestenliste mit der besten Zeit jeder
-  Person, rechts die Uhr und darunter „Zu schlagen“ mit der schnellsten Zeit.
+- **Rennen, Zeit eines Teams:** Alle Fahrten des Teams werden zusammengezählt,
+  bei zwei Fahrten also beide Zeiten. Dafür muss jedes Team gleich oft fahren;
+  sonst warnt die Spielleitung und fragt beim Werten nach. „Abbrechen“ verwirft
+  die laufende Fahrt, × löscht eine gespeicherte (nötig, wenn jemand eine Fahrt
+  wiederholt).
+- **Rennen auf dem TV:** links groß die Bestenliste mit allen Fahrten, rechts
+  die Uhr und darunter „Zu schlagen“ mit der schnellsten Zeit.
 - Teams ohne zugeteilte Leute haben bei „je Team“ keinen Stopp-Knopf.
 - Ein Neustart des Servers oder neu geladene Seiten halten keine Uhr an.
 - Ein Wechsel zu einem anderen Spiel hält die Uhr an.

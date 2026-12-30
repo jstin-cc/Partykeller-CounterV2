@@ -41,19 +41,14 @@ export function createClocks({ sqlite, attempts, addAttempt, teamsOf, findPerson
     return s.base ? 'paused' : 'idle';
   }
 
-  // Zeit je Team. Rennen: je Person zählt die beste Zeit, fürs Team der
-  // Schnitt daraus — so schadet weder ein zweiter Versuch noch ein großes Team
+  // Zeit je Team. Rennen: alle Fahrten des Teams zusammengezählt, je auf
+  // Hundertstel gerundet, damit die Summe zu den angezeigten Zeiten passt
   function times(g, s) {
     if (g.clock === 'teams') return s.stops;
     if (g.clock !== 'person') return {};
-    const best = new Map();
-    for (const a of attempts(g.id)) {
-      const key = `${a.teamId}|${a.playerId}`;
-      if (!best.has(key) || a.ms < best.get(key).ms) best.set(key, a);
-    }
-    const by = {};
-    for (const a of best.values()) (by[a.teamId] ??= []).push(a.ms);
-    return Object.fromEntries(Object.entries(by).map(([id, l]) => [id, Math.round(l.reduce((x, y) => x + y, 0) / l.length)]));
+    const sum = {};
+    for (const a of attempts(g.id)) sum[a.teamId] = (sum[a.teamId] ?? 0) + Math.round(a.ms / 10) * 10;
+    return sum;
   }
 
   function live(g) {
@@ -61,7 +56,7 @@ export function createClocks({ sqlite, attempts, addAttempt, teamsOf, findPerson
     return {
       kind: 'clock', gameId: g.id, mode: g.clock, seconds: g.clock_s, phase: phaseOf(g, s, Date.now()),
       base: s.base, from: s.from, times: times(g, s),
-      ...(g.clock === 'teams' ? { teams: teamsOf(g) } : {}),
+      ...(isTimed(g.clock) ? { teams: teamsOf(g) } : {}),
       ...(g.clock === 'person' ? {
         playerId: s.playerId ?? null, name: s.name ?? null, teamId: s.teamId ?? null, attemptId: s.attemptId ?? null, attempts: attempts(g.id),
       } : {}),

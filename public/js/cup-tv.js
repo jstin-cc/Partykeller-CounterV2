@@ -371,15 +371,11 @@ export function mountCupTv(root) {
     const clock = `<div class="cv-ts-clock num vtn" style="--vtn:ck-clock" id="cv-ck">${durHtml(L, ms)}</div>`;
     if (L.mode === 'person') {
       const caller = L.playerId ? team(L.teamId) : null;
-      // Bestenliste: je Person die beste Zeit, die erste ist zu schlagen
-      const best = new Map();
-      for (const a of [...L.attempts].sort((x, y) => x.ms - y.ms)) if (!best.has(a.playerId)) best.set(a.playerId, a);
-      const list = [...best.values()].filter((a) => team(a.teamId));
-      const mine = phase === 'stopped' ? best.get(L.playerId) : null;
-      const rank = mine ? list.indexOf(mine) + 1 : 0;
-      const info = mine
-        ? (mine.id !== L.attemptId ? `<span class="eyebrow">Bestzeit bleibt</span><b class="num">${fmtDur(mine.ms)}</b>`
-          : rank === 1 ? '<b>Neue Bestzeit</b>' : `<b>Platz ${rank} von ${list.length}</b>`)
+      // Bestenliste mit allen Fahrten, die erste ist zu schlagen
+      const list = L.attempts.filter((a) => team(a.teamId)).sort((x, y) => x.ms - y.ms);
+      const rank = phase === 'stopped' ? list.findIndex((a) => a.id === L.attemptId) + 1 : 0;
+      const info = rank
+        ? (rank === 1 ? '<b>Neue Bestzeit</b>' : `<b>Platz ${rank} von ${list.length}</b>`)
         : list.length ? `<span class="eyebrow">Zu schlagen</span><b class="num">${fmtDur(list[0].ms)}</b><b>${esc(list[0].name)}</b>` : '';
       const shown = list.slice(0, 12);
       return `
@@ -389,7 +385,7 @@ export function mountCupTv(root) {
             <span class="eyebrow cv-in">${shown.length ? 'Bestzeiten' : 'Noch keine Zeit'}</span>
             <div class="cv-lb" style="--rh:${shown.length > 9 ? 50 : shown.length > 7 ? 64 : 80}px">${shown.map((a, i) => {
               const t = team(a.teamId);
-              return `<div class="cv-lb-r${i ? '' : ' lead'}${a.id === L.attemptId ? ' fresh' : ''} vtn" style="--vtn:ck-lb-${a.playerId}" data-team="${t.color}"><span class="p num">${i + 1}</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num t">${fmtDur(a.ms)}</span></div>`;
+              return `<div class="cv-lb-r${i ? '' : ' lead'}${a.id === L.attemptId ? ' fresh' : ''} vtn" style="--vtn:ck-lb-${a.id}" data-team="${t.color}"><span class="p num">${i + 1}</span><span class="tdot"></span><span class="nm">${esc(a.name)}</span><span class="num t">${fmtDur(a.ms)}</span></div>`;
             }).join('')}</div>
           </div>
           <div class="cv-ts-main">

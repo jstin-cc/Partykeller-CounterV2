@@ -41,6 +41,9 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-30: **Rennspiel zählt die Zeiten eines Teams zusammen** (D-158),
+mit Nachfrage beim Werten, wenn die Teams ungleich oft gefahren sind.
+
 Seit 2026-12-30: **Geo Guesser mit Plätzen je Ort, Lieder raten mit Equalizer
 und Live-Punkten, Rennspiel mit Bestenliste** (D-155 bis D-157). Bestehende
 Spielpläne stellen sich beim Start selbst um. Geprüft mit `npm test` und in
