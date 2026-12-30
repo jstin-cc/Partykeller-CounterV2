@@ -41,6 +41,10 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-30: **Blind Bauen mit zwei Sets** (D-160): je Set eigene Uhr,
+eigener 1. bis 3. Platz und 5, 3, 1 Punkte. Bestehende Pläne stellen sich um.
+Geprüft mit `npm test` und im Browser mit sechs Teams.
+
 Seit 2026-12-30: **Knopf „Ganzen Cup löschen“** (D-159) im Plan und auf
 „Spiele einrichten“, dreimal zu bestätigen, mit Sicherung davor.
 

@@ -164,6 +164,9 @@ function parseCup(cup, playerIds) {
     // fehlt in Sicherungen von vor D-154
     clock: g.clock === undefined || CLOCKS.includes(g.clock) ? g.clock : bad('Uhr'),
     clock_s: g.clock_s === undefined ? undefined : int(g.clock_s, 1, MAX_CLOCK_SECONDS, 'Uhr'),
+    // fehlt in Sicherungen von vor D-160
+    sets: g.sets === undefined ? undefined : int(g.sets, 1, 2, 'Sets'),
+    set_points: g.set_points === undefined || /^\d{1,3}(,\d{1,3}){0,5}$/.test(g.set_points) ? g.set_points : bad('Sets'),
   }));
   const gameIds = new Set(games.map((g) => g.id));
   return {
@@ -175,6 +178,7 @@ function parseCup(cup, playerIds) {
       team_id: ref(teamIds, r.team_id, 'Wertung'),
       place: int(r.place, 1, 6, 'Platz'),
       value: r.value === null || Number.isFinite(r.value) ? r.value : bad('Wert'),
+      grp: r.grp === undefined ? 0 : int(r.grp, 0, 2, 'Sets'),
     })),
     quiz: rows('quiz').map((q) => ({
       game_id: ref(gameIds, q.game_id, 'Quiz'),

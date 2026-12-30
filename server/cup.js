@@ -38,6 +38,8 @@ const DEFAULT_GAMES = [
   ['Blind Bauen', 'result', 'place', ''],
   ['Brezel rausbrechen', 'result', 'place', '', 1],
 ];
+// Bauen mit zwei verschiedenen Sets: Punkte für Platz 1, 2, 3 im eigenen Set
+const SET_POINTS = '5,3,1';
 const CLOCK_SECONDS = 15 * 60;
 // Name -> Uhr; der erste Treffer gilt
 const CLOCK_PLAN = [[/turm/i, 'down'], [/brezel/i, 'watch'], [/renn/i, 'person'], [/bau/i, 'teams']];
@@ -89,7 +91,9 @@ export function createCup(area, { sqlite, dataDir }) {
       bonus    INTEGER NOT NULL DEFAULT 0,
       clock    TEXT NOT NULL DEFAULT 'none',
       clock_s  INTEGER NOT NULL DEFAULT 900,
-      clock_state TEXT NOT NULL DEFAULT ''
+      clock_state TEXT NOT NULL DEFAULT '',
+      sets     INTEGER NOT NULL DEFAULT 1,
+      set_points TEXT NOT NULL DEFAULT '5,3,1'
     );
     CREATE TABLE IF NOT EXISTS cup_results (
       game_id INTEGER NOT NULL REFERENCES cup_games(id) ON DELETE CASCADE,
@@ -137,6 +141,16 @@ export function createCup(area, { sqlite, dataDir }) {
       ALTER TABLE cup_games ADD COLUMN clock_state TEXT NOT NULL DEFAULT '';`);
   }
 
+  // Zwei Sets (D-160): grp = Set, in dem der Platz gilt, 0 = unter allen
+  if (!cols.has('sets')) {
+    sqlite.exec(`
+      ALTER TABLE cup_games ADD COLUMN sets INTEGER NOT NULL DEFAULT 1;
+      ALTER TABLE cup_games ADD COLUMN set_points TEXT NOT NULL DEFAULT '5,3,1';`);
+  }
+  if (!sqlite.prepare('PRAGMA table_info(cup_results)').all().some((c) => c.name === 'grp')) {
+    sqlite.exec('ALTER TABLE cup_results ADD COLUMN grp INTEGER NOT NULL DEFAULT 0');
+  }
+
   const st = {
     teams: sqlite.prepare('SELECT id, name, color, pos FROM cup_teams ORDER BY pos, id'),
     team: sqlite.prepare('SELECT * FROM cup_teams WHERE id = ?'),
@@ -167,7 +181,9 @@ export function createCup(area, { sqlite, dataDir }) {
     entries: sqlite.prepare('SELECT round, team_id AS teamId, value FROM cup_entries WHERE game_id = ?'),
     setEntry: sqlite.prepare('INSERT INTO cup_entries (game_id, round, team_id, value) VALUES (?, ?, ?, ?) ON CONFLICT(game_id, round, team_id) DO UPDATE SET value = excluded.value'),
     delEntry: sqlite.prepare('DELETE FROM cup_entries WHERE game_id = ? AND round = ? AND team_id = ?'),
-    entriesClear: sqlite.prepare('DELETE FROM cup_entries WHERE game_id = ?'),
+    entriesClear: sqlite.prepare("DELETE FROM cup_entries WHERE game_id = ? AND round <> 'set'"),
+    entriesDrop: sqlite.prepare('DELETE FROM cup_entries WHERE game_id = ?'),   // samt Set-Zuteilung
+    setSets: sqlite.prepare('UPDATE cup_games SET sets = ?, set_points = ? WHERE id = ?'),
     setKind: sqlite.prepare('UPDATE cup_games SET kind = ?, unit = ? WHERE id = ?'),
     setPos: sqlite.prepare('UPDATE cup_games SET pos = ? WHERE id = ?'),
     // Zeitpunkt der ersten Wertung: Eine spätere Korrektur macht das Spiel
@@ -176,8 +192,8 @@ export function createCup(area, { sqlite, dataDir }) {
     clearDone: sqlite.prepare('UPDATE cup_games SET done_at = NULL WHERE id = ?'),
     setQuizSet: sqlite.prepare('UPDATE cup_games SET quiz_set = ? WHERE id = ?'),
     setQuizPos: sqlite.prepare('UPDATE cup_games SET quiz_pos = ? WHERE id = ?'),
-    results: sqlite.prepare('SELECT game_id AS gameId, team_id AS teamId, place, value FROM cup_results'),
-    addResult: sqlite.prepare('INSERT INTO cup_results (game_id, team_id, place, value) VALUES (?, ?, ?, ?)'),
+    results: sqlite.prepare('SELECT game_id AS gameId, team_id AS teamId, place, value, grp AS "set" FROM cup_results'),
+    addResult: sqlite.prepare('INSERT INTO cup_results (game_id, team_id, place, value, grp) VALUES (?, ?, ?, ?, ?)'),
     clearResults: sqlite.prepare('DELETE FROM cup_results WHERE game_id = ?'),
     quizAnswer: sqlite.prepare('INSERT OR IGNORE INTO cup_quiz (game_id, idx, team_id, answer, ms, points) VALUES (?, ?, ?, ?, ?, ?)'),
     quizRows: sqlite.prepare('SELECT idx, team_id AS teamId, answer, points FROM cup_quiz WHERE game_id = ? AND idx = ?'),
@@ -197,6 +213,11 @@ export function createCup(area, { sqlite, dataDir }) {
     attempts: (gameId) => st.attempts.all(gameId),
     addAttempt: (gameId, p, ms) => Number(st.addAttempt.run(gameId, p.teamId, p.playerId, p.name, 0, ms).lastInsertRowid),
     teamsOf: playing,
+    setsOf,
+    // Alle festhalten, sonst rückten die noch nicht gewählten beim Umsetzen nach
+    setTeam: (g, sets, teamId, set) => sqlite.transaction(() => {
+      for (const [id, n] of Object.entries({ ...sets, [teamId]: set })) st.setEntry.run(g.id, 'set', Number(id), n);
+    })(),
     findPerson,
   });
   const fixScoring = () => { st.timeScoring.run(); st.pointScoring.run(); };
@@ -249,6 +270,7 @@ export function createCup(area, { sqlite, dataDir }) {
     if (!st.games.all().length) {
       DEFAULT_GAMES.forEach(([n, kind, scoring, unit, bonus], i) => st.addGame.run(i + 1, n, kind, scoring, unit, bonus ?? 0));
       planClocks();
+      planSets();
       adoptQuizSet();
     }
   }
@@ -357,6 +379,19 @@ export function createCup(area, { sqlite, dataDir }) {
   }
   migrateMusic();
 
+  // Plan von vor D-160: Beim Bauen gibt es zwei Lego-Sets
+  function planSets() {
+    for (const g of st.games.all()) {
+      if (g.clock === 'teams' && !g.bonus && !g.done_at && /bau/i.test(g.name)) st.setSets.run(2, g.set_points, g.id);
+    }
+  }
+  function migrateSets() {
+    if (db.getSetting('cup_sets_plan', '0') === '1') return;
+    planSets();
+    db.setSetting('cup_sets_plan', '1');
+  }
+  migrateSets();
+
   // --- Laufende Phasen (nur im Speicher) ----------------------------------
   // Das Quiz läuft nach dem Start von selbst: Anlauf, dann je Frage 20 s,
   // Auflösung 8 s, nächste Frage, nach der letzten wird gewertet. Die
@@ -409,6 +444,17 @@ export function createCup(area, { sqlite, dataDir }) {
     const ids = st.teams.all().map((t) => t.id).filter((id) => !tied || tied.includes(id));
     const staffed = teamsWithMembers();
     return ids.some((id) => staffed.has(id)) ? ids.filter((id) => staffed.has(id)) : ids;
+  }
+
+  // Wer welches Set baut: { teamId: 1 | 2 }, null = alle dasselbe. Ohne Wahl die
+  // erste Hälfte Set 1. Unter vier Teams wären das keine Gruppen.
+  function setsOf(g) {
+    if (g.kind !== 'result' || g.clock !== 'teams' || g.sets !== 2 || g.bonus) return null;
+    const ids = playing(g);
+    if (ids.length < 4) return null;
+    const out = Object.fromEntries(st.entries.all(g.id).filter((r) => r.round === 'set' && ids.includes(r.teamId)).map((r) => [r.teamId, r.value]));
+    for (const id of ids) out[id] ??= Object.values(out).filter((n) => n === 1).length < Math.ceil(ids.length / 2) ? 1 : 2;
+    return out;
   }
 
   // Geo Guesser: Plätze am gezeigten Ort und Punkte aus allen Orten. Der
@@ -488,15 +534,16 @@ export function createCup(area, { sqlite, dataDir }) {
     const tied = tiedTeams();
     const allGames = games.map((g) => {
       const done = g.bonus ? bonusDone(g, tied) : !!g.done_at;
+      const setPts = g.set_points.split(',').map(Number);   // im Set bekommt jedes Team Punkte
       // Das Bonusspiel gibt keine Punkte, es entscheidet nur den Gleichstand
       const rs = results.filter((r) => r.gameId === g.id && (!g.bonus || (done && tied.includes(r.teamId))))
-        .map((r) => ({ ...r, points: g.bonus ? 0 : pts[r.place - 1] ?? 0 }))
-        .sort((a, b) => a.place - b.place);
+        .map((r) => ({ ...r, points: g.bonus ? 0 : r.set ? setPts[r.place - 1] ?? setPts.at(-1) : pts[r.place - 1] ?? 0 }))
+        .sort((a, b) => a.place - b.place || a.set - b.set);
       if (done) rs.forEach((r) => totals.set(r.teamId, (totals.get(r.teamId) ?? 0) + r.points));
       return {
         id: g.id, pos: g.pos, name: g.name, kind: g.kind, scoring: g.scoring, unit: g.unit,
         done, doneAt: done ? g.done_at : null, quizSet: g.quiz_set, quizPos: g.quiz_pos, results: rs,
-        clock: g.kind === 'result' ? g.clock : 'none', clockSeconds: g.clock_s,
+        clock: g.kind === 'result' ? g.clock : 'none', clockSeconds: g.clock_s, sets: g.sets, setPoints: setPts,
         ...(g.bonus ? { bonus: true, teams: tied } : {}),
       };
     });
@@ -593,7 +640,7 @@ export function createCup(area, { sqlite, dataDir }) {
   // --- Ergebnisse festschreiben ------------------------------------------
   const saveResults = sqlite.transaction((gameId, rows) => {
     st.clearResults.run(gameId);
-    for (const r of rows) st.addResult.run(gameId, r.teamId, r.place, r.value ?? null);
+    for (const r of rows) st.addResult.run(gameId, r.teamId, r.place, r.value ?? null, r.set ?? 0);
     st.setDone.run(Date.now(), gameId);
   });
 
@@ -690,7 +737,7 @@ export function createCup(area, { sqlite, dataDir }) {
       return done();
     },
 
-    cupGameUpdate(auth, { id, name, kind, scoring, unit, quizSet, clock, clockSeconds }) {
+    cupGameUpdate(auth, { id, name, kind, scoring, unit, quizSet, clock, clockSeconds, sets, setPoints }) {
       requireAdmin(auth); requireOn();
       const g = requireGame(id);
       if (!validText(name, 24)) throw new Error('Spielname: 1–24 Zeichen');
@@ -704,6 +751,12 @@ export function createCup(area, { sqlite, dataDir }) {
       const clkS = clockSeconds ?? g.clock_s;
       if (!CLOCKS.includes(clk)) throw new Error('Unbekannte Uhr');
       if (!Number.isInteger(clkS) || clkS < 10 || clkS > MAX_CLOCK_SECONDS) throw new Error('Timer: 10 Sekunden bis 180 Minuten');
+      const nSets = sets ?? g.sets;
+      const sPts = setPoints ?? g.set_points.split(',').map(Number);
+      if (nSets !== 1 && nSets !== 2) throw new Error('1 oder 2 Sets');
+      if (!Array.isArray(sPts) || !sPts.length || sPts.length > MAX_TEAMS || !sPts.every((n) => Number.isInteger(n) && n >= 0 && n <= 100)) {
+        throw new Error('Punkte je Set: ganze Zahlen von 0 bis 100');
+      }
       // Anderer Satz oder andere Art: nicht mitten im laufenden Quiz
       if (quiz?.gameId === id && (kind !== 'quiz' || set !== g.quiz_set)) {
         if (!quiz.hold) throw new Error('Das Quiz läuft schon');
@@ -712,9 +765,10 @@ export function createCup(area, { sqlite, dataDir }) {
       // Art festgelegt: Nur Ergebnis-Spiele wählen, Time Stop wertet nach
       // Abweichung, die übrigen nach Punkten
       const sc = kind === 'result' ? scoring : kind === 'timestop' ? 'low' : 'high';
-      if (kind !== g.kind && !g.done_at) st.entriesClear.run(id);
+      if (kind !== g.kind && !g.done_at) st.entriesDrop.run(id);
       st.updGame.run(name.trim(), kind, sc, unit.trim(), set, id);
       st.setClock.run(clk, clkS, id);
+      st.setSets.run(nSets, sPts.join(','), id);
       fixScoring();
       // Andere Uhr: von vorn, gestoppte Zeiten gehören zur alten
       if (clk !== g.clock) {
@@ -791,6 +845,14 @@ export function createCup(area, { sqlite, dataDir }) {
           throw new Error('Ungültiger Wert');
         }
         rows = placesFrom(results.map((r) => ({ teamId: r.teamId, value: r.value })), g.scoring);
+      }
+      // Zwei Sets: Plätze nur unter denen, die dasselbe gebaut haben
+      const sets = setsOf(g);
+      if (sets) {
+        rows = [1, 2].flatMap((n) => {
+          const mine = rows.filter((r) => sets[r.teamId] === n);
+          return (g.scoring === 'place' ? mine : placesFrom(mine, g.scoring)).map((r) => ({ ...r, set: n }));
+        }).concat(rows.filter((r) => !sets[r.teamId]));
       }
       clocks.halt(g);
       saveResults(g.id, rows);
@@ -1069,8 +1131,8 @@ export function createCup(area, { sqlite, dataDir }) {
   const BACKUP_COLS = {
     teams: ['cup_teams', ['id', 'name', 'color', 'pos']],
     members: ['cup_members', ['player_id', 'team_id']],
-    games: ['cup_games', ['id', 'pos', 'name', 'kind', 'scoring', 'unit', 'done_at', 'quiz_set', 'quiz_pos', 'bonus', 'clock', 'clock_s']],
-    results: ['cup_results', ['game_id', 'team_id', 'place', 'value']],
+    games: ['cup_games', ['id', 'pos', 'name', 'kind', 'scoring', 'unit', 'done_at', 'quiz_set', 'quiz_pos', 'bonus', 'clock', 'clock_s', 'sets', 'set_points']],
+    results: ['cup_results', ['game_id', 'team_id', 'place', 'value', 'grp']],
     quiz: ['cup_quiz', ['game_id', 'idx', 'team_id', 'answer', 'ms', 'points']],
     attempts: ['cup_attempts', ['id', 'game_id', 'team_id', 'player_id', 'name', 'target_ms', 'ms']],
     entries: ['cup_entries', ['game_id', 'round', 'team_id', 'value']],
@@ -1086,7 +1148,7 @@ export function createCup(area, { sqlite, dataDir }) {
   // der Konten, die es noch gibt. Alles in einer Transaktion.
   const restore = sqlite.transaction((data, importPlayers) => {
     const before = exportData();
-    const settings = ['cup_on', 'cup_view', 'cup_points', 'cup_current', 'cup_geo_plan', 'cup_clock_plan', 'cup_music_plan'].map((k) => [k, db.getSetting(k, null)]);
+    const settings = ['cup_on', 'cup_view', 'cup_points', 'cup_current', 'cup_geo_plan', 'cup_clock_plan', 'cup_music_plan', 'cup_sets_plan'].map((k) => [k, db.getSetting(k, null)]);
     const result = importPlayers();
     const insert = (key, rows) => {
       const [table, cols] = BACKUP_COLS[key];
@@ -1097,13 +1159,14 @@ export function createCup(area, { sqlite, dataDir }) {
       for (const key of Object.keys(BACKUP_COLS).reverse()) sqlite.prepare(`DELETE FROM ${BACKUP_COLS[key][0]}`).run();
       // Sicherung von vor D-151: kennt kein Bonusspiel
       const legacy = data.games.some((g) => g.bonus === undefined);
-      const rows = { ...data, entries: data.entries ?? [], games: data.games.map((g) => ({ ...g, bonus: g.bonus ?? 0, clock: g.clock ?? 'none', clock_s: g.clock_s ?? CLOCK_SECONDS })) };
+      const rows = { ...data, entries: data.entries ?? [], games: data.games.map((g) => ({ ...g, bonus: g.bonus ?? 0, clock: g.clock ?? 'none', clock_s: g.clock_s ?? CLOCK_SECONDS, sets: g.sets ?? 1, set_points: g.set_points ?? SET_POINTS })) };
       for (const key of Object.keys(BACKUP_COLS)) insert(key, rows[key]);
       if (legacy) migratePlan();
       migrateGeo();
       if (data.games.some((g) => g.clock === undefined)) planClocks();   // von vor D-154
       migrateClocks();
       migrateMusic();
+      migrateSets();
       fixScoring();
     } else {
       insert('members', before.members.filter((m) => db.getPlayer(m.player_id)));
