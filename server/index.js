@@ -206,6 +206,24 @@ function createApiRouter(area) {
     res.sendFile(img.file, { root: img.dir });
   });
 
+  // Schätzspiel (D-164): Tipp des eigenen Teams abgeben und nachsehen. Nicht
+  // über den WebSocket, dessen Cup-Stand für alle gleich ist.
+  function cupPlayer(req, res) {
+    const auth = verifyToken((req.get('authorization') ?? '').replace(/^Bearer /, ''));
+    const player = auth?.role === 'player' && tokenArea(auth) === area.id ? db.getPlayer(auth.sub) : null;
+    if (!player) res.status(403).json({ error: 'Nicht angemeldet' });
+    return player;
+  }
+  router.get('/cup-guess', (req, res) => {
+    const player = cupPlayer(req, res);
+    if (player) res.set('Cache-Control', 'no-store').json({ value: area.cup.ownGuess(player.id) });
+  });
+  router.post('/cup-guess', (req, res) => {
+    const player = cupPlayer(req, res);
+    if (!player) return;
+    try { res.json({ value: area.cup.guess(player.id, req.body?.value) }); } catch (err) { res.status(400).json({ error: err.message }); }
+  });
+
   // Seite „Spiele einrichten“ (D-153): Fragen und Orte bearbeiten, nur für
   // Admins — hier stehen die Lösungen. Beide Bereiche teilen sich die Dateien,
   // deshalb geht jede Änderung durch den Cup beider Bereiche.
@@ -227,6 +245,11 @@ function createApiRouter(area) {
   router.put('/cup-config/order', (req, res) => {
     if (!requireAdmin(req, res)) return;
     if (!area.cup.setOrder(req.body?.ids)) return res.status(409).json({ error: 'Der Spielplan hat sich inzwischen geändert' });
+    res.json({ plan: area.cup.plan() });
+  });
+  router.put('/cup-config/answer', (req, res) => {
+    if (!requireAdmin(req, res)) return;
+    try { area.cup.setAnswer(req.body?.id, req.body?.value); } catch (err) { return res.status(400).json({ error: err.message }); }
     res.json({ plan: area.cup.plan() });
   });
   router.put('/cup-config/quiz', changeConfig(saveQuiz));

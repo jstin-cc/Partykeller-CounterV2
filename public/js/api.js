@@ -55,6 +55,19 @@ export async function post(path, body) {
   return data;
 }
 
+// Mit dem Token des angemeldeten Kontos; Fehler vom Server haben err.status
+export async function authed(path, body) {
+  const res = await fetch(AREA.base + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${localStorage.getItem(TOKEN_KEY)}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout?.(8000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error ?? `Fehler ${res.status}`), { status: res.status });
+  return data;
+}
+
 export async function get(path) {
   return fetch(AREA.base + path);
 }

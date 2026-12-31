@@ -1,9 +1,10 @@
-import { teamMark, esc, ICON_OK, ICON_BAD, fmtSec, fmtTarget, standings, currentGame, myTeam, syncClock, serverNow, quizLeft, fitText } from './cup-ui.js';
+import { teamMark, esc, ICON_OK, ICON_BAD, fmtSec, fmtTarget, standings, currentGame, myTeam, syncClock, serverNow, quizLeft, fitText, clockNow, fmtLeft, fmtNum } from './cup-ui.js';
+import { authed } from './api.js';
 import { initNotches, enter, leave, replay } from './lando.js';
 
 // Silvester Cup am Handy (D-133): Team-Karte im Dashboard und zwei
-// Vollbild-Einblendungen — Quiz-Antworten für jedes Handy im Team und der
-// Time-Stop-Knopf nur für die aufgerufene Person. Der Knopf zeigt bewusst
+// Vollbild-Einblendungen — Quiz-Antworten und der Tipp beim Schätzen für jedes
+// Handy im Team, der Time-Stop-Knopf nur für die aufgerufene Person. Der Knopf zeigt bewusst
 // keine laufende Zeit.
 
 const KEYS = ['A', 'B', 'C', 'D'];
@@ -34,6 +35,9 @@ export function mountCupPhone({ slot, playerId, send }) {
   let tsSent = false;
   let dismissed = null;     // Time-Stop-Ergebnis weggetippt (attemptId)
   let raf = 0;
+  // Schätzen (D-164): Tipp des eigenen Teams, eigener Weg über REST, weil ihn
+  // die anderen Teams nicht sehen dürfen
+  const guess = { gameId: null, value: null, rev: null, open: false, closed: false, draft: null, note: '', bad: false, busy: false };
 
   // --- Team-Karte ---------------------------------------------------------
   function drawCard() {
@@ -43,7 +47,8 @@ export function mountCupPhone({ slot, playerId, send }) {
     const me = table.find((t) => t.id === team.id);
     const ahead = table[0].total - me.total;
     const cur = currentGame(cup);
-    const sig = JSON.stringify([team.name, team.color, me.place, me.total, ahead, cur?.name, cur?.done]);
+    const tip = guessOpen() ? [guess.value, team.id in cup.live.locked] : null;
+    const sig = JSON.stringify([team.name, team.color, me.place, me.total, ahead, cur?.name, cur?.done, tip]);
     card.hidden = false;
     if (sig === cardSig) return;
     cardSig = sig;
@@ -58,10 +63,18 @@ export function mountCupPhone({ slot, playerId, send }) {
         <div><span class="eyebrow">Punkte</span><span class="num">${me.total}</span></div>
         ${ahead > 0 ? `<div><span class="eyebrow">Rückstand</span><span class="num">${ahead}</span></div>` : ''}
       </div>
+      ${tip ? `<button type="button" class="btn btn--lg btn--block cup-guess">${tip[1] ? `Euer Tipp: ${tip[0] === null ? '…' : fmtNum(tip[0])}` : 'Tipp abgeben'} <span class="i-arrow"></span></button>` : ''}
       <span class="notch-tag">${cur && !cur.done ? `Jetzt <span class="hl">${esc(cur.name)}</span>` : 'Silvester <span class="hl">Cup</span>'}</span>`;
     fitText(card);
     initNotches(card.parentElement);
   }
+
+  card.addEventListener('click', (e) => {
+    if (!e.target.closest('.cup-guess')) return;
+    guess.open = true;
+    guess.closed = false;
+    drawSheet();
+  });
 
   // --- Einblendungen ------------------------------------------------------
   // Blatt fährt ein und sinkt beim Schließen weg; ein neuer Schritt (Anlauf →
@@ -180,9 +193,120 @@ export function mountCupPhone({ slot, playerId, send }) {
     sheet.querySelector('#ts-done')?.addEventListener('click', () => { dismissed = L.attemptId; hideSheet(); });
   }
 
+  // --- Schätzen -----------------------------------------------------------
+  // Offen, solange die Zeit läuft (auch in der Pause) und nichts aufgelöst ist
+  function guessOpen() {
+    const L = cup?.on ? cup.live : null;
+    if (L?.kind !== 'guess' || L.step || currentGame(cup)?.done) return false;
+    const { phase } = clockNow(L);
+    return phase === 'running' || phase === 'paused';
+  }
+  // Stand des eigenen Teams nachziehen: neues Spiel, Tipp von einem anderen Handy
+  function syncGuess() {
+    const L = cup?.on && cup.live?.kind === 'guess' ? cup.live : null;
+    const team = L && myTeam(cup, playerId);
+    if (!team) { guess.gameId = null; return; }
+    if (guess.gameId !== L.gameId || L.phase === 'idle') {
+      Object.assign(guess, { gameId: L.gameId, value: null, rev: null, open: false, closed: false, draft: null, note: '', bad: false });
+    }
+    const rev = L.locked[team.id] ?? null;
+    if (rev === guess.rev) return;
+    guess.rev = rev;
+    if (rev === null) { guess.value = null; return; }
+    authed('/api/cup-guess').then(({ value }) => {
+      if (guess.rev !== rev || value === null) return;
+      if (guess.value !== value) guess.note = '';
+      guess.value = value;
+      drawCard();
+      drawSheet();
+    }).catch(() => { if (guess.rev === rev) guess.rev = undefined; });   // beim nächsten Stand nochmal
+  }
+  async function sendGuess() {
+    const inp = sheet.querySelector('#gs-in');
+    const value = Number(inp.value.replace(/[\s.]/g, ''));
+    const note = (txt, bad) => { guess.note = txt; guess.bad = bad; drawGuessState(); };
+    if (!inp.value.trim() || !Number.isInteger(value) || value < 1 || value > 999999) { note('Bitte eine ganze Zahl eingeben', true); inp.focus(); return; }
+    if (guess.busy) return;
+    guess.busy = true;
+    note('Wird geschickt …', false);
+    try {
+      guess.value = (await authed('/api/cup-guess', { value })).value;
+      guess.draft = null;
+      inp.value = '';
+      inp.blur();
+      note('Gespeichert', false);
+    } catch (err) {
+      note(err.status ? err.message : 'Keine Verbindung, bitte nochmal', true);
+    } finally {
+      guess.busy = false;
+      drawGuessState();
+      drawCard();
+    }
+  }
+  function drawGuess(team) {
+    const L = cup.live;
+    const changed = showSheet(`
+      ${head(team, esc(currentGame(cup).name))}
+      <div class="sh-timer"><span class="bar"><i id="sh-bar"></i></span><span class="num" id="sh-left"></span></div>
+      <h2 class="sh-q">Wie viele sind drin?</h2>
+      <form class="gs-form" novalidate>
+        <input id="gs-in" class="field num" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" enterkeyhint="send" aria-label="Eure Zahl" placeholder="Zahl">
+        <button type="submit" class="btn btn--lg btn--block" id="gs-send"></button>
+      </form>
+      <p class="gs-note" id="gs-note" role="status"></p>
+      <div class="gs-own" id="gs-own" data-team="${team.color}"></div>
+      <button type="button" class="btn btn--lg btn--block btn--ghost" id="gs-close">Zurück zum Zähler</button>`, JSON.stringify(['gs', L.gameId, team.id, team.name, team.color]));
+    if (changed) {
+      const inp = sheet.querySelector('#gs-in');
+      inp.value = guess.draft ?? '';
+      inp.addEventListener('input', () => { guess.draft = inp.value; guess.note = ''; drawGuessState(); });
+      sheet.querySelector('.gs-form').addEventListener('submit', (e) => { e.preventDefault(); sendGuess(); });
+      sheet.querySelector('#gs-close').addEventListener('click', () => { inp.blur(); guess.open = false; guess.closed = true; hideSheet(); });
+    }
+    drawGuessState();
+  }
+  // Nur Texte tauschen: Wer gerade tippt, behält Feld und Tastatur
+  function drawGuessState() {
+    const own = sheet.querySelector('#gs-own');
+    if (!own) return;
+    const has = guess.value !== null;
+    own.hidden = !has;
+    if (has) own.innerHTML = `<span class="eyebrow">Euer Tipp</span><span class="num">${fmtNum(guess.value)}</span>`;
+    sheet.querySelector('#gs-send').textContent = has ? 'Tipp ändern' : 'Tipp abgeben';
+    sheet.querySelector('#gs-send').disabled = guess.busy;
+    const note = sheet.querySelector('#gs-note');
+    note.textContent = guess.note || 'Ein Tipp je Team. Ändern geht, bis die Zeit um ist.';
+    note.classList.toggle('bad', !!guess.note && guess.bad);
+    drawGuessTime();
+  }
+  function drawGuessTime() {
+    const L = cup?.live;
+    if (L?.kind !== 'guess' || sheet.hidden) return;
+    const { ms } = clockNow(L);
+    sheet.querySelector('#sh-bar')?.style.setProperty('--w', `${ms / (L.seconds * 10)}%`);
+    const num = sheet.querySelector('#sh-left');
+    if (num) num.textContent = fmtLeft(ms);
+  }
+  // Der Timer läuft hier ab, ohne Nachricht vom Server
+  let wasOpen = false;
+  setInterval(() => {
+    if (cup?.live?.kind !== 'guess') { wasOpen = false; return; }
+    const open = guessOpen();
+    if (open) drawGuessTime();
+    if (wasOpen && !open) { drawCard(); drawSheet(); }
+    wasOpen = open;
+  }, 250);
+
   function drawSheet() {
     const team = cup?.on ? myTeam(cup, playerId) : null;
     const L = cup?.live;
+    // Beim Start geht das Blatt von selbst auf, danach nur noch über die Karte;
+    // der Zähler bleibt frei (D-145)
+    if (team && guessOpen() && (guess.open || (!guess.closed && !(team.id in L.locked)))) {
+      guess.open = true;
+      drawGuess(team);
+      return;
+    }
     if (team && L?.kind === 'quiz' && L.phase === 'countdown') { drawCountdown(team); tickSoon(); return; }
     // Pause (D-145): die Auflösung bleibt nur ihre 8 s stehen, dann gibt das
     // Blatt den Zähler wieder frei, bis es weitergeht
@@ -226,6 +350,7 @@ export function mountCupPhone({ slot, playerId, send }) {
         send({ type: 'cupQuizAnswer', a: picked.a, ref: 'quiz' });
       }
       resend = false;
+      syncGuess();
       drawCard();
       drawSheet();
     },

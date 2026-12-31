@@ -1,7 +1,7 @@
 import {
   teamMark, esc, ICON_OK, ICON_BAD, KIND_LABEL, fmtNum, fmtValue, fmtSec, fmtTarget, pad2,
   standings, standingsBefore, lastDone, currentGame, syncClock, serverNow, allDone, quizLeft, fitText,
-  gameNo, gameCount, gameOf, teamsIn, isTimed, fmtDur, clockNow,
+  gameNo, gameCount, gameOf, teamsIn, isTimed, fmtDur, clockNow, fmtLeft,
 } from './cup-ui.js';
 import { gameArt } from './cup-art.js';
 import { mountGeo } from './cup-geo.js';
@@ -323,8 +323,8 @@ export function mountCupTv(root) {
   // Hundertsteln
   function durHtml(L, ms) {
     if (L.mode === 'down') {
-      const s = Math.ceil(ms / 1000);
-      return `<span class="sec">${digits(`${Math.floor(s / 60)}`)}<em>:</em>${digits(pad2(s % 60))}</span>`;
+      const [m, s] = fmtLeft(ms).split(':');
+      return `<span class="sec">${digits(m)}<em>:</em>${digits(s)}</span>`;
     }
     const cs = Math.round(ms / 10);   // wie fmtDur, sonst zeigt das Handy eine andere Zeit
     return `<span class="sec">${digits(`${Math.floor(cs / 6000)}`)}<em>:</em>${digits(pad2(Math.floor(cs / 100) % 60))}</span><span class="frac">,${digits(pad2(cs % 100))}</span>`;
@@ -411,13 +411,50 @@ export function mountCupTv(root) {
           ${L.mode === 'down' ? `<div class="cv-ck-bar"><i id="cv-ck-fill" style="--w:${(ms / (L.seconds * 10)).toFixed(2)}%"></i></div>` : ''}</div>
         <div class="cv-play-teams cv-in" style="--n:${list.length}">${list.map((t) => {
           const time = L.mode === 'teams' ? L.times[t.id] : undefined;
-          return `<div class="cv-pt${time != null ? ' stopped' : ''} vtn" style="--vtn:ck-team-${t.id}" data-team="${t.color}">
+          const tipped = L.kind === 'guess' && t.id in L.locked;
+          return `<div class="cv-pt${time != null || tipped ? ' stopped' : ''} vtn" style="--vtn:ck-team-${t.id}" data-team="${t.color}">
             <div class="cv-pt-top">${teamMark(t)}<b data-fit>${esc(t.name)}</b></div>
             ${L.mode === 'teams'
               ? `<span class="cv-pt-time num">${time != null ? `<span>${fmtDur(time)}</span><small>${place(t.id)}. Platz</small>` : phase === 'idle' ? '' : '<small>baut noch</small>'}</span>`
-              : `<span class="cv-pt-m">${esc(t.members.map((m) => m.name).join(' · '))}</span>`}
+              : L.kind === 'guess'
+                ? `<span class="cv-pt-time num"><small>${tipped ? 'Tipp steht' : phase === 'idle' ? '' : phase === 'over' ? 'kein Tipp' : 'tippt noch'}</small></span>`
+                : `<span class="cv-pt-m">${esc(t.members.map((m) => m.name).join(' · '))}</span>`}
           </div>`;
         }).join('')}</div>
+      </div>`;
+  }
+
+  // Schätzen (D-164), Auflösung: links die richtige Zahl, rechts die Plätze. Je
+  // Tipp der Spielleitung klappt von unten das nächste Team auf, der Erste zuletzt.
+  function vGuess(g) {
+    const L = cup.live;
+    const team = (id) => cup.teams.find((t) => t.id === id);
+    const shown = [...L.shown].sort((a, b) => a.place - b.place);
+    const count = Object.keys(L.locked).length;
+    const none = L.teams.filter((id) => !(id in L.locked)).map(team).filter(Boolean);
+    const last = Math.min(...shown.map((r) => r.value));   // gerade aufgedeckt
+    const n = count + none.length;
+    const rh = n > 5 ? 120 : n > 4 ? 136 : 152;
+    const points = new Map(g.results.map((r) => [r.teamId, r.points]));
+    const row = (cls, color, cells, vtn = '') => `<div class="cv-rr cv-in ${cls}${vtn ? ' vtn' : ''}" style="--rh:${rh}px${vtn ? `; --vtn:${vtn}` : ''}"${color ? ` data-team="${color}"` : ''}>${cells}</div>`;
+    return `
+      <div class="cv-res cv-gs${g.done ? ' scored' : ''}">
+        <div class="cv-res-l cv-in">
+          <span class="eyebrow">${g.done ? 'Ergebnis' : 'Auflösung'} · ${gameNo(cup, g)}</span>
+          <h2 class="t-impact" data-fit style="--ts:${titleSize(g.name, [160, 120, 96, 88])}px">${esc(g.name)}</h2>
+          <div class="cv-gs-ok"><span class="eyebrow">Richtig</span><span class="num" data-fit>${fmtNum(L.answer)}</span></div>
+        </div>
+        <div class="cv-rows">
+          ${Array.from({ length: count - shown.length }, (_, i) => row('shut', '', `<span class="pos num">${i + 1}</span><span></span><span class="name">?</span>`, `gs-${i}`)).join('')}
+          ${shown.map((r, i) => {
+            const t = team(r.teamId);
+            return row(`${r.place === 1 ? 'lead' : ''}${r.value === last ? ' fresh' : ''}`, t.color, `<span class="pos num">${r.place}</span><span class="strip"></span>
+              <span class="name" data-fit>${esc(t.name)}</span><span class="guess num" data-fit>${fmtNum(r.guess)}</span>
+              <span class="val num" data-fit>${r.value ? `${fmtNum(r.value)}<small>daneben</small>` : '<small>genau richtig</small>'}</span>
+              ${g.done ? `<span class="cupp num${points.get(r.teamId) ? '' : ' zero'}">+${points.get(r.teamId) ?? 0}</span>` : ''}`, `gs-${count - shown.length + i}`);
+          }).join('')}
+          ${none.map((t) => row('shut', t.color, `<span class="pos num">–</span><span class="strip"></span><span class="name" data-fit>${esc(t.name)}</span><span></span><span class="val none">kein Tipp</span>`)).join('')}
+        </div>
       </div>`;
   }
 
@@ -431,6 +468,7 @@ export function mountCupTv(root) {
   function vGame() {
     const g = currentGame(cup);
     if (!g) return vTeams();
+    if (cup.live?.kind === 'guess') return cup.live.step ? vGuess(g) : g.done ? vResult(g) : vClock(g);
     if (g.done) return vResult(g);
     if (g.kind === 'quiz') return vQuiz(g);
     if (g.kind === 'timestop') return vTimestop();
@@ -523,7 +561,7 @@ export function mountCupTv(root) {
       if (el) el.innerHTML = clockHtml(ms);
       if (fill) fill.style.setProperty('--w', `${Math.min(100, (ms / tsScale(L.target)) * 100)}%`);
       raf = requestAnimationFrame(tick);
-    } else if (L?.kind === 'clock' && L.from && curView === 'game') {
+    } else if ((L?.kind === 'clock' || L?.kind === 'guess') && L.from && curView === 'game') {
       const { ms, phase, running } = clockNow(L);
       const el = $('cv-ck'), fill = $('cv-ck-fill');
       if (!el) return;
@@ -534,6 +572,7 @@ export function mountCupTv(root) {
       if (phase === 'over' && !el.closest('.over')) {
         el.closest('.cv-ts').classList.replace('running', 'over');
         root.querySelector('.cv-ts-state').textContent = CLOCK_STATE.over;
+        if (L.kind === 'guess') for (const s of body.querySelectorAll('.cv-pt:not(.stopped) small')) s.textContent = 'kein Tipp';
       }
       if (running) raf = requestAnimationFrame(tick);
     } else if (L?.kind === 'quiz' && L.phase === 'reveal') {
@@ -596,7 +635,7 @@ export function mountCupTv(root) {
       curView = view;
       // Nachträge innerhalb eines Schritts (Team eingeloggt) ohne Animation
       const scene = [view, cup.current, currentGame(cup)?.done, !!geoLive()].join('|');
-      const step = [L?.phase, L?.idx, L?.playerId, L?.attemptId, L?.set, L?.kind === 'clock' ? Object.keys(L.times).length : ''].join('|');
+      const step = [L?.phase, L?.step, L?.idx, L?.playerId, L?.attemptId, L?.set, L?.kind === 'clock' ? Object.keys(L.times).length : ''].join('|');
       const newScene = scene !== sceneKey;
       const newStep = step !== stepKey;
       sceneKey = scene;

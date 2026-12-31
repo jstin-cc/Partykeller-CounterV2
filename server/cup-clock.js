@@ -149,5 +149,8 @@ export function createClocks({ sqlite, attempts, addAttempt, teamsOf, setsOf, se
     if (load(g.id).attemptId === id) clear(g.id);
   }
 
-  return { live, act, halt, clear, dropAttempt };
+  // So lange (ms) ist der Timer schon abgelaufen
+  const overFor = (g) => elapsed(load(g.id), Date.now()) - g.clock_s * 1000;
+
+  return { live, act, halt, clear, dropAttempt, overFor };
 }

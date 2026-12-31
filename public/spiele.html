@@ -31,6 +31,8 @@
   .order { padding: 4px 20px; }
   .ord { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
   .ord:first-child { border-top: none; }
+  .ord-n { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .ord-n .field { width: 120px; text-align: right; }
   .ord .n { font-weight: 900; font-size: var(--fs-21); line-height: 1; }
   .ord b { display: block; font-size: var(--fs-17); overflow-wrap: anywhere; }
   .ord .mv { display: flex; gap: 8px; }
@@ -276,7 +278,7 @@ function editList(e, list, i) {
 const indexOf = (e) => Number(e.target.closest('[data-i]')?.dataset.i ?? -1);
 
 // --- Ablauf: Reihenfolge der Spiele, nur dieser Bereich (D-163) --------------------
-const KIND = { quiz: 'Quiz', geo: 'Geo Guesser', music: 'Musik', timestop: 'Time Stop', result: 'Ergebnis' };
+const KIND = { quiz: 'Quiz', geo: 'Geo Guesser', music: 'Musik', timestop: 'Time Stop', result: 'Ergebnis', guess: 'Schätzen' };
 let orderSave = Promise.resolve();
 let orderOpen = 0;
 function drawOrder() {
@@ -286,6 +288,7 @@ function drawOrder() {
       <span><b>${esc(g.name)}</b><span class="eyebrow">${g.bonus ? 'Bonus bei Gleichstand' : `${KIND[g.kind]}${g.done ? ' · gewertet' : ''}`}</span></span>
       ${g.bonus ? '' : `<span class="mv"><button type="button" class="btn btn--icon btn--ghost" data-move="-1" aria-label="${esc(g.name)} nach oben"${i ? '' : ' disabled'}><span class="i-arrow i-up"></span></button>
       <button type="button" class="btn btn--icon btn--ghost" data-move="1" aria-label="${esc(g.name)} nach unten"${i < n - 1 ? '' : ' disabled'}><span class="i-arrow i-down"></span></button></span>`}
+      ${g.kind === 'guess' && g.open && !g.done ? `<label class="ord-n"><span class="eyebrow${g.answer == null ? ' warn' : ''}">Richtige Zahl${g.answer == null ? ' fehlt' : ''}</span><input class="field field--sm num" data-answer="${g.id}" inputmode="numeric" maxlength="7" autocomplete="off" value="${g.answer ?? ''}" placeholder="Zahl"></label>` : ''}
     </div>`).join('');
 }
 async function loadOrder() {
@@ -306,6 +309,24 @@ $('order').addEventListener('click', (e) => {
     status('Nicht gespeichert', true);
     toast(err.status ? err.message : 'Keine Verbindung zum Server');
     return loadOrder();
+  });
+});
+
+// Schätzspiel (D-164): die richtige Zahl, steht nirgends sonst
+$('order').addEventListener('change', (e) => {
+  const id = Number(e.target.dataset.answer);
+  if (!id) return;
+  const txt = e.target.value.replace(/[\s.]/g, '');
+  if (txt && !/^[1-9]\d{0,5}$/.test(txt)) { toast('Bitte eine ganze Zahl eingeben'); return; }
+  status('Speichert …');
+  // In derselben Reihe wie die Reihenfolge: „Mitnehmen“ wartet darauf
+  orderSave = orderSave.then(async () => {
+    cfg.plan = (await (await api('/answer', { method: 'PUT', json: { id, value: txt ? Number(txt) : null } })).json()).plan;
+    drawOrder();
+    if (!orderOpen && !dirty.size) status('Gespeichert');
+  }).catch((err) => {
+    status('Nicht gespeichert', true);
+    toast(err.status ? err.message : 'Keine Verbindung zum Server');
   });
 });
 

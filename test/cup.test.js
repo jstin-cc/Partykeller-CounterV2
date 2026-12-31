@@ -143,7 +143,8 @@ test('Alter Startplan wird umgestellt, auch aus einer alten Sicherung', (t) => {
   assert.deepEqual(names(), want);
   // Datenbank von vor D-151: Spalte fehlt
   ctx.db.sqlite.exec('ALTER TABLE cup_games DROP COLUMN bonus');
-  old.forEach((n, i) => ctx.db.sqlite.prepare('UPDATE cup_games SET name = ?, pos = ? WHERE id = ?').run(n, i + 1, i + 1));
+  old.forEach((n, i) => ctx.db.sqlite.prepare("UPDATE cup_games SET name = ?, pos = ?, kind = 'result' WHERE id = ?").run(n, i + 1, i + 1));
+  ctx.db.sqlite.exec("DELETE FROM settings WHERE key LIKE 'cup%plan'");
   const cup = createCup({ id: 'partykeller', db: ctx.db }, { sqlite: ctx.db.sqlite, dataDir: ctx.dir });
   assert.deepEqual([...cup.snapshot().games, ...cup.snapshot().spare].map((g) => g.name), want);
 });

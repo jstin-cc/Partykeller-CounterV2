@@ -1,5 +1,5 @@
 import { validName, validFactTitle, validFactText } from './validate.js';
-import { KINDS } from './cup.js';
+import { KINDS, MAX_GUESS } from './cup.js';
 import { CLOCKS, MAX_CLOCK_SECONDS } from './cup-clock.js';
 
 // Vollsicherung eines Bereichs (D-034): alles, was nötig ist, um den Bereich
@@ -167,6 +167,8 @@ function parseCup(cup, playerIds) {
     // fehlt in Sicherungen von vor D-160
     sets: g.sets === undefined ? undefined : int(g.sets, 1, 2, 'Sets'),
     set_points: g.set_points === undefined || /^\d{1,3}(,\d{1,3}){0,5}$/.test(g.set_points) ? g.set_points : bad('Sets'),
+    // fehlt in Sicherungen von vor D-164
+    answer: g.answer === undefined || g.answer === null ? g.answer : int(g.answer, 1, MAX_GUESS, 'Richtige Zahl'),
   }));
   const gameIds = new Set(games.map((g) => g.id));
   return {
@@ -202,7 +204,7 @@ function parseCup(cup, playerIds) {
       game_id: ref(gameIds, e.game_id, 'Eintrag'),
       round: text(e.round, 255, 'Eintrag'),
       team_id: ref(teamIds, e.team_id, 'Eintrag'),
-      value: int(e.value, 0, 999, 'Eintrag'),
+      value: int(e.value, 0, MAX_GUESS, 'Eintrag'),
     })),
   };
 }
