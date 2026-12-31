@@ -23,7 +23,7 @@ export function teamMark(team, cls = '') {
 export const ICON_OK = '<svg class="vk" viewBox="0 0 24 24" aria-label="Richtig"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 export const ICON_BAD = '<svg class="vk" viewBox="0 0 24 24" aria-label="Falsch"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
 
-export const KIND_LABEL = { result: 'Ergebnis', quiz: 'Quiz', timestop: 'Time Stop', geo: 'Geo Guesser', music: 'Musik' };
+export const KIND_LABEL = { result: 'Ergebnis', quiz: 'Quiz', timestop: 'Time Stop', geo: 'Geo Guesser', music: 'Musik', guess: 'Schätzen' };
 // Diese Arten wertet die Spielleitung von Hand, die anderen rechnen selbst
 export const byHand = (g) => g.kind === 'result' || g.kind === 'geo' || g.kind === 'music';
 export const SCORING_LABEL = { place: 'Platzierung', high: 'Höher gewinnt', low: 'Weniger gewinnt' };
@@ -49,6 +49,11 @@ export function fmtDur(ms) {
 export function parseDur(txt) {
   const m = /^\s*(?:(\d+):)?(\d+(?:[.,]\d+)?)\s*$/.exec(txt);
   return m ? Math.round((Number(m[1] ?? 0) * 60 + Number(m[2].replace(',', '.'))) * 100) / 100 : NaN;
+}
+// Rest eines Timers als 9:59
+export function fmtLeft(ms) {
+  const s = Math.ceil(ms / 1000);
+  return `${Math.floor(s / 60)}:${pad2(s % 60)}`;
 }
 // Was die Uhr gerade zeigt. Timer: Rest, gestoppte Teams: die längste Zeit
 export function clockNow(L) {

@@ -603,6 +603,13 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
 - **Reihenfolge der Spiele:** auch auf „Spiele einrichten“, Reiter „Ablauf“
   (`PUT …/api/cup-config/order` mit allen Nummern, sonst 409), unabhängig
   davon, ob der Cup an ist; fehlt der Startplan, entsteht er dabei. (D-163)
+- **Schätzen:** eigene Spielart `guess` (Bierdeckel im Fass, ersetzt das
+  Rennspiel). Je Team ein Tipp am Handy, 10 Minuten Timer (Uhr `down`), Wertung
+  nach Abstand. Die Auflösung steht in `quiz_pos`: richtige Zahl, dann je Schritt
+  ein Team vom schlechtesten zum besten. Die richtige Zahl (`cup_games.answer`)
+  gibt man auf „Spiele einrichten“ ein; sie steht nie im Repo und wie die Tipps
+  erst mit dem jeweiligen Schritt im öffentlichen Stand. Der eigene Tipp läuft über
+  REST (`/api/cup-guess`), weil der WS-Stand für alle gleich ist. (D-164)
 - **Geo Guesser:** eigene Spielart `geo` mit drei Schritten je Ort (Bild,
   Weltkarte, Auflösung), geschaltet nur über den Knopf „nächster Schritt“.
   Geraten wird analog mit Stickern auf dem Bildschirm. Die Karte liegt in einer eigenen Ebene, wird einmal
@@ -857,3 +864,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-161 | 2026-12-30 | Cup: Vorbereitung als eine Datei auf einen anderen PC mitnehmen |
 | D-162 | 2026-12-30 | Cup: reine Fragendatei hochladen, kommt zu den eigenen Fragen dazu |
 | D-163 | 2026-12-30 | Cup: Reihenfolge auf „Spiele einrichten“, Nachfrage zum Bonusspiel ohne Gleichstand |
+| D-164 | 2026-12-31 | Cup: Schätzspiel „Bierdeckel im Fass“ statt des Rennspiels |

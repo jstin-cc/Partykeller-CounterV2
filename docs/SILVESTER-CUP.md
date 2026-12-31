@@ -105,7 +105,7 @@ teilt sie Teams zu. Im Dashboard erscheint dann unter den Getränken die Karte
 ## Spielplan (D-151)
 
 1. Quiz · 2. Geo Guesser · 3. Lieder raten / Baseline · 4. Turmbau ·
-5. Lukas Rennspiel · 6. Bier erraten · 7. Zeit Stoppen · 8. Blind Bauen
+5. Bierdeckel im Fass · 6. Bier erraten · 7. Zeit Stoppen · 8. Blind Bauen
 
 **Bonus: Brezel rausbrechen** ist der Tiebreaker. Er erscheint auf TV,
 Handy und im Reiter „Spiel“ erst, wenn alle acht Spiele gewertet sind und
@@ -130,11 +130,12 @@ je Bereich und kommt beim Mitnehmen mit.
 
 | Art | Spiele (Startplan) | Wertung |
 | --- | --- | --- |
-| Ergebnis | Turmbau, Lukas Rennspiel, Bier erraten, Blind Bauen, Bonus: Brezel rausbrechen | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
+| Ergebnis | Turmbau, Bier erraten, Blind Bauen, Bonus: Brezel rausbrechen | Platzierung antippen oder Messwert je Team eintragen (höher bzw. weniger gewinnt) |
 | Quiz | Quiz | Punkte aus den Fragen, höher gewinnt |
 | Geo Guesser | Geo Guesser | Plätze je Ort antippen, daraus Punkte, höher gewinnt |
 | Musik | Lieder raten / Baseline | Punkte je Team mit + und −, höher gewinnt |
 | Time Stop | Zeit Stoppen | mittlere Abweichung von der Zielzeit, weniger gewinnt |
+| Schätzen | Bierdeckel im Fass | Abstand zur richtigen Zahl, weniger gewinnt |
 
 Aus der Spielwertung ergibt sich die Platzierung (Gleichstand = gleicher
 Platz), daraus die Cup-Punkte nach „Punkte je Platz“. Alle Spiele zählen
@@ -230,6 +231,30 @@ Spiel nicht zum zuletzt gespielten.
   TV zieht sofort nach. „Wertung speichern“ übernimmt den Stand.
 - Der Stand steht in der Datenbank und übersteht einen Neustart.
 
+### Schätzen: Bierdeckel im Fass (D-164)
+
+- **Vorher:** auf „Spiele einrichten“ im Reiter „Ablauf“ beim Spiel die
+  **richtige Zahl** eintragen. Sie steht nur in der Datenbank (und in
+  Sicherung und „Mitnehmen“), nie im Repo, und geht erst bei der Auflösung an
+  die Geräte. Fehlt sie, zeigt die Spielleitung ein Feld dafür; ohne sie lässt
+  sich nicht auflösen.
+- **„Spiel starten“** startet auch den Timer, 10 Minuten (im Plan änderbar).
+  Auf allen Handys der Teams öffnet sich die Eingabe. „Zurück zum Zähler“ macht
+  die Getränke frei, die Team-Karte führt wieder hin.
+- **Ein Tipp je Team**, jede Person im Team kann ihn abgeben und ändern, bis die
+  Zeit um ist oder aufgelöst wird. Den eigenen Tipp sieht nur das Team. TV und
+  Spielleitung zeigen nur, wer schon getippt hat. Streikt ein Handy, trägt
+  die Spielleitung den Tipp ein, auch nach der Zeit.
+- **Auflösung**, je Schritt ein Tipp auf den Knopf unten: erst die richtige
+  Zahl, dann das Team, das am weitesten daneben liegt, dann immer das nächstbessere, Platz 1
+  zuletzt. Gleich weit daneben kommt zusammen und teilt sich den Platz. „Wertung
+  speichern“ schließt ab; ein Team ohne Tipp bekommt keine Punkte.
+- „Von vorn“ löscht Zeit und Tipps, die richtige Zahl bleibt. Ein Neustart des
+  Servers ändert nichts.
+- Das Spiel ersetzt das frühere Rennspiel: in bestehenden Plänen, Sicherungen und
+  Mitnehmen-Dateien einmalig von selbst. Ein schon gewertetes Rennen bleibt,
+  bis seine Wertung verworfen wird.
+
 ### Uhren für Spiele auf Zeit (D-154)
 
 Ergebnis-Spiele können eine Uhr haben. Sie steht groß auf dem TV, bedient
@@ -238,7 +263,7 @@ wird sie in der Spielleitung; Uhr und Minuten stellt man im Plan ein.
 | Uhr | Startplan | So geht es |
 | --- | --- | --- |
 | Timer | Turmbau, 15 Minuten | Start, Pause, Weiter, Zurücksetzen; bei 0:00 „Zeit um“. Die Höhen trägt man wie bisher ein. |
-| Stoppuhr je Person | Lukas Rennspiel | Erst antippen, wer spielt (oben steht ein Vorschlag), dann Start und Stopp: Die Zeit gehört der Person und ihrem Team. |
+| Stoppuhr je Person | keines, für eigene Rennen | Erst antippen, wer spielt (oben steht ein Vorschlag), dann Start und Stopp: Die Zeit gehört der Person und ihrem Team. |
 | Stoppuhr je Team | Blind Bauen | Ein Start für alle, dann hat jedes Team seinen eigenen Stopp-Knopf. Das × daneben nimmt einen Stopp zurück, die Zeit lief dabei weiter. |
 | Stoppuhr | Brezel rausbrechen | Start, Pause, Weiter, Zurücksetzen; die Plätze tippt man selbst an. |
 
@@ -292,7 +317,7 @@ Titel, Zeichnung und den Teams samt Spielern, nach dem Werten das Ergebnis)
 · Zwischenstand mit Zuwachs und Platzwechseln, nach dem letzten Spiel
 „Endstand“ · Sieger mit Lorbeer und Feuerwerk (bei Gleichstand alle Ersten). Die Zeichnung ergibt sich
 aus dem Spielnamen (Quiz, Orte/Geo, Turm, Musik/Lieder, Auto/Rennen, Time Stop/Zeit,
-Geschicklichkeit, Blind, Brezel, Bier), sonst aus der Art (Ergebnis-Spiele: Pokal),
+Geschicklichkeit, Blind, Brezel, Fass/Bierdeckel, Bier), sonst aus der Art (Ergebnis-Spiele: Pokal),
 `public/js/cup-art.js`. Große Titel brechen nie mitten im Wort, sie werden
 kleiner. Die Höhenlinien reichen über den ganzen Bildschirm, auch neben der
 16:9-Bühne. Der Cup liegt als eigene
@@ -312,7 +337,9 @@ während Fragen und Antworten wechseln.
 - „Spiele einrichten“: `server/cup-config.js` (liest und schreibt dieselben
   Dateien), `GET/PUT /<bereich>/api/cup-config…` und Bild-Upload nur mit
   Admin-Token.
-- Ein öffentlicher WS-Stand `{ type: 'cup', … }` für alle Geräte.
+- Ein öffentlicher WS-Stand `{ type: 'cup', … }` für alle Geräte. Der Tipp beim
+  Schätzen läuft deshalb über `GET/POST /<bereich>/api/cup-guess` mit dem Token
+  des Kontos.
 - Frontend: `public/cup.html` (Spielleitung), `public/spiele.html` mit
   `public/js/cup-map-picker.js` (Ort antippen), beide mit
   `public/js/cup-admin.js` und `public/css/cup-admin.css`; `public/js/cup-tv.js`,

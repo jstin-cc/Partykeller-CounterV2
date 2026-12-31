@@ -19,7 +19,7 @@ test('Startplan: jedes Zeitspiel hat seine Uhr', (t) => {
   startCup(ctx);
   const clocks = Object.fromEntries([...ctx.snap().games, ...ctx.snap().spare].filter((g) => g.clock !== 'none').map((g) => [g.name, [g.clock, g.scoring]]));
   assert.deepEqual(clocks, {
-    Turmbau: ['down', 'high'], 'Lukas Rennspiel': ['person', 'low'], 'Blind Bauen': ['teams', 'low'], 'Brezel rausbrechen': ['watch', 'place'],
+    Turmbau: ['down', 'high'], 'Blind Bauen': ['teams', 'low'], 'Brezel rausbrechen': ['watch', 'place'],
   });
   assert.equal(ctx.snap().games.find((g) => g.name === 'Turmbau').clockSeconds, 900);
 });
@@ -49,7 +49,10 @@ test('Timer: läuft über einen Neustart weiter, Pause hält ihn an, dann ist di
 test('Rennen: gewählte Person bekommt die Zeit, die Zeiten eines Teams zählen zusammen', (t) => {
   const ctx = testArea(t);
   const { teams, players } = startCup(ctx);
-  const { g, act } = open(ctx, 'Lukas Rennspiel');
+  ctx.cup('cupGameAdd', { name: 'Seifenkisten', kind: 'result' });
+  const own = ctx.snap().games.find((x) => x.name === 'Seifenkisten');
+  ctx.cup('cupGameUpdate', { ...own, clock: 'person', scoring: 'low', unit: 's' });
+  const { g, act } = open(ctx, 'Seifenkisten');
   assert.throws(() => act('start'), /wer spielt/);
   const race = (i, ms) => {
     act('call', { playerId: players[i].id });

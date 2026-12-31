@@ -173,6 +173,8 @@
   .pg-f .wide { grid-column: 1 / -1; }
   .pg-f .warn, .pg-f .note { grid-column: 1 / -1; }
   .eyebrow.warn { color: var(--danger); }
+  .eyebrow.ok { color: var(--right); }
+  .gs-miss .nm { grid-column: 1 / 3; color: var(--danger); }
   @media (min-width: 620px) { .pg-f .wide { grid-column: auto; } .pg-f .clk { grid-column: 1; } }
   .mins { display: flex; align-items: center; gap: 8px; }
   .mins .field { width: 72px; text-align: right; }
@@ -258,7 +260,7 @@
             <div class="ts-set">
               <label><span class="lbl">Neues Spiel</span><input id="new-name" class="field field--sm" maxlength="24"></label>
               <select id="new-kind" class="field field--sm" style="width:auto">
-                <option value="result">Ergebnis</option><option value="quiz">Quiz</option><option value="timestop">Time Stop</option><option value="geo">Geo Guesser</option><option value="music">Musik</option>
+                <option value="result">Ergebnis</option><option value="quiz">Quiz</option><option value="timestop">Time Stop</option><option value="geo">Geo Guesser</option><option value="music">Musik</option><option value="guess">Schätzen</option>
               </select>
               <button id="new-add" type="button" class="btn btn--icon" aria-label="Spiel hinzufügen"><span class="i-plus"></span></button>
             </div>
@@ -284,7 +286,7 @@ import { initNotches } from './js/lando.js';
 import {
   teamMark, esc, KIND_LABEL, SCORING_LABEL, fmtNum, fmtSec, fmtTarget, fmtValue,
   standings, currentGame, syncClock, allDone, quizLeft, fitText,
-  gameOf, teamsIn, byHand, serverNow, CLOCK_LABEL, isTimed, fmtDur, parseDur, clockNow,
+  gameOf, teamsIn, byHand, serverNow, CLOCK_LABEL, isTimed, fmtDur, parseDur, clockNow, fmtLeft,
 } from './js/cup-ui.js';
 
 const $ = (id) => document.getElementById(id);
@@ -351,7 +353,7 @@ $('views').addEventListener('click', (e) => {
 // stehen.
 const liveBusy = () => {
   const L = cup.live;
-  if (L?.kind === 'clock') return clockNow(L).running;
+  if (L?.kind === 'clock' || L?.kind === 'guess') return clockNow(L).running;
   return (L?.kind === 'quiz' || L?.kind === 'timestop') && L.phase !== 'idle';
 };
 // Solange Zeiten gestoppt werden, ist das Ergebnis nicht fertig; beim Timer
@@ -397,6 +399,25 @@ const scoreAsk = (g) => {
   if (!g.done && L?.kind === 'clock' && L.sets && Object.keys(L.sets).some((id) => String(entry(g, Number(id)) ?? '').trim() === '')) return 'Es fehlen Zeiten. Trotzdem?';
   return '';
 };
+// Schätzen: erst die richtige Zahl, dann je Tipp ein Team, das schlechteste zuerst
+let lastReveal = 0;
+function guessNext(g, L) {
+  const tipped = Object.keys(L.locked).length;
+  if (L.step && L.step >= L.steps) return { key: 'finish', label: 'Wertung speichern', run: () => send({ type: 'cupFinish', gameId: g.id }) };
+  const to = L.step + 1;
+  const { phase, running } = clockNow(L);
+  if (!L.step && phase === 'idle' && !tipped) return null;   // noch nicht gestartet
+  const confirm = L.step ? '' : running ? 'Zeit läuft noch. Trotzdem?' : tipped < L.teams.length ? 'Es fehlen Tipps. Trotzdem?' : '';
+  return {
+    key: `guess${L.step}`, label: !L.step ? 'Auflösen' : L.step === 1 ? 'Erstes Team zeigen' : to === L.steps ? 'Platz 1 zeigen' : 'Nächstes Team', confirm,
+    disabled: !tipped || !g.ready,
+    run() {
+      if (Date.now() - lastReveal < 700) return;   // Doppeltipp zeigte sonst zwei Teams
+      lastReveal = Date.now();
+      send({ type: 'cupGuessStep', gameId: g.id, to });
+    },
+  };
+}
 function scoreStep(g) {
   if (cup.view !== 'game') return null;
   const L = cup.live?.kind === g.kind ? cup.live : null;
@@ -409,6 +430,7 @@ function scoreStep(g) {
     return { key: 'save', label: g.done ? 'Wertung ändern' : 'Wertung speichern', disabled: !draftFilled(g) || timing() || (!g.done && geoMissing(L) > 0), confirm: scoreAsk(g), run: () => saveResult(g) };
   }
   if (g.done) return null;
+  if (g.kind === 'guess') return L && guessNext(g, L);
   const finish = () => send({ type: 'cupFinish', gameId: g.id });
   if (g.kind === 'quiz') {
     const running = L && L.phase !== 'idle' && !L.hold;
@@ -439,6 +461,9 @@ function nextStep() {
       const quiz = g.kind === 'quiz' && L?.kind === 'quiz' && !L.asked;
       if (g.kind === 'geo' && L?.kind === 'geo' && L.count && !L.step) {
         return { key: 'go', label: 'Spiel starten', confirm: probeAsk(g), msgs: [geoTo(1)] };
+      }
+      if (g.kind === 'guess' && L?.kind === 'guess' && !L.step && clockNow(L).phase !== 'over') {
+        return { key: 'go', label: 'Spiel starten', confirm: g.ready ? '' : 'Richtige Zahl fehlt. Trotzdem?', msgs: [{ type: 'cupClock', gameId: g.id, act: 'start' }] };
       }
       return {
         key: 'go', disabled: quiz && !L.count, confirm: quiz && g.quizSet === 'probe' ? 'Mit Probefragen starten?' : '', label: quiz ? 'Quiz starten' : 'Spiel starten',
@@ -597,7 +622,7 @@ function setPicker(L, running) {
 }
 const clockText = (L) => {
   const { ms, running } = clockNow(L);
-  if (L.mode === 'down') { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  if (L.mode === 'down') return fmtLeft(ms);
   // läuft: Zehntel genügen, stehend auf die Hundertstel
   return running ? fmtDur(ms).slice(0, -1) : fmtDur(ms);
 };
@@ -619,6 +644,39 @@ function personPicker(L, busy) {
     ${who ? `<div class="who">${who}</div>` : '<span class="eyebrow warn">Noch niemand im Team</span>'}
     ${rows ? `<div class="rows">${rows}</div>` : ''}
     <div class="live-top"><span class="eyebrow">Zeiten zusammen</span>${unevenRuns(currentGame(cup)) ? '<span class="eyebrow warn">Ungleich viele Fahrten</span>' : ''}</div>`;
+}
+
+// Schätzen: Zeit, wer schon getippt hat. Die Zahlen selbst stehen hier nicht,
+// die Spielleitung spielt mit. Streikt ein Handy, lässt sich der Tipp eintragen.
+function guessPanel(g) {
+  const L = cup.live?.kind === 'guess' ? cup.live : null;
+  if (!L) return '';
+  const { phase, running } = clockNow(L);
+  const tipped = Object.keys(L.locked).length;
+  const btn = (act, label, cls = '') => `<button type="button" class="btn btn--lg${cls}" data-ck="${act}">${label}</button>`;
+  const status = L.step ? 'Auflösung' : { idle: 'Bereit', running: 'Läuft', paused: 'Pause', over: 'Zeit um' }[phase];
+  const acts = [];
+  if (!L.step && running) acts.push(btn('pause', 'Pause', ' btn--ghost'));
+  else if (!L.step && phase !== 'over') acts.push(btn('start', phase === 'idle' ? 'Start' : 'Weiter'));
+  if (!running && (phase !== 'idle' || tipped)) acts.push(btn('reset', 'Von vorn', ' btn--ghost'));
+  const rows = L.teams.map((id) => {
+    const t = teamById(id);
+    if (!t) return '';
+    const r = L.shown?.find((x) => x.teamId === id);
+    const right = r ? `<span class="num" style="font-weight:800">${r.place}. Platz · ${fmtNum(r.guess)}</span>`
+      : id in L.locked ? '<span class="eyebrow ok">Tipp steht</span>'
+        : L.step || phase === 'idle' ? '<span class="eyebrow">Kein Tipp</span>'
+          : `<div class="val"><input class="field field--sm num" inputmode="numeric" maxlength="7" data-guess="${id}" placeholder="Zahl" aria-label="Tipp für ${esc(t.name)}"></div>`;
+    return `<div class="trow">${teamMark(t)}<span class="nm">${esc(t.name)}</span>${right}</div>`;
+  }).join('');
+  return `
+    <div class="live">
+      <div class="live-top"><span class="eyebrow">${status}</span><span class="eyebrow">${tipped} von ${L.teams.length} Tipps</span></div>
+      ${L.step ? `<span class="ck num">${fmtNum(L.answer)}</span>` : `<span class="ck num${phase === 'over' ? ' over' : ''}" id="ck">${clockText(L)}</span>`}
+      ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
+    </div>
+    ${g.ready ? '' : `<div class="trow gs-miss"><span class="nm">Richtige Zahl fehlt</span><div class="val"><input class="field field--sm num" inputmode="numeric" maxlength="7" id="gs-answer" placeholder="Zahl" aria-label="Richtige Zahl"></div></div>`}
+    <div class="rows">${rows}</div>`;
 }
 
 function geoPanel(g) {
@@ -805,12 +863,13 @@ function drawGame() {
   const el = $('game');
   if (!g) { paint(el, 'none', '<h2 class="t-h3">Kein Spiel gewählt</h2>'); return; }
   const live = cup.live;
-  const clk = live?.kind === 'clock' ? clockNow(live).phase : null;   // der Timer läuft hier ab, ohne Nachricht vom Server
+  const clk = live?.kind === 'clock' || live?.kind === 'guess' ? clockNow(live).phase : null;   // der Timer läuft hier ab, ohne Nachricht vom Server
   const sig = JSON.stringify([cup.view, cup.games.indexOf(g), cup.games.length, g, live && { ...live, endsAt: undefined }, clk, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
     byHand(g) ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id), g.kind === 'geo' ? [cup.geo, geoEnd.has(geoKey(g))] : null]);
   let body;
   if (g.done && !byHand(g)) body = resultList(g);
   else if (g.kind === 'quiz') body = quizPanel(g);
+  else if (g.kind === 'guess') body = guessPanel(g);
   else if (g.kind === 'timestop') body = tsPanel(g);
   else if (g.done && !editing.has(g.id)) body = resultList(g);
   else if (g.kind === 'geo' && !g.done) body = geoPanel(g);
@@ -870,7 +929,7 @@ $('game').addEventListener('click', (e) => {
     const what = ck.dataset.ck;
     // Doppeltipp auf Start träfe sonst gleich Stopp oder Pause
     if (what !== 'assign' && Date.now() - lastClock < 400) return;
-    if (what === 'reset' && ck.textContent !== 'Abbrechen' && !armed(ck, 'Wirklich zurücksetzen?')) return;
+    if (what === 'reset' && ck.textContent !== 'Abbrechen' && !armed(ck, g.kind === 'guess' ? 'Alle Tipps löschen?' : 'Wirklich zurücksetzen?')) return;
     if (what !== 'assign') lastClock = Date.now();
     if (document.activeElement?.matches('input')) document.activeElement.blur();
     send({ type: 'cupClock', gameId: g.id, act: what, at: serverNow(), playerId: ck.dataset.pid, teamId: ck.dataset.tid ? Number(ck.dataset.tid) : undefined, set: ck.dataset.set ? Number(ck.dataset.set) : undefined });
@@ -912,7 +971,19 @@ $('game').addEventListener('input', (e) => {
   const g = currentGame(cup);
   if (g && e.target.matches('.val input')) { draftFor(g).set(Number(e.target.dataset.tid), e.target.value); keepDrafts(); drawNext(); }
 });
-$('game').addEventListener('change', (e) => { if (e.target.id === 'ts-target') readTarget(); });
+$('game').addEventListener('change', (e) => {
+  if (e.target.id === 'ts-target') { readTarget(); return; }
+  const answer = e.target.id === 'gs-answer';
+  if (!answer && !e.target.matches('[data-guess]')) return;
+  const g = currentGame(cup);
+  const txt = e.target.value.replace(/[\s.]/g, '');
+  if (!txt || !g) return;
+  if (!/^[1-9]\d{0,5}$/.test(txt)) { toast('Bitte eine ganze Zahl eingeben'); return; }
+  send(answer ? { type: 'cupGuessAnswer', gameId: g.id, value: Number(txt) }
+    : { type: 'cupGuessSet', gameId: g.id, teamId: Number(e.target.dataset.guess), value: Number(txt) });
+  e.target.value = '';
+  e.target.blur();
+});
 // Zufallsziel 5 bis 25 s: das Feld läuft kurz durch, dann steht die Zahl.
 // Automatisch zu Beginn des Spiels und nach jedem Versuch (autoRoll).
 function rollTarget() {
@@ -961,7 +1032,7 @@ function drawTotals() {
 // Laufende Uhr; ist der Timer um, ändern sich auch Status und Knöpfe
 setInterval(() => {
   const L = cup?.live;
-  if (L?.kind !== 'clock' || !L.from) return;
+  if ((L?.kind !== 'clock' && L?.kind !== 'guess') || !L.from) return;
   if ($('ck')) $('ck').textContent = clockText(L);
   if (L.mode === 'down' && L.phase === 'running' && clockNow(L).phase === 'over') { drawGame(); drawNext(); }
 }, 100);
@@ -1059,6 +1130,8 @@ function drawPlan() {
             ${g.clock === 'down' ? `<label class="mins"><input class="field field--sm num" data-f="mins" inputmode="decimal" value="${fmtNum(g.clockSeconds / 60)}" aria-label="Minuten"><span class="lbl">Minuten</span></label>` : ''}` : ''}
           ${g.kind === 'result' && g.clock === 'teams' && !g.bonus ? `<select class="field field--sm" data-f="sets" aria-label="Sets"><option value="1">Alle bauen dasselbe</option><option value="2"${g.sets === 2 ? ' selected' : ''}>Zwei Sets</option></select>
             ${g.sets === 2 ? `<label class="mins"><input class="field field--sm num" data-f="setPoints" value="${g.setPoints.join(' ')}" aria-label="Punkte je Platz im Set"><span class="lbl">Punkte</span></label>` : ''}` : ''}
+          ${g.kind === 'guess' ? `<label class="mins"><input class="field field--sm num" data-f="mins" inputmode="decimal" value="${fmtNum(g.clockSeconds / 60)}" aria-label="Minuten"><span class="lbl">Minuten</span></label>
+            <span class="eyebrow note${g.ready ? '' : ' warn'}">${g.ready ? 'Richtige Zahl steht' : 'Richtige Zahl fehlt'}</span>` : ''}
           ${g.kind === 'geo' ? `<span class="eyebrow note${geoNote().warn ? ' warn' : ''}">${geoNote().text}</span>` : ''}
         </div>
         <div class="pg-tools">

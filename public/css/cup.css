@@ -111,7 +111,7 @@
 .cv-bignum .digits span { color: var(--accent); -webkit-text-stroke: 0; }
 .cv-tied { display: flex; flex-wrap: wrap; gap: 32px; }
 .cv-intro-r { display: flex; flex-direction: column; gap: 40px; min-width: 0; }
-.cv-intro-r .t-impact { font-size: var(--ts, 200px); line-height: 0.82; }
+.cv-intro-r .t-impact { text-wrap: balance; font-size: var(--ts, 200px); line-height: 0.82; }
 .cv-intro-art { height: 400px; }
 .cv-intro-art .cv-art { height: 100%; width: auto; }
 
@@ -312,6 +312,16 @@
 .cv-pt-time { min-height: 56px; font-size: 60px; font-weight: 900; line-height: 56px; letter-spacing: var(--track-display); }
 .cv-pt-time small { font-size: 24px; font-weight: 700; letter-spacing: 0; color: var(--ink-muted); }
 .cv-pt-time span + small { margin-left: 16px; }
+/* Schätzen (D-164): links die richtige Zahl, rechts deckt sich die Rangliste von unten auf */
+.cv-gs .cv-rr { grid-template-columns: 96px 12px minmax(0, 1fr) 220px 260px; }
+.cv-gs.scored .cv-rr { grid-template-columns: 96px 12px minmax(0, 1fr) 190px 230px 110px; }
+.cv-gs .cv-rr .guess, .cv-gs .cv-rr .val { min-width: 0; white-space: nowrap; }
+.cv-gs .cv-rr .guess { font-size: 64px; font-weight: 800; line-height: 0.8; letter-spacing: var(--track-display); text-align: right; }
+.cv-gs .cv-rr .val small, .cv-gs .cv-rr .none { font-size: 24px; color: var(--ink-muted); }
+.cv-gs .cv-rr.shut { opacity: 0.45; }
+.cv-gs-ok { display: flex; flex-direction: column; gap: 20px; margin-top: auto; }
+.cv-gs-ok .num { font-size: 220px; font-weight: 900; line-height: 0.78; letter-spacing: var(--track-display); color: var(--accent); white-space: nowrap; }
+.cv-body:not(.vt) .cv-gs .cv-rr.fresh { animation: cup-rise 0.6s var(--ease) both; }
 .cv-pt.stopped { background: color-mix(in srgb, var(--tc) 14%, var(--surface)); }
 /* Rennen: links groß die Bestenliste, rechts die Uhr und die Zeit, die zu
    schlagen ist */
@@ -435,6 +445,7 @@ html.cup-sheet-open, html.cup-sheet-open body { overflow: hidden; }
 .cup-stats { display: flex; gap: 28px; }
 .cup-stats div { display: flex; flex-direction: column; gap: 6px; }
 .cup-stats .num { font-size: var(--fs-48); line-height: 0.8; letter-spacing: -0.04em; }
+.cup-card .cup-guess { background: var(--tc-ink); border-color: transparent; color: var(--tc); }
 .cup-card .notch-tag { color: var(--ink); }
 .cup-card .notch-tag .hl { color: var(--accent-text); }
 
@@ -496,6 +507,17 @@ html.cup-sheet-open, html.cup-sheet-open body { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   .sh-verdict { animation: cup-pop 0.5s var(--ease-spring) both; }
 }
+
+/* Schätzen (D-164) */
+.gs-form { display: flex; flex-direction: column; gap: 12px; }
+.gs-form .field { height: 96px; text-align: center; font-size: var(--fs-48); font-weight: 900; letter-spacing: var(--track-display); }
+.gs-note { margin: 0; font-size: var(--fs-15); line-height: 1.4; color: var(--ink-muted); }
+.gs-note.bad { color: var(--danger); }
+.gs-own { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 72px; padding: 12px 20px; border-radius: 14px; background: var(--tc); color: var(--tc-ink); }
+.gs-own[hidden] { display: none; }
+.gs-own .eyebrow { color: inherit; }
+.gs-own .num { font-size: var(--fs-40); font-weight: 900; letter-spacing: var(--track-display); }
+#gs-close { margin-top: auto; }
 
 .sh-cd { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .sh-cd .num { font-size: 160px; font-weight: 900; line-height: 0.8; letter-spacing: -0.06em; color: var(--accent); }

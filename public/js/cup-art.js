@@ -57,6 +57,12 @@ const ART = {
     <path d="M140 102h66l-10 112h-46z"/>
     <path class="a" d="M138 102c-2-16 12-24 24-18 6-12 26-12 32 0 12-6 26 2 22 18"/>
     <path class="a" d="M166 140v.5M182 162v.5M164 184v.5"/>`,
+  barrel: `
+    <path d="M62 34c-22 54-22 118 0 172h116c22-54 22-118 0-172"/>
+    <path d="M50 78h140M50 162h140"/>
+    <ellipse cx="120" cy="34" rx="58" ry="12"/>
+    <circle class="a bg" cx="96" cy="120" r="24"/><circle class="a bg" cx="142" cy="126" r="24"/>
+    <circle class="af" cx="96" cy="120" r="7"/><circle class="af" cx="142" cy="126" r="7"/>`,
   blind: `
     <path d="M20 218h200"/>
     <rect x="44" y="174" width="72" height="44" rx="3"/><rect x="124" y="174" width="72" height="44" rx="3"/>
@@ -73,6 +79,7 @@ const ART = {
 const RULES = [
   [/brezel|breze/, 'pretzel'],
   [/blind/, 'blind'],
+  [/fass|deckel|schätz/, 'barrel'],
   [/bier|pils|weizen/, 'beer'],
   [/musik|song|lied/, 'music'],
   [/time ?stop|stoppuhr|zeit/, 'watch'],
@@ -82,7 +89,7 @@ const RULES = [
   [/geschick|wurf|dart|treff/, 'target'],
   [/quiz|frage/, 'quiz'],
 ];
-const BY_KIND = { quiz: 'quiz', timestop: 'watch', geo: 'map', music: 'music', result: 'trophy' };
+const BY_KIND = { quiz: 'quiz', timestop: 'watch', geo: 'map', music: 'music', guess: 'barrel', result: 'trophy' };
 
 export function artKey(game) {
   const name = String(game?.name ?? '').toLowerCase();

@@ -16,7 +16,8 @@ Hall of Fame, CSV-Export und Story-Bild.
 ## Offen
 
 - [ ] Silvester Cup (D-133, [docs/SILVESTER-CUP.md](docs/SILVESTER-CUP.md)):
-      echte Quizfragen und Orte auf der Seite „Spiele einrichten“ eintragen
+      echte Quizfragen, Orte und die richtige Zahl der Bierdeckel auf der Seite
+      „Spiele einrichten“ eintragen
       (`/partykeller/spiele`, auf dem Rechner, der an Silvester läuft; geheim,
       nie ins Repo); Durchlauf mit echten Handys am TV.
 - [ ] Echter Testlauf vor Ort: 2 Handys + TV im WLAN (M7; Betrieb läuft
@@ -40,6 +41,15 @@ Hall of Fame, CSV-Export und Story-Bild.
 
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
+
+Seit 2026-12-31: **Bierdeckel im Fass statt Rennspiel** (D-164). Neue Spielart
+„Schätzen“: Jedes Team tippt am Handy eine Zahl, 10 Minuten Zeit, der TV zeigt
+Uhr und wer schon getippt hat. Aufgelöst wird Schritt für Schritt, erst die
+richtige Zahl, dann vom schlechtesten zum besten Tipp. Die richtige Zahl trägt
+man auf „Spiele einrichten“ ein, sie steht nie im Repo. Pläne, Sicherungen und
+Mitnehmen-Dateien mit dem Rennspiel stellen sich von selbst um. Geprüft mit
+`npm test` und im Browser mit sechs Teams und sechs Handys, samt Neustart
+mitten im Spiel; nicht am echten TV und mit echten Handys.
 
 Seit 2026-12-30: **Reihenfolge auf „Spiele einrichten“** (Reiter „Ablauf“) und
 **Nachfrage zum Bonusspiel** nach dem letzten Spiel ohne Gleichstand (D-163).
