@@ -230,10 +230,11 @@ function createApiRouter(area) {
   // deshalb geht jede Änderung durch den Cup beider Bereiche.
   const { dataDir } = area.cup;
   // Spoilerschutz (D-165): Lösungen gehen nur hinaus, wenn die Seite sie mit
-  // ?loesungen=1 ausdrücklich verlangt
+  // ?loesungen=1 ausdrücklich verlangt oder der Schutz im Admin aus ist (D-166)
   const configState = (req) => {
     const full = { quiz: { ...loadQuiz(dataDir), used: area.cup.quizUsed() }, geo: loadGeo(dataDir), plan: area.cup.plan() };
-    return req.query.loesungen === '1' ? full : hideSolutions(dataDir, full);
+    const spoiler = area.cup.spoilerOn();
+    return req.query.loesungen === '1' || !spoiler ? { ...full, spoiler } : hideSolutions(dataDir, full);
   };
   const changeConfig = (save) => (req, res) => {
     if (!requireAdmin(req, res)) return;

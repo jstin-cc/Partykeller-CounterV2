@@ -956,6 +956,11 @@ try {
                   <span class="lbl">Silvester Cup</span>
                   <input id="cup-toggle" class="switch" type="checkbox">
                 </label>
+                <label class="switch-row" for="spoiler-toggle">
+                  <span class="lbl">Spoilerschutz</span>
+                  <input id="spoiler-toggle" class="switch" type="checkbox" checked>
+                </label>
+                <div id="spoiler-hint" class="hint"></div>
                 <a id="cup-open" class="btn btn--quiet btn--block" href="cup" hidden>Spielleitung öffnen <span class="i-arrow"></span></a>
                 <a class="btn btn--quiet btn--block" href="spiele">Spiele einrichten <span class="i-arrow"></span></a>
               </div>
@@ -1649,8 +1654,14 @@ $('seasonal-toggle').addEventListener('change', (e) => send({ type: 'setSeasonal
 $('pace-toggle').addEventListener('change', (e) => send({ type: 'setPaceCompare', on: e.target.checked }));
 // Silvester Cup (D-133): an/aus, die Spielleitung hat eine eigene Seite
 $('cup-toggle').addEventListener('change', (e) => send({ type: 'cupSetOn', on: e.target.checked }));
+// Spoilerschutz (D-166): gilt für alle Geräte im Bereich
+$('spoiler-toggle').addEventListener('change', (e) => send({ type: 'cupSetSpoiler', on: e.target.checked }));
 function updateCup(cup) {
   $('cup-toggle').checked = !!cup.on;
+  $('spoiler-toggle').checked = !!cup.spoiler;
+  $('spoiler-hint').textContent = cup.spoiler
+    ? 'Spielleitung und „Spiele einrichten“ verdecken Namen, Fragen und Lösungen. Gilt für alle Geräte.'
+    : 'Aus: Namen, Fragen und Lösungen sind auf allen Geräten offen.';
   $('cup-open').hidden = !cup.on;
 }
 

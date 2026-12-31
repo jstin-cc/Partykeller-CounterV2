@@ -56,7 +56,13 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
   Reihenfolge, Anzahlen und was noch fehlt. Zum Bearbeiten „Lösungen
   anzeigen“ antippen und bestätigen, danach „Wieder verdecken“; neu laden
   verdeckt ebenfalls. „Mitnehmen“ geht auch verdeckt, die Datei selbst enthält
-  aber alles im Klartext. Die Spielleitung zeigt die Namen der Spiele weiterhin.
+  aber alles im Klartext.
+- **Schalter „Spoilerschutz“ im Admin (D-166):** ohne Wahl an, gilt für alle
+  Geräte des Bereichs. An: Auch die Spielleitung zeigt von kommenden Spielen nur
+  die Art, der Name erscheint mit der Ansage. Im Plan lassen sie sich dann nur
+  verschieben, die Pfeile neben dem Spiel sind vor Verdecktem gesperrt. Aus:
+  alles offen, diese Seite öffnet direkt mit Lösungen. Der Fernseher zeigt die
+  Namen immer, in der Ansicht „Teams“ alle auf einmal.
 - Jede Änderung speichert sich selbst; oben rechts steht „Gespeichert“ oder
   „Nicht gespeichert“ (dann versucht es die Seite weiter). Gilt für
   Partykeller und Youngstars gemeinsam.

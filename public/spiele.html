@@ -127,6 +127,7 @@
         <p id="spoiler-text"></p>
         <button id="reveal" type="button" class="btn btn--quiet">Lösungen anzeigen</button>
         <button id="conceal" type="button" class="btn" hidden>Wieder verdecken</button>
+        <a id="spoiler-admin" class="btn btn--quiet" href="admin" hidden>Im Admin einschalten</a>
       </section>
 
       <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 4">
@@ -683,6 +684,7 @@ async function load() {
     const now = await (await api('')).json();
     if (want !== reveal) return;   // inzwischen umgeschaltet
     cfg = now;
+    reveal = !cfg.hidden;   // Schutz im Admin aus (D-166): gleich offen
   } catch (err) {
     if (err.status === 403) login.show(); else { toast(err.message); setTimeout(load, 3000); }
     return;
@@ -690,9 +692,11 @@ async function load() {
   $('board').hidden = false;
   status('');
   $('reveal').hidden = !cfg.hidden;
-  $('conceal').hidden = !!cfg.hidden;
+  $('conceal').hidden = !!cfg.hidden || !cfg.spoiler;
+  $('spoiler-admin').hidden = !!cfg.hidden || cfg.spoiler;
   $('spoiler-text').innerHTML = cfg.hidden
     ? '<b>Spoilerschutz an</b>Namen, Fragen, Bilder und Lösungen sind verdeckt. Zum Bearbeiten anzeigen.'
+    : !cfg.spoiler ? '<b>Spoilerschutz aus</b>Alle Lösungen sind sichtbar. Nichts für alle, die mitspielen.'
     : '<b>Lösungen sichtbar</b>Nichts für alle, die mitspielen. Beim nächsten Öffnen ist wieder alles verdeckt.';
   drawOrder();
   drawPlaces();

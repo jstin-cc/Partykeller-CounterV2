@@ -4,6 +4,7 @@ import { verifyToken, tokenArea, hashPin, checkPassword } from './auth.js';
 import { loginLimiter } from './ratelimit.js';
 import { validName, validPin, validFactTitle, validFactText, validNightName, validTapId, normalizeJoinUrl } from './validate.js';
 import { validDayString, partyDayStartMs } from './db.js';
+import { hideGames } from './cup-spoiler.js';
 
 // Ältester Tipp, den ein Handy noch nachreichen darf (D-120)
 const MAX_TAP_AGE_MS = 12 * 3600 * 1000;
@@ -276,6 +277,15 @@ export function setupWs(server, areas, { build } = {}) {
       return n;
     };
 
+    // Cup-Stand je Geräteart: Bei eingeschaltetem Spoilerschutz bekommt nur der
+    // Fernseher die Namen kommender Spiele (D-166)
+    const cupMessages = () => {
+      const cup = area.cup.snapshot();
+      const full = JSON.stringify(cup);
+      const safe = cup.spoiler ? JSON.stringify(hideGames(cup)) : full;
+      return (client) => (client.kind === 'tv' ? full : safe);
+    };
+
     // Broadcasts bündeln (D-066): Der erste geht sofort raus, alles was in
     // den nächsten 100 ms dazukommt, als EIN Stand hinterher. Sonst rechnet
     // bei einer Runde (alle tippen gleichzeitig) der Server den State für
@@ -288,19 +298,19 @@ export function setupWs(server, areas, { build } = {}) {
       lastBroadcast = Date.now();
       const msg = JSON.stringify({ type: 'state', ...area.db.getState() });
       // Läuft der Cup, kommt sein Stand mit (Umbenennen/Löschen von Konten)
-      const cup = area.cup.isOn() ? JSON.stringify(area.cup.snapshot()) : null;
+      const cup = area.cup.isOn() ? cupMessages() : null;
       for (const client of wss.clients) {
         if (client.readyState !== client.OPEN) continue;
         client.send(msg);
-        if (cup) client.send(cup);
+        if (cup) client.send(cup(client));
       }
     };
 
     // Cup-Stand an alle (D-133): nach jeder Cup-Aktion und Zeitablauf
     area.broadcastCup = () => {
-      const msg = JSON.stringify(area.cup.snapshot());
+      const msg = cupMessages();
       for (const client of wss.clients) {
-        if (client.readyState === client.OPEN) client.send(msg);
+        if (client.readyState === client.OPEN) client.send(msg(client));
       }
     };
     area.broadcast = () => {
@@ -408,7 +418,7 @@ export function setupWs(server, areas, { build } = {}) {
       ws.send(JSON.stringify({ type: 'build', id: build }));
       ws.send(JSON.stringify({ type: 'state', ...area.db.getState() }));
       ws.send(factMessage());
-      ws.send(JSON.stringify(area.cup.snapshot()));
+      ws.send(cupMessages()(ws));
 
       ws.on('message', (raw) => {
         let msg;
