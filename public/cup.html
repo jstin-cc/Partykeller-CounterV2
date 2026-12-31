@@ -43,8 +43,9 @@
   #tv-now { color: var(--accent-text); margin-left: auto; }
   .tv-more .seg { margin-top: 4px; }
 
-  /* Time Stop: Vorschlag, wer als Nächstes dran ist */
-  .ts-next .chip { margin-left: 4px; }
+  /* Vorschlag, wer als Nächstes dran ist (Time Stop, Uhr je Person): Mit langen
+     Namen rutscht das Team in eine zweite Zeile statt über den Rand */
+  .ts-next { flex-wrap: wrap; gap: 8px 12px; padding-block: 12px; white-space: normal; overflow-wrap: anywhere; }
 
   /* Nächster Schritt: klebt unten, führt durch Ansage → Spiel → Stand → nächstes Spiel */
   .next-bar {

@@ -42,6 +42,12 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-31: **Drei Designabweichungen behoben**: Knopf „… ist dran“ bricht
+mit langen Namen um, „kein Tipp“ auf dem TV erreicht 4,5:1, der Reiter
+„Mitnehmen“ passt auch bei 320 px. Offen aus derselben Durchsicht: Equalizer
+(48 Balken statt einer langsamen Daueranimation) am TV-Rechner testen, Weltkarte
+geht ohne Bewegung auf und zu, drei große Zahlen ohne `--track-num`.
+
 Seit 2026-12-31: **Schalter „Spoilerschutz“ im Admin** (D-166), ohne Wahl an,
 gilt für alle Geräte. Verdeckt auch in der Spielleitung und auf der Team-Karte
 am Handy alles, was noch nicht angesagt ist. Geprüft mit `npm test` und im
