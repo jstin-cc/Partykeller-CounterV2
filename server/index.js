@@ -16,6 +16,7 @@ import {
   loadQuiz, saveQuiz, loadGeo, saveGeo, saveImage, imageFile, ConfigError, MAX_IMAGE_BYTES,
 } from './cup-config.js';
 import { buildPack, applyPack, PACK_BODY_LIMIT } from './cup-pack.js';
+import { hideSolutions } from './cup-spoiler.js';
 import { loginLimiter, createRateLimiter } from './ratelimit.js';
 
 // Datum fürs Dateinamens-Suffix der Sicherung (lokal, nicht UTC)
@@ -228,7 +229,12 @@ function createApiRouter(area) {
   // Admins — hier stehen die Lösungen. Beide Bereiche teilen sich die Dateien,
   // deshalb geht jede Änderung durch den Cup beider Bereiche.
   const { dataDir } = area.cup;
-  const configState = () => ({ quiz: { ...loadQuiz(dataDir), used: area.cup.quizUsed() }, geo: loadGeo(dataDir), plan: area.cup.plan() });
+  // Spoilerschutz (D-165): Lösungen gehen nur hinaus, wenn die Seite sie mit
+  // ?loesungen=1 ausdrücklich verlangt
+  const configState = (req) => {
+    const full = { quiz: { ...loadQuiz(dataDir), used: area.cup.quizUsed() }, geo: loadGeo(dataDir), plan: area.cup.plan() };
+    return req.query.loesungen === '1' ? full : hideSolutions(dataDir, full);
+  };
   const changeConfig = (save) => (req, res) => {
     if (!requireAdmin(req, res)) return;
     const shared = areas.filter((a) => a.cup.dataDir === dataDir);
@@ -239,18 +245,18 @@ function createApiRouter(area) {
       return res.status(err.status).json({ error: err.message });
     }
     for (const a of shared) a.broadcastCup();
-    res.json(configState());
+    res.json(configState(req));
   };
-  router.get('/cup-config', (req, res) => { if (requireAdmin(req, res)) res.json(configState()); });
+  router.get('/cup-config', (req, res) => { if (requireAdmin(req, res)) res.set('Cache-Control', 'no-store').json(configState(req)); });
   router.put('/cup-config/order', (req, res) => {
     if (!requireAdmin(req, res)) return;
     if (!area.cup.setOrder(req.body?.ids)) return res.status(409).json({ error: 'Der Spielplan hat sich inzwischen geändert' });
-    res.json({ plan: area.cup.plan() });
+    res.json({ plan: configState(req).plan });
   });
   router.put('/cup-config/answer', (req, res) => {
     if (!requireAdmin(req, res)) return;
     try { area.cup.setAnswer(req.body?.id, req.body?.value); } catch (err) { return res.status(400).json({ error: err.message }); }
-    res.json({ plan: area.cup.plan() });
+    res.json({ plan: configState(req).plan });
   });
   router.put('/cup-config/quiz', changeConfig(saveQuiz));
   router.put('/cup-config/geo', changeConfig(saveGeo));
@@ -291,7 +297,7 @@ function createApiRouter(area) {
       try { applyPack(area, shared, req.body); } catch (err) { return packError(res, err); }
       area.broadcast();
       for (const a of shared) { a.broadcastCup(); a.backups.changed(); }
-      res.json(configState());
+      res.json(configState(req));
     });
 
   // Ganzen Cup dieses Bereichs löschen (D-159), aus Spielleitung und „Spiele einrichten“

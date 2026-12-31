@@ -42,6 +42,12 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-31: **Spoilerschutz auf „Spiele einrichten“** (D-165). Die Seite
+öffnet immer verdeckt, Inhalte kommen erst nach „Lösungen anzeigen“ vom Server.
+Als harte Regel 8 in CLAUDE.md festgehalten. Geprüft mit `npm test` (neuer
+Test am echten Server) und im Browser bei 375 px mit Platzhaltern; nicht auf
+einem echten Handy.
+
 Seit 2026-12-31: **Bierdeckel im Fass statt Rennspiel** (D-164). Neue Spielart
 „Schätzen“: Jedes Team tippt am Handy eine Zahl, 10 Minuten Zeit, der TV zeigt
 Uhr und wer schon getippt hat. Aufgelöst wird Schritt für Schritt, erst die

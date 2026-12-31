@@ -689,6 +689,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   schickt JPEG (ohne Aufnahmeort), der Server vergibt den Namen und löscht nur
   selbst Hochgeladenes. Ein laufender Geo Guesser bleibt beim selben Bild,
   der erste fertige eigene Fragensatz löst die Probe ab. (D-153)
+- **Spoilerschutz:** „Spiele einrichten“ öffnet immer verdeckt und zeigt nur
+  Spielarten, Reihenfolge, Anzahlen und was fehlt. `/api/cup-config` und die
+  Antwort auf das Einspielen lassen Inhalte weg (`server/cup-spoiler.js`, nur
+  Erlaubtes geht hinaus), bis die Seite sie mit `?loesungen=1` verlangt, nach
+  bestätigtem Tipp auf „Lösungen anzeigen“. Bearbeiten geht nur dann. Der
+  Zustand wird nicht gespeichert, neu laden verdeckt wieder. Gilt für jede
+  neue Spielart; Ziel ist, dass auch Mitspieler die App ansehen können. Die
+  Spielleitung (`/cup`) zeigt weiter die Namen der Spiele. (D-165)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 - **Richtig/falsch** in der Quiz-Auflösung (TV und Handy) mit eigenen,
@@ -865,3 +873,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-162 | 2026-12-30 | Cup: reine Fragendatei hochladen, kommt zu den eigenen Fragen dazu |
 | D-163 | 2026-12-30 | Cup: Reihenfolge auf „Spiele einrichten“, Nachfrage zum Bonusspiel ohne Gleichstand |
 | D-164 | 2026-12-31 | Cup: Schätzspiel „Bierdeckel im Fass“ statt des Rennspiels |
+| D-165 | 2026-12-31 | Cup: Spoilerschutz auf „Spiele einrichten“, als Regel für alles Weitere |

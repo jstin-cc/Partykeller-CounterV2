@@ -27,6 +27,10 @@
   .item .btn:disabled { opacity: 0.3; }
   .hint { padding: 20px; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
   .foot { margin-top: 12px; }
+  /* Spoilerschutz (D-165) */
+  .spoiler { margin-top: 16px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+  .spoiler p { margin: 0; flex: 1 1 240px; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
+  .spoiler p b { display: block; color: var(--ink); font-size: var(--fs-17); }
   #tabs .tab-btn { padding: 8px 0; flex-basis: 0; min-width: 0; font-size: var(--fs-11); }
   .order { padding: 4px 20px; }
   .ord { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -119,6 +123,12 @@
         <span id="saved" class="eyebrow" role="status"></span>
       </section>
 
+      <section class="card spoiler">
+        <p id="spoiler-text"></p>
+        <button id="reveal" type="button" class="btn btn--quiet">Lösungen anzeigen</button>
+        <button id="conceal" type="button" class="btn" hidden>Wieder verdecken</button>
+      </section>
+
       <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 4">
         <div class="tab-indicator"></div>
         <button type="button" class="tab-btn active" data-tab="ablauf">Ablauf</button>
@@ -134,6 +144,7 @@
       <div class="pane" data-pane="geo" style="margin-top:16px" hidden>
         <div id="geo-broken" class="error-banner" hidden>orte.json lässt sich nicht lesen. Beim ersten Speichern hier entsteht eine neue, die alte bleibt als Kopie im Ordner.</div>
         <div id="geo-empty" class="card hint" hidden>Noch keine eigenen Orte. Bis dahin laufen die Probebilder.</div>
+        <div id="geo-hidden" class="card hint" hidden></div>
         <div id="places" class="pane"></div>
         <label class="btn btn--lg btn--block" id="add-pics"><span>Bilder hinzufügen</span> <span class="i-plus"></span><input type="file" accept="image/*" multiple></label>
       </div>
@@ -141,6 +152,7 @@
       <div class="pane" data-pane="quiz" style="margin-top:16px" hidden>
         <div id="quiz-broken" class="error-banner" hidden>cup-quiz.json lässt sich nicht lesen. Beim ersten Speichern hier entsteht eine neue, die alte bleibt als Kopie im Ordner.</div>
         <div id="quiz-empty" class="card hint" hidden>Noch kein eigener Fragensatz. Bis dahin laufen die Probefragen.</div>
+        <div id="quiz-hidden" class="card order" hidden></div>
         <div id="sets" class="sets"></div>
         <div id="set-head"></div>
         <div id="questions" class="pane"></div>
@@ -177,14 +189,18 @@ import { pickPlace, parsePos } from './js/cup-map-picker.js';
 const $ = (id) => document.getElementById(id);
 const API = `${AREA.base}/api/cup-config`;
 let token = savedToken();
-let cfg = null;        // { quiz: { rev, sets, used, broken }, geo: { rev, places, broken } }
+let cfg = null;        // { quiz: { rev, sets, used, broken }, geo: { rev, places, broken }, plan }
+                       // oder mit `hidden` nur Anzahlen (server/cup-spoiler.js)
+// Spoilerschutz (D-165): steht nur hier, jedes Öffnen beginnt also verdeckt
+let reveal = false;
+const asked = () => (reveal ? '?loesungen=1' : '');
 let setId = null;      // gerade bearbeiteter Fragensatz
 
 async function api(path, { method = 'GET', json, blob } = {}) {
   const headers = { Authorization: `Bearer ${token}` };
   if (json) headers['Content-Type'] = 'application/json';
   if (blob) headers['Content-Type'] = 'image/jpeg';
-  const res = await fetch(API + path, { method, headers, body: json ? JSON.stringify(json) : blob });
+  const res = await fetch(API + path + asked(), { method, headers, body: json ? JSON.stringify(json) : blob });
   if (res.ok) return res;
   const err = new Error((await res.json().catch(() => ({}))).error ?? `Fehler ${res.status}`);
   err.status = res.status;
@@ -281,7 +297,13 @@ const indexOf = (e) => Number(e.target.closest('[data-i]')?.dataset.i ?? -1);
 const KIND = { quiz: 'Quiz', geo: 'Geo Guesser', music: 'Musik', timestop: 'Time Stop', result: 'Ergebnis', guess: 'Schätzen' };
 let orderSave = Promise.resolve();
 let orderOpen = 0;
+const orderRow = (n, title, note, warn) => `<div class="ord"><span class="n num">${n}</span><span><b>${title}</b><span class="eyebrow${warn ? ' warn' : ''}">${note}</span></span></div>`;
 function drawOrder() {
+  if (cfg.hidden) {
+    $('order').innerHTML = cfg.plan.map((g, i) => (g.bonus ? orderRow('+', 'Bonus', 'Bei Gleichstand')
+      : orderRow(i + 1, KIND[g.kind], g.done ? 'Gewertet' : g.kind !== 'guess' ? 'Name verdeckt' : g.ready ? 'Richtige Zahl steht' : 'Richtige Zahl fehlt', !g.done && g.ready === false))).join('');
+    return;
+  }
   const n = cfg.plan.filter((g) => !g.bonus).length;
   $('order').innerHTML = cfg.plan.map((g, i) => `
     <div class="ord" data-i="${i}"><span class="n num">${g.bonus ? '+' : i + 1}</span>
@@ -348,6 +370,8 @@ function miniMap(p) {
   return `<i><svg class="map-pin" viewBox="-30 -120 60 120" style="left:${x / WORLD_W * 100}%; top:${y / WORLD_H * 100}%">${pin(Math.max(25, Math.min(60, y * 0.27)))}</svg></i>`;
 }
 function drawPlaces() {
+  $('add-pics').hidden = !!cfg.hidden;
+  if (cfg.hidden) { $('places').innerHTML = ''; drawNotes(); return; }
   const list = cfg.geo.places;
   $('places').innerHTML = list.map((p, i) => `
     <article class="item card" data-i="${i}">
@@ -459,6 +483,8 @@ const questionTodo = (x) => missing([x.q.trim() ? '' : 'Frage', x.a.every((v) =>
 const newQuestion = () => ({ q: '', a: ['', '', '', ''], ok: null });
 
 function drawQuiz() {
+  $('add-q').hidden = !!cfg.hidden;
+  if (cfg.hidden) { $('sets').innerHTML = $('set-head').innerHTML = $('questions').innerHTML = ''; drawNotes(); return; }
   const { sets } = cfg.quiz;
   if (!curSet()) setId = (sets.find((s) => cfg.quiz.used.includes(s.id)) ?? sets[0])?.id ?? null;
   const s = curSet();
@@ -479,11 +505,20 @@ function drawQuiz() {
   drawNotes();
 }
 function drawNotes() {
+  const { hidden, geo, quiz } = cfg;
+  const half = (n) => (n ? `, davon ${n} unvollständig` : ', alles vollständig');
+  $('geo-hidden').hidden = !hidden || !geo.count;
+  $('quiz-hidden').hidden = !hidden || !quiz.sets.length;
+  if (hidden) {
+    $('geo-hidden').textContent = `${geo.count} ${geo.count === 1 ? 'Ort' : 'Orte'}${half(geo.open)}.`;
+    $('quiz-hidden').innerHTML = quiz.sets.map((s, i) => orderRow(i + 1, `Fragensatz ${i + 1}`,
+      `${s.count} ${s.count === 1 ? 'Frage' : 'Fragen'}${half(s.open)}${s.used ? ' · wird gespielt' : ''}`, s.open > 0)).join('');
+  }
   $('geo-broken').hidden = !cfg.geo.broken;
-  $('geo-empty').hidden = cfg.geo.places.length > 0 || cfg.geo.broken;
+  $('geo-empty').hidden = (hidden ? geo.count : geo.places.length) > 0 || geo.broken;
   $('quiz-broken').hidden = !cfg.quiz.broken;
   $('quiz-empty').hidden = cfg.quiz.sets.length > 0 || cfg.quiz.broken;
-  const s = curSet();
+  const s = hidden ? null : curSet();
   if (!s || !$('set-note')) return;
   const n = s.questions.filter((x) => !questionTodo(x)).length;
   $('set-note').textContent = `${n} ${n === 1 ? 'Frage' : 'Fragen'} fertig${!n || !cfg.quiz.used.length ? '' : cfg.quiz.used.includes(s.id) ? ' · wird gespielt' : ' · nicht im Spielplan'}`;
@@ -573,7 +608,7 @@ async function settled() {
   if (busy || dirty.size) throw new Error('Die letzte Änderung ist noch nicht gespeichert');
 }
 async function packCall(options = {}) {
-  const res = await fetch(PACK, { ...options, headers: { Authorization: `Bearer ${token}`, ...options.headers } });
+  const res = await fetch(PACK + (options.method ? asked() : ''), { ...options, headers: { Authorization: `Bearer ${token}`, ...options.headers } });
   if (res.ok) return res;
   if (res.status === 403) login.show();
   throw new Error((await res.json().catch(() => ({}))).error ?? `Fehler ${res.status}`);
@@ -630,7 +665,7 @@ $('pack-info').addEventListener('click', async (e) => {
     drawPlaces();
     drawQuiz();
     const text = !packSets ? 'Alles da. In der Spielleitung „Cup aktiv“ einschalten, dann kann es losgehen.'
-      : cfg.quiz.used.some((id) => packSets.includes(id)) ? 'Die Fragen sind da, das Quiz spielt jetzt diesen Satz.'
+      : cfg.quiz.used?.some((id) => packSets.includes(id)) ? 'Die Fragen sind da, das Quiz spielt jetzt diesen Satz.'
         : 'Die Fragen sind da. Welchen Satz das Quiz spielt, steht in der Spielleitung im Plan.';
     packInfo(`<span class="eyebrow">Eingespielt</span><p>${text}</p><a class="btn btn--block" href="cup">Zur Spielleitung <span class="i-arrow"></span></a>`);
   } catch (err) {
@@ -643,18 +678,50 @@ $('pack-info').addEventListener('click', async (e) => {
 async function load() {
   // Nach einer abgelaufenen Anmeldung: erst sichern, was noch offen ist
   if (cfg && dirty.size) { $('board').hidden = false; flush(); return; }
+  const want = reveal;
   try {
-    cfg = await (await api('')).json();
+    const now = await (await api('')).json();
+    if (want !== reveal) return;   // inzwischen umgeschaltet
+    cfg = now;
   } catch (err) {
     if (err.status === 403) login.show(); else { toast(err.message); setTimeout(load, 3000); }
     return;
   }
   $('board').hidden = false;
   status('');
+  $('reveal').hidden = !cfg.hidden;
+  $('conceal').hidden = !!cfg.hidden;
+  $('spoiler-text').innerHTML = cfg.hidden
+    ? '<b>Spoilerschutz an</b>Namen, Fragen, Bilder und Lösungen sind verdeckt. Zum Bearbeiten anzeigen.'
+    : '<b>Lösungen sichtbar</b>Nichts für alle, die mitspielen. Beim nächsten Öffnen ist wieder alles verdeckt.';
   drawOrder();
   drawPlaces();
   drawQuiz();
 }
+// --- Spoilerschutz (D-165) --------------------------------------------------------
+$('reveal').addEventListener('click', (e) => {
+  const btn = e.currentTarget;
+  if (!armed(btn, 'Wirklich alles zeigen?')) return;
+  delete btn.dataset.armed;
+  btn.classList.remove('armed');
+  btn.textContent = 'Lösungen anzeigen';
+  reveal = true;
+  load();
+});
+$('conceal').addEventListener('click', async () => {
+  if (document.querySelector('[data-pane="geo"] input[type=file]:disabled')) { toast('Bitte warten, bis die Bilder hochgeladen sind'); return; }
+  document.activeElement?.blur();   // schickt eine offene Eingabe noch ab
+  try { await settled(); } catch (err) { toast(err.message); return; }
+  reveal = false;
+  $('board').hidden = true;   // sofort weg, auch wenn der Server gerade nicht antwortet
+  for (const id of ['order', 'places', 'sets', 'set-head', 'questions']) $(id).innerHTML = '';
+  thumbs.clear();
+  cfg = setId = null;
+  load();
+});
+// Zurück im Browser holt die alte Seite aus dem Speicher, samt Lösungen
+addEventListener('pageshow', (e) => { if (e.persisted && reveal) location.reload(); });
+
 mountWipe($('wipe'), () => token, loadOrder);
 $('wipe-note').textContent = `Löscht Teams, Zuteilung, Spielplan und Wertungen im Bereich ${AREA.label}. Eigene Fragen und Orte bleiben.`;
 

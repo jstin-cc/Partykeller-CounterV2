@@ -47,11 +47,16 @@ Der ursprüngliche Entwurf mit allen Ansichten liegt in
 - **Spiele einrichten** (`/<bereich>/spiele`, D-153): eigene Orte für den Geo
   Guesser und eigene Quizfragen direkt im Browser, siehe unten. Erreichbar
   aus dem Admin (auch bei ausgeschaltetem Cup) und aus dem Plan, nur mit
-  Admin-Passwort. **Hier stehen alle Lösungen**, wer mitspielt, schaut nicht
-  hinein.
+  Admin-Passwort. Beim Öffnen ist alles verdeckt; wer mitspielt, tippt nicht
+  auf „Lösungen anzeigen“.
 
 ## Spiele einrichten
 
+- **Spoilerschutz (D-165):** Beim Öffnen zeigt die Seite nur Spielarten,
+  Reihenfolge, Anzahlen und was noch fehlt. Zum Bearbeiten „Lösungen
+  anzeigen“ antippen und bestätigen, danach „Wieder verdecken“; neu laden
+  verdeckt ebenfalls. „Mitnehmen“ geht auch verdeckt, die Datei selbst enthält
+  aber alles im Klartext. Die Spielleitung zeigt die Namen der Spiele weiterhin.
 - Jede Änderung speichert sich selbst; oben rechts steht „Gespeichert“ oder
   „Nicht gespeichert“ (dann versucht es die Seite weiter). Gilt für
   Partykeller und Youngstars gemeinsam.
@@ -122,7 +127,8 @@ bleibt, entschieden werden nur gleiche Plätze dahinter. „Doch nicht spielen�
 führt zurück zum Stand, „Doch spielen“ steht nach einem Nein im Plan. Wird ein
 Spiel neu gewertet, kommt die Frage noch einmal.
 
-**Reihenfolge:** auf „Spiele einrichten“ im Reiter „Ablauf“ mit den Pfeilen
+**Reihenfolge:** auf „Spiele einrichten“ im Reiter „Ablauf“ mit den Pfeilen,
+sobald die Lösungen angezeigt sind
 (auch bei ausgeschaltetem Cup) oder im Plan mit „Hoch“ und „Runter“. Sie gilt
 je Bereich und kommt beim Mitnehmen mit.
 
