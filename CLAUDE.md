@@ -54,6 +54,17 @@ beides kommt nie ins Repo. Vollständiger Plan in
 7. Persistenz ist zwingend: Ein Server-Neustart darf keine Daten und keine
    Logins verlieren (D-006).
 
+8. **Spoilerschutz im Silvester Cup bleibt (D-165):** Wer die App öffnet,
+   spielt vielleicht mit. Spielinhalte (Fragen, Antworten, Lösungen, Bilder,
+   Orte, Zahlen, auf „Spiele einrichten“ auch Namen von Spielen und
+   Fragensätzen) sind dort beim Öffnen immer verdeckt und erscheinen erst nach
+   bestätigtem Tipp auf „Lösungen anzeigen“. Der Server schickt sie vorher gar
+   nicht mit (`server/cup-spoiler.js`, Liste des Erlaubten). Das gilt für jede
+   neue Spielart, jedes neue Feld und jede neue Seite;
+   `test/cup-spoiler.test.js` wird dafür ergänzt, nie abgeschwächt. Echte
+   Inhalte und Lösungen stehen auch nie in Commits, Pull Requests, Doku oder
+   Chat-Antworten, außer jemand fragt ausdrücklich danach.
+
 ## Design (verbindlich)
 
 - Quelle seit D-078: **Designsprache von landonorris.com**, festgehalten in
