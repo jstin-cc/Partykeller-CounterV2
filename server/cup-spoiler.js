@@ -20,3 +20,25 @@ export function hideSolutions(dataDir, { quiz, geo, plan }) {
     plan: plan.map((g) => ({ kind: g.kind, done: g.done, bonus: g.bonus, ...(g.kind === 'guess' ? { ready: g.answer != null } : {}) })),
   };
 }
+
+// Stand für Handys und Spielleitung bei eingeschaltetem Schutz (D-166): Von
+// Spielen, die noch nicht angesagt sind, gehen nur Art und Reihenfolge hinaus.
+// Offen ist ein Spiel, sobald es angesagt, gestartet oder gewertet ist. Der Fernseher selbst bekommt den vollen Stand.
+export function hideGames(cup) {
+  if (!cup.on) return cup;
+  const L = cup.live;
+  const started = !!L && ((L.phase ?? 'idle') !== 'idle' || L.asked > 0 || L.attempts?.length > 0
+    || [L.times, L.locked, L.ranks].some((x) => x && Object.keys(x).length > 0) || Object.values(L.points ?? {}).some((n) => n > 0));
+  const open = (g) => g.done || g.announced || (g.id === cup.current && (started || cup.view === 'intro' || cup.view === 'game'));
+  const cover = (g) => (open(g) ? g : {
+    id: g.id, pos: g.pos, kind: g.kind, hidden: true, done: false, doneAt: null, results: [],
+    ...('ready' in g ? { ready: g.ready } : {}), ...(g.bonus ? { bonus: true, teams: g.teams, tie: g.tie } : {}),
+  });
+  const cur = cup.games.find((g) => g.id === cup.current);
+  const setNo = (id) => cup.quizSets.findIndex((s) => s.id === id) + 1;
+  const live = !cur || !open(cur) ? null : L?.setName ? { ...L, setName: `Fragensatz ${setNo(cur.quizSet)}` } : L;
+  return {
+    ...cup, live, games: cup.games.map(cover), spare: cup.spare.map(cover),
+    quizSets: cup.quizSets.map((s, i) => ({ id: s.id, name: `Fragensatz ${i + 1}`, count: s.count, bad: s.bad })),
+  };
+}

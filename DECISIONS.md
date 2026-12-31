@@ -695,8 +695,14 @@ stehen lassen. Unten im Abschnitt „Verlauf“ kommt je Nummer eine Zeile dazu
   Erlaubtes geht hinaus), bis die Seite sie mit `?loesungen=1` verlangt, nach
   bestätigtem Tipp auf „Lösungen anzeigen“. Bearbeiten geht nur dann. Der
   Zustand wird nicht gespeichert, neu laden verdeckt wieder. Gilt für jede
-  neue Spielart; Ziel ist, dass auch Mitspieler die App ansehen können. Die
-  Spielleitung (`/cup`) zeigt weiter die Namen der Spiele. (D-165)
+  neue Spielart; Ziel ist, dass auch Mitspieler die App ansehen können. (D-165)
+- **Schalter „Spoilerschutz“** im Admin (`cup_spoiler`, je Bereich, für alle
+  Geräte, ohne Wahl an). An: Spielleitung und Handys bekommen von Spielen, die
+  noch nicht angesagt sind, nur Art und Reihenfolge, im Plan lassen sie sich
+  nur verschieben. Was angesagt wurde, bleibt offen (`cup_announced`), bis der
+  Schalter neu eingeschaltet oder alles zurückgesetzt wird. Aus: „Spiele
+  einrichten“ öffnet direkt mit Lösungen. Der Fernseher zeigt die Namen immer,
+  auch alle auf einmal in der Ansicht „Teams“. (D-166)
 - **Teamfarben** als Tokens `--t1` … `--t6` in `theme.css`, abgeleitet aus
   der Palette. (D-133)
 - **Richtig/falsch** in der Quiz-Auflösung (TV und Handy) mit eigenen,
@@ -874,3 +880,4 @@ Je Nummer eine Zeile; der volle Wortlaut steht im Archiv.
 | D-163 | 2026-12-30 | Cup: Reihenfolge auf „Spiele einrichten“, Nachfrage zum Bonusspiel ohne Gleichstand |
 | D-164 | 2026-12-31 | Cup: Schätzspiel „Bierdeckel im Fass“ statt des Rennspiels |
 | D-165 | 2026-12-31 | Cup: Spoilerschutz auf „Spiele einrichten“, als Regel für alles Weitere |
+| D-166 | 2026-12-31 | Cup: Schalter „Spoilerschutz“ im Admin, verdeckt auch die Spielleitung |

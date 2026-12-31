@@ -42,6 +42,11 @@ Hall of Fame, CSV-Export und Story-Bild.
 Neueste oben. Wird der Verlauf lang, wandern ältere Einträge wortgleich ins
 Archiv.
 
+Seit 2026-12-31: **Schalter „Spoilerschutz“ im Admin** (D-166), ohne Wahl an,
+gilt für alle Geräte. Verdeckt auch in der Spielleitung und auf der Team-Karte
+am Handy alles, was noch nicht angesagt ist. Geprüft mit `npm test` und im
+Browser bei 375 px; nicht auf echten Handys und nicht am echten TV.
+
 Seit 2026-12-31: **Spoilerschutz auf „Spiele einrichten“** (D-165). Die Seite
 öffnet immer verdeckt, Inhalte kommen erst nach „Lösungen anzeigen“ vom Server.
 Als harte Regel 8 in CLAUDE.md festgehalten. Geprüft mit `npm test` (neuer

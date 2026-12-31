@@ -236,6 +236,7 @@ export function createCup(area, { sqlite, dataDir }) {
   const haltClocks = (except = null) => { for (const g of st.games.all()) if (g.id !== except) clocks.halt(g); };
 
   const isOn = () => db.getSetting('cup_on', '0') === '1';
+  const spoilerOn = () => db.getSetting('cup_spoiler', '1') !== '0';   // Schalter im Admin, ohne Wahl an (D-166)
   const ladder = () => {
     const raw = db.getSetting('cup_points', DEFAULT_POINTS.join(','));
     const nums = raw.split(',').map(Number).filter((n) => Number.isInteger(n) && n >= 0);
@@ -448,7 +449,15 @@ export function createCup(area, { sqlite, dataDir }) {
   let quiz = null;   // { gameId, set, idx, phase: 'countdown'|'question'|'reveal', startedAt, endsAt, hold, timer }
   let ts = null;     // { gameId, phase: 'ready'|'running'|'stopped', playerId, name, teamId, target, startedAt, attemptId }
 
-  const broadcast = () => { area.broadcastCup?.(); area.backups?.changed(); };
+  // Angesagte Spiele bleiben offen, auch wenn der Fernseher zwischendurch den
+  // Stand zeigt (D-166); neu verdeckt wird mit dem Schalter oder „Alle löschen“
+  const announced = () => new Set(db.getSetting('cup_announced', '').split(',').filter(Boolean).map(Number));
+  function noteAnnounced() {
+    const id = isOn() && ['intro', 'game'].includes(db.getSetting('cup_view', 'teams')) ? currentId() : null;
+    const seen = announced();
+    if (id && !seen.has(id)) db.setSetting('cup_announced', [...seen, id].join(','));
+  }
+  const broadcast = () => { noteAnnounced(); area.broadcastCup?.(); area.backups?.changed(); };
 
   function stopQuizTimer() {
     if (quiz?.timer) clearTimeout(quiz.timer);
@@ -627,7 +636,7 @@ export function createCup(area, { sqlite, dataDir }) {
 
   // --- Stand für alle -----------------------------------------------------
   function snapshot() {
-    if (!isOn()) return { type: 'cup', on: false };
+    if (!isOn()) return { type: 'cup', on: false, spoiler: spoilerOn() };
     const pts = ladder();
     const teams = st.teams.all();
     const members = st.members.all();
@@ -636,6 +645,7 @@ export function createCup(area, { sqlite, dataDir }) {
     const totals = new Map(teams.map((t) => [t.id, 0]));
     const tie = tiedTeams().length > 0;
     const tied = bonusTeams();
+    const seen = announced();
     const allGames = games.map((g) => {
       const done = g.bonus ? bonusDone(g, tied) : !!g.done_at;
       // Das Bonusspiel gibt keine Punkte, es entscheidet nur den Gleichstand
@@ -647,6 +657,7 @@ export function createCup(area, { sqlite, dataDir }) {
         id: g.id, pos: g.pos, name: g.name, kind: g.kind, scoring: g.scoring, unit: g.unit,
         done, doneAt: done ? g.done_at : null, quizSet: g.quiz_set, quizPos: g.quiz_pos, results: rs,
         clock: g.kind === 'result' ? g.clock : 'none', clockSeconds: g.clock_s, sets: g.sets, setPoints: setPointsOf(g),
+        ...(seen.has(g.id) ? { announced: true } : {}),
         ...(g.kind === 'guess' ? { ready: g.answer != null } : {}),   // die Zahl selbst erst bei der Auflösung (liveFor)
         ...(g.bonus ? { bonus: true, teams: tied, tie } : {}),
       };
@@ -658,6 +669,7 @@ export function createCup(area, { sqlite, dataDir }) {
     return {
       type: 'cup',
       on: true,
+      spoiler: spoilerOn(),
       serverNow: Date.now(),
       view: db.getSetting('cup_view', 'teams'),
       points: pts,
@@ -789,6 +801,14 @@ export function createCup(area, { sqlite, dataDir }) {
       if (on) seedIfEmpty();
       else { stopQuizTimer(); quiz = null; ts = null; haltClocks(); }
       db.setSetting('cup_on', on ? '1' : '0');
+      return done();
+    },
+
+    cupSetSpoiler(auth, { on }) {
+      requireAdmin(auth);
+      if (typeof on !== 'boolean') throw new Error('on muss boolean sein');
+      if (on && !spoilerOn()) db.setSetting('cup_announced', '');
+      db.setSetting('cup_spoiler', on ? '1' : '0');
       return done();
     },
 
@@ -1310,6 +1330,7 @@ export function createCup(area, { sqlite, dataDir }) {
         fixScoring();
       })();
       db.setSetting('cup_view', 'teams');
+      db.setSetting('cup_announced', '');
       return done();
     },
   };
@@ -1440,5 +1461,5 @@ export function createCup(area, { sqlite, dataDir }) {
   // Sätze, die ein Quiz im Plan benutzt
   const quizUsed = () => [...new Set(st.games.all().filter((g) => g.kind === 'quiz').map((g) => g.quiz_set))];
 
-  return { handlers, snapshot, isOn, dataDir, geoImage, quizUsed, changeContent, wipe, exportData, restore, exportSetup, importSetup, plan, setOrder, guess, ownGuess, setAnswer };
+  return { handlers, snapshot, isOn, spoilerOn, dataDir, geoImage, quizUsed, changeContent, wipe, exportData, restore, exportSetup, importSetup, plan, setOrder, guess, ownGuess, setAnswer };
 }

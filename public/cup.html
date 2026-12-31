@@ -160,6 +160,12 @@
   .pts .num { min-width: 48px; text-align: center; font-size: var(--fs-28); font-weight: 900; line-height: 1; }
   .pts .btn { width: 48px; min-width: 0; height: 48px; padding: 0; font-size: var(--fs-21); }
 
+  /* Spoilerschutz (D-166) */
+  .spoiler { margin-top: 16px; padding: 16px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+  .spoiler p, .gp .cover { margin: 0; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.4; }
+  .spoiler p { flex: 1 1 240px; }
+  .spoiler p b { display: block; color: var(--ink); font-size: var(--fs-17); }
+
   /* Plan */
   .ladder { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
   .ladder label { display: flex; flex-direction: column; gap: 6px; width: 64px; }
@@ -215,6 +221,10 @@
       </div>
 
       <div id="main" hidden>
+        <section id="spoiler" class="card spoiler" hidden>
+          <p><b>Spoilerschutz an</b>Kommende Spiele sind verdeckt, der Name erscheint mit der Ansage.</p>
+          <a class="btn btn--quiet" href="admin">Im Admin ausschalten</a>
+        </section>
         <div id="tabs" class="tabs" role="tablist" data-pos="0" style="margin-top:16px; --tabs: 3">
           <div class="tab-indicator"></div>
           <button type="button" class="tab-btn active" data-tab="spiel">Spiel</button>
@@ -867,7 +877,8 @@ function drawGame() {
   const sig = JSON.stringify([cup.view, cup.games.indexOf(g), cup.games.length, g, live && { ...live, endsAt: undefined }, clk, cup.teams.map((t) => [t.id, t.name, t.color, t.members.map((m) => m.id)]),
     byHand(g) ? [...draftFor(g)] : null, g.kind === 'timestop' ? target : null, editing.has(g.id), g.kind === 'geo' ? [cup.geo, geoEnd.has(geoKey(g))] : null]);
   let body;
-  if (g.done && !byHand(g)) body = resultList(g);
+  if (g.hidden) body = '<p class="cover">Verdeckt bis zur Ansage.</p>';
+  else if (g.done && !byHand(g)) body = resultList(g);
   else if (g.kind === 'quiz') body = quizPanel(g);
   else if (g.kind === 'guess') body = guessPanel(g);
   else if (g.kind === 'timestop') body = tsPanel(g);
@@ -888,9 +899,9 @@ function drawGame() {
   const stages = [['intro', 'Ansage'], ['game', g.done ? 'Ergebnis' : 'Spiel'], ['board', 'Stand']];
   paint(el, sig, `
     <div class="gp-nav">
-      <button type="button" class="btn btn--icon btn--ghost" data-nav="-1" aria-label="Vorheriges Spiel"${i === 0 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--back"></span></button>
+      <button type="button" class="btn btn--icon btn--ghost" data-nav="-1" aria-label="Vorheriges Spiel"${i === 0 || busy || cup.games[i - 1].hidden ? ' disabled' : ''}><span class="i-arrow i-arrow--back"></span></button>
       <div class="gp-t"><span class="eyebrow">${gameOf(cup, g)}</span><h2 class="t-impact" data-fit>${esc(g.name)}</h2></div>
-      <button type="button" class="btn btn--icon btn--ghost" data-nav="1" aria-label="Nächstes Spiel"${i === cup.games.length - 1 || busy ? ' disabled' : ''}><span class="i-arrow i-arrow--fwd"></span></button>
+      <button type="button" class="btn btn--icon btn--ghost" data-nav="1" aria-label="Nächstes Spiel"${i === cup.games.length - 1 || busy || cup.games[i + 1].hidden ? ' disabled' : ''}><span class="i-arrow i-arrow--fwd"></span></button>
     </div>
     <div class="seg stages">${stages.map(([v, l]) => `<button type="button" data-view="${v}" class="${cup.view === v ? 'on' : ''}${g.done && v !== 'board' ? ' done' : ''}">${l}</button>`).join('')}</div>
     ${body}
@@ -1113,7 +1124,17 @@ function drawPlan() {
   const plan = [...cup.games, ...cup.spare];
   const last = plan.filter((g) => !g.bonus).length - 1;
   const sig = JSON.stringify([plan.map(({ results, ...g }) => g), cup.quizSets, cup.quizBroken, cup.geo, cup.bonusAsk]);
-  paint($('plan'), sig, plan.map((g, i) => `
+  // Verdecktes lässt sich nur verschieben, sonst löschte oder änderte man blind
+  const covered = (g, i) => `
+    <div class="pg" data-gid="${g.id}">
+      <span class="n num">${g.bonus ? '+' : i + 1}</span>
+      <div>
+        <div class="pg-f"><span class="field field--sm fixed wide">${esc(g.name)}</span>${g.ready === false ? '<span class="eyebrow warn">Richtige Zahl fehlt</span>' : ''}</div>
+        ${g.bonus ? '' : `<div class="pg-tools"><button type="button" class="btn btn--sm btn--ghost" data-move="-1"${i === 0 ? ' disabled' : ''}>Hoch</button>
+          <button type="button" class="btn btn--sm btn--ghost" data-move="1"${i === last ? ' disabled' : ''}>Runter</button></div>`}
+      </div>
+    </div>`;
+  paint($('plan'), sig, plan.map((g, i) => (g.hidden ? covered(g, i) : `
     <div class="pg" data-gid="${g.id}">
       <span class="n num">${g.bonus ? '+' : i + 1}</span>
       <div>
@@ -1141,7 +1162,7 @@ function drawPlan() {
           <button type="button" class="btn btn--sm btn--danger" data-gdel>Löschen</button>
         </div>
       </div>
-    </div>`).join(''));
+    </div>`)).join(''));
 }
 $('plan').addEventListener('change', (e) => {
   const row = e.target.closest('[data-gid]');
@@ -1195,6 +1216,7 @@ function render() {
   $('on').checked = !!cup.on;
   $('off').hidden = !!cup.on;
   $('main').hidden = !cup.on;
+  $('spoiler').hidden = !cup.spoiler;
   if (!cup.on) { initNotches($('off').parentElement); return; }
   autoRoll();
   drawViews();
@@ -1214,10 +1236,11 @@ function start() {
     kind: 'admin',
     onState(msg) { players = msg.players ?? []; render(); },
     onCup(msg) {
+      for (const g of [...msg.games ?? [], ...msg.spare ?? []]) if (g.hidden) g.name = g.bonus ? 'Bonusspiel' : KIND_LABEL[g.kind];
       // gewertete Ergebnis-Spiele: Entwurf neu aus dem Stand
       for (const g of msg.games ?? []) {
         const old = cup?.games?.find((x) => x.id === g.id);
-        if (old && (old.done !== g.done || old.scoring !== g.scoring || JSON.stringify(old.results) !== JSON.stringify(g.results))) { drafts.delete(g.id); editing.delete(g.id); }
+        if (old && !old.hidden && !g.hidden && (old.done !== g.done || old.scoring !== g.scoring || JSON.stringify(old.results) !== JSON.stringify(g.results))) { drafts.delete(g.id); editing.delete(g.id); }
       }
       // Neu gestoppte Zeit schlägt eine vorher eingetippte
       const was = cup?.live, L = msg.live;

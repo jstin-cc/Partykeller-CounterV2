@@ -64,7 +64,7 @@ export function mountCupPhone({ slot, playerId, send }) {
         ${ahead > 0 ? `<div><span class="eyebrow">Rückstand</span><span class="num">${ahead}</span></div>` : ''}
       </div>
       ${tip ? `<button type="button" class="btn btn--lg btn--block cup-guess">${tip[1] ? `Euer Tipp: ${tip[0] === null ? '…' : fmtNum(tip[0])}` : 'Tipp abgeben'} <span class="i-arrow"></span></button>` : ''}
-      <span class="notch-tag">${cur && !cur.done ? `Jetzt <span class="hl">${esc(cur.name)}</span>` : 'Silvester <span class="hl">Cup</span>'}</span>`;
+      <span class="notch-tag">${cur && !cur.done && !cur.hidden ? `Jetzt <span class="hl">${esc(cur.name)}</span>` : 'Silvester <span class="hl">Cup</span>'}</span>`;
     fitText(card);
     initNotches(card.parentElement);
   }
